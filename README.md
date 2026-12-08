@@ -301,6 +301,14 @@ The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2).
 have not been tried with it: check with `id`, `write` (it verifies what it wrote) and a
 start with J26 OUT. `ga144_flash.py` uses only the first 1 MB.
 
+* SST25WF080-75-4I-SAF is the reference of the bill of materials of kit version 1. The tested
+  chip identifies itself as an **SST25WF080B** (JEDEC id `62 16 14`, `id` shows `0x1614`).
+* **Check the package before soldering**: the W25Q128FWSIG is an 8-pin SOIC **208 mil**, the
+  SST25WF080B datasheet gives a SOIC **150 mil**. The Winbond is wider and may not fit the
+  pads of a board designed for the narrow package.
+* According to its datasheet, the W25Q128FWSIG has the id `EF 60 18` (`id` should show
+  `0x6018`) and is marked `25Q128FWSG` on top.
+
 ### Requirements
 * Python 3 with `pyserial` and `ga_tools` :
   `python -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip`

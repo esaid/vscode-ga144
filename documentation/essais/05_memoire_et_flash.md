@@ -22,6 +22,15 @@ soit 16 Mo). Elle n'a pas été essayée ici : vérifier avec `ga144_flash.py` (
 `write`, qui relit ce qu'il a écrit) et un démarrage sans J26. Le script n'utilise que le
 premier Mo.
 
+- SST25WF080-75-4I-SAF est la référence de la nomenclature du kit version 1. La puce testée
+  s'identifie comme une **SST25WF080B** (identifiant JEDEC `62 16 14`, `id` affiche
+  `0x1614`).
+- **Vérifier le boîtier avant de souder** : la W25Q128FWSIG est en SOIC 8 broches de
+  **208 mil**, la fiche de la SST25WF080B indique un SOIC de **150 mil**. La Winbond est plus
+  large et risque de ne pas tenir sur les pastilles prévues pour le boîtier étroit.
+- D'après sa fiche, la W25Q128FWSIG a l'identifiant `EF 60 18` (`id` devrait afficher
+  `0x6018`) et porte le marquage `25Q128FWSG`.
+
 ## Lecture de la flash
 
 `spiflash.ga` (nœud 705) : identifiant JEDEC `62 16 14` (1 Mo) et 8 premiers octets,
