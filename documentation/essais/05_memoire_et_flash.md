@@ -70,7 +70,11 @@ VS Code.
 
 Avec J26 retiré, le chargement série ne répond pas.
 
-Dernier programme écrit en flash (8 décembre 2026) : `i2sled.ga`, la LED qui suit le son.
+Dernier programme noté en flash (8 décembre 2026) : `i2sled.ga`, la LED qui suit le son.
+
+**Essai avec la version 1.14.2** (8 décembre 2026, kit version 1) : **Flash** reconnaît la
+SST25WF080B (`0x1614`, 1 Mo), écrit 2694 octets (11 pages) et les relit à l'identique.
+Cavalier J26 retiré, le programme démarre bien depuis la flash.
 
 Avant d'écrire, sauvegarder le contenu existant :
 `python ga144_flash.py COM12 save sauvegarde.bin`. Une copie des 64 premiers Ko de
