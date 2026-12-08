@@ -13,7 +13,7 @@
 | [07_liaisons.md](07_liaisons.md) | réception 18 bits, 1-wire, liaison synchrone |
 | [08_i2c.md](08_i2c.md) | maître I2C et capteur BMP280 |
 | [09_microphone_inmp441.md](09_microphone_inmp441.md) | microphone I2S INMP441 : niveau, enregistrement WAV, filtre IIR, LED, analyseur de spectre |
-| [BMP280 : Send, Terminal et trame](../bmp280_terminal_et_trame.md) | détail de la trame de mesure |
+| [BMP280 : Send, Terminal et trame](bmp280_terminal_et_trame.md) | détail de la trame de mesure |
 
 ## Câblages qui partagent des broches
 
