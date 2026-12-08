@@ -1,0 +1,55 @@
+
+\  LED on pin 7 (node 500) toggled by a key, using the ROM word relay
+\  (etherforth block 1388, address 0xA1 in every node) instead of wire.
+\
+\  Node 708 reads a key (708recv.ga), echoes its code (708serial.ga) and
+\  sends a port-executable packet down the chain 608 508 507 ... 501 500:
+\    [a relay] [hops] [body size - 1] [body ...]
+\  Each node of the chain waits in warm (executes what arrives on its ports)
+\  with B pointing to the next node. relay forwards the packet while hops
+\  is not zero; the last node (hops = 0) executes the body coming from the
+\  port: here  @p !b  followed by the value written to io (LED on / off).
+\  Unlike wire, the chain nodes keep no program of their own: any code can
+\  be sent to node 500.
+\
+\  Run with ga144_terminal.py (GA144 Terminal), only the terminal sends keys.
+
+node 708
+include 708serial.ga
+include 708recv.ga
+
+\ send the instruction word  a relay  (A = south port)
+: >relay @p ! ;
+    .. a relay ..
+\ send the body: the instruction word  @p !b  then the value v
+: >store ( v - ) @p ! ! ;
+    .. @p !b ..
+\ packet: 9 hops (608 -> 500), body of 2 words (size - 1 = 1)
+: led ( v - ) >relay 9 ! 1 ! >store ;
+
+: main io b! 2 !b south a! 0x20000
+: loop recv send drop 0x10000 or dup led loop
+
+\ chain nodes: B -> next node, then wait in warm (ROM, port execution)
+node 608
+: main south b! warm
+node 508
+: main west b! warm
+node 507
+: main west b! warm
+node 506
+: main west b! warm
+node 505
+: main west b! warm
+node 504
+: main west b! warm
+node 503
+: main west b! warm
+node 502
+: main west b! warm
+node 501
+: main west b! warm
+
+\ last node: B -> io, so the body  @p !b  drives pin 500.17
+node 500
+: main io b! warm

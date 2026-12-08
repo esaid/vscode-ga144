@@ -1,0 +1,53 @@
+\ gpio
+: io.h
+    0x30000 !b . .  ;
+: io.l
+    0x20000 !b . .  ;
+: ?pin
+    @b drop 1 ;
+
+
+: io.tog ( v - v ) ( toggle pin 17, v = 0x20000 or 0x30000 stays on the stack )
+    0x10000 or dup !b ;
+
+: wait.h ( - ) ( wait for pin 17 high, b = io )
+    @b begin drop @b -until drop ;
+
+: wait.l ( - ) ( wait for pin 17 low, b = io )
+    @b begin drop @b - -until drop ;
+
+: blink ( n - ) ( blink the led on pin 17 n times, n > 0, 250 ms on and 250 ms off, b = io )
+    -1 + for
+    0x30000 !b 249 for 999 for 416 for unext next next
+    0x20000 !b 249 for 999 for 416 for unext next next
+    next ;
+
+: pwm ( b - ) ( one PWM period on pin 17, b = 0 to 256, on b+1 and off 257-b units of 10 us, about 2.6 ms, b = io )
+    0x30000 !b dup for 4259 for unext next
+    0x20000 !b - 257 . + for 4259 for unext next ;
+
+\ Pin wakeup on pin 17 of an edge node. The node sleeps, it uses almost no
+\ power. Set b = io and a = the port which has no neighbour on the pin side
+\ ( left a! for the nodes of the sides, up a! for top and bottom nodes ).
+\ These words write the whole io register, weak pulldown on pin 17 and the
+\ other pins in high impedance. 0x800 is the WD bit, wait for a low level.
+
+: wake.h ( - ) ( sleep until pin 17 is high )
+    0x10000 !b @ drop ;
+
+: wake.l ( - ) ( sleep until pin 17 is low )
+    0x10800 !b @ drop ;
+
+: wake.db ( - ) ( 30 ms debounce delay )
+    29 for 999 for 416 for unext next next ;
+
+\ push button between pin 17 and 1.8 V, the level is checked again 30 ms
+\ after the wakeup, a shorter pulse is ignored
+: wake.press ( - ) ( sleep until the button is pressed )
+    wake.h wake.db @b -if drop ; then drop wake.press ;
+
+: wake.release ( - ) ( sleep until the button is released )
+    wake.l wake.db @b -if drop wake.release ; then drop ;
+
+: end gpio
+;

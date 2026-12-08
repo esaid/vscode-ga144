@@ -1,0 +1,14 @@
+require delay
+require gpio
+
+\ LED on pin 7 = node 500, pin 17 (500.17), kit connected on COM12
+\ no code on node 708 here (without a main word it would run send at boot)
+
+node 500
+: main io b!
+: blink
+    io.h  \ led on
+    pause
+    io.l  \ led off
+    pause
+    blink

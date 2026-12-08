@@ -1,0 +1,187 @@
+{
+	"name": "ga144",
+	"displayName": "ga144",
+	"description": "GA144  ( Forth ) programming language",
+	"icon": "images/colorforth.png",
+	"version": "1.14.1",
+	"main": "./src/extension.js",
+	"publisher": "esaid",
+	"author": {
+		"name": "Emmanuel SAID",
+		"email": "emmanuel.said@gmail.com",
+		"url": "https://github.com/esaid"
+	},
+	"devDependencies": {
+		"@types/vscode": "1.83.3"
+	},
+	"engines": {
+		"vscode": "^1.83.0"
+	},
+	"categories": [
+		"Programming Languages"
+	],
+	"license": "MIT",
+	"contributes": {
+		"configuration": [
+			{
+				"title": "Serial Port Configuration",
+				"properties": {
+					"myExtension.MyConfigurationSerialPort": {
+						"type": "string",
+						"default": "COM3",
+						"description": "Serial Port name"
+					}
+				}
+			}
+		],
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "ga144-config-serial",
+					"title": "Config serial for GA144 ",
+					"icon": "images/usb_serial3.svg"
+				},
+				{
+					"id": "ga144-send",
+					"title": "Programming GA144",
+					"icon": "$(run-all)"
+				},
+				{
+					"id": "ga144-compile",
+					"title": "Compile code GA144",
+					"icon": "$(gear~spin)"
+				},
+				{
+					"id": "ga144-simulation",
+					"title": "Simulation code GA144",
+					"icon": "$(debug-console)"
+				}
+			]
+		},
+		"views": {
+			"ga144-config-serial": [
+				{
+					"id": "View.ga144-configuration",
+					"name": "Configuration"
+				}
+			],
+			"ga144-send": [
+				{
+					"id": "View.ga144-send",
+					"name": "Send"
+				}
+			],
+			"ga144-compile": [
+				{
+					"id": "View.ga144-compile",
+					"name": "Compile"
+				}
+			],
+			"ga144-simulation": [
+				{
+					"id": "View.ga144-simulation",
+					"name": "Simulation"
+				}
+			]
+		},
+		"activationEvents": [
+			"onStartupFinished",
+			"onCommand:myExtension.sayHello",
+			"onCommand:myExtension.Ga144_Serial_Port"
+		],
+		"commands": [
+			{
+				"category": "GA144",
+				"command": "myExtension.sayHello",
+				"title": "Say Hello"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Serial_Port",
+				"title": "GA144 Configuration Serial Port"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.MyConfigurationSerialPort",
+				"title": "on Serial Port"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Send",
+				"title": "GA144 Send"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Terminal",
+				"title": "GA144 Terminal"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Stream",
+				"title": "GA144 Stream"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Flash",
+				"title": "GA144 Flash"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Flash_File",
+				"title": "GA144 Flash File"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Compile",
+				"title": "GA144 Compile"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Simulation",
+				"title": "GA144 Simulation"
+			}
+		],
+		"languages": [
+			{
+				"id": "ga144",
+				"aliases": [
+					"GA144 Programming Language",
+					"GA144",
+					"ga144"
+				],
+				"extensions": [
+					"._ga",
+					".ga",
+					".ga_",
+					".aforth"
+				],
+				"configuration": "./language-configuration.json"
+			}
+		],
+		"grammars": [
+			{
+				"language": "ga144",
+				"scopeName": "source.ga144",
+				"path": "./syntaxes/ga144.tmLanguage.json"
+			}
+		],
+		"themes": [
+			{
+				"label": "GA144 Default Theme (dark)",
+				"uiTheme": "vs-dark",
+				"path": "./themes/ga144-theme-color-theme.json"
+			}
+		]
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/esaid/vscode-ga144"
+	},
+	"__metadata": {
+		"isApplicationScoped": false,
+		"installedTimestamp": 1729470810343,
+		"pinned": true,
+		"source": "vsix",
+		"size": 757870951
+	}
+}

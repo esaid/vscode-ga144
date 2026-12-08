@@ -1,0 +1,51 @@
+\  SRAM read / write test ( SRAM cluster nodes 7 8 9 107, see sram.ga ).
+\  Node 106 writes 256 addresses in each of the 16 pages ( 4096 words spread
+\  over the whole 20-bit address space: a = i * 257, i = 0 to 255 ), then reads
+\  them all back and counts the words that differ.
+\  The word written at page p, address a is  a xor p xor m :
+\  m = 0 then m = 0xFFFF, so every data bit is tested at 0 and at 1, and pages
+\  that would overlap ( broken a16..a19 address line ) give errors, because the
+\  page number p changes the low 4 bits of the word.
+\  Results sent to the terminal ( node 708 ):
+\    errors with m = 0          expected 0
+\    errors with m = 0xFFFF     expected 0
+\    check with the wrong m     expected 4096 ( proves errors are detected )
+\  Run with:  ga sramtest_.ga --port COM12  ( or Send in VS Code )
+
+node 106
+\ ( i - a ) address i * 257, spreads i over the 16 address bits
+: addr dup 2* 2* 2* 2* 2* 2* 2* 2* . + ;
+\ ( km - km ) write the 256 words of page A ( protocol of node 107: -p -a w )
+: wrp 255 for pop dup push addr a - !b dup - !b over or !b next ;
+\ ( km err - km err ) read back page A ( protocol: p a, then w ), count errors
+: rdp 255 for pop dup push addr a !b dup !b @b or push over pop or if drop 1 then . + next ;
+\ ( m - m ) write the 16 pages
+: wrall 15 for pop dup push a! a over or wrp drop next ;
+\ ( m - m err ) read back the 16 pages
+: rdall 0 15 for pop dup push a! push dup a or pop rdp push drop pop next ;
+\ ( m err - ) send the error count to node 708
+: report north a! ! drop ;
+: main east b!
+    0 wrall rdall report
+    0xFFFF wrall rdall report
+    0 rdall report
+    warm
+
+include sram.ga
+include sram-minimal-master.ga
+
+node 708
+include 708serial.ga
+: main
+io b! south a!
+2 for @ send drop next
+exit
+
+\ wire nodes from node 106 to node 708 ( same path as sram-demo.ga )
+node 608 : main north b! south a! : loop @ !b loop ;
+node 508 : main north b! south a! : loop @ !b loop ;
+node 408 : main north b! south a! : loop @ !b loop ;
+node 308 : main north b! west a! : loop @ !b loop ;
+node 307 : main west a! east b! : loop @ !b loop ;
+node 306 : main south a! east b!  : loop @ !b loop ;
+node 206 : main south a! north b! : loop @ !b loop ;

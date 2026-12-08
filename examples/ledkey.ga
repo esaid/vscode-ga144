@@ -1,0 +1,25 @@
+
+\  Each key typed in the terminal toggles the LED on pin 7 (node 500, pin 17)
+\  Node 708 reads the key (708recv.ga), echoes its code to the terminal
+\  (708serial.ga) and passes it on to node 500 through wire nodes:
+\    708 -> 608 -> 508 -> 507 ... 501 -> 500
+\  Run with ga144_terminal.py (GA144 Terminal in the extension), not with
+\  Send, only the terminal sends the keys.
+
+node 708
+include 708serial.ga
+include 708recv.ga
+: main io b! 2 !b south a!
+: loop recv dup send drop ! loop
+
+\ wire nodes, each one passes every word from one port to the other
+node 608
+wire north south
+node 508
+wire north west
+node 501-507
+wire east west
+
+node 500
+: main io b! east a! 0x20000
+: toggle @ drop 0x10000 or dup !b toggle

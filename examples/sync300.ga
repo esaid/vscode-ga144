@@ -1,0 +1,39 @@
+\ Synchronous link ( sync library ) without wiring : the "pins" are simulated
+\ through ports, so the protocol is tested but not the electrical timing.
+\   302 sends with s.send, b = port instead of io
+\   301 turns each value written to io into the value the pins would read
+\       ( drive field 10 or 11 -> pin level in bit 17 and bit 1 : 2* )
+\   300 receives with its ROM word sget, b = port instead of io
+\ Prints 0 262143 87381 174762 74565 1 131072 184807.
+\ With real pins : b = io in both nodes, no node 301, clock .17 to .17 and
+\ data .1 to .1 ( node 300 : 300.17 on J35.1, 300.1 on J34.1 ). Not tested.
+require sync
+
+node 708
+include 708serial.ga
+: main io b! west a! 7 for @ send drop next exit
+: halt halt ;
+
+node 700
+wire south east
+node 701-707
+wire west east
+node 400-600
+wire south north
+
+node 301
+: main east a! west b!
+: loop @ 2* !b loop
+
+node 300
+: main east b! north a!
+: loop sget ! loop
+
+\ node 302 must be the last node, the library words are appended here
+node 302
+: tx ( w - )
+    s.send ;
+: main
+    west b! s.idle
+    0 tx 0x3FFFF tx 0x15555 tx 0x2AAAA tx 0x12345 tx 1 tx 0x20000 tx 0x2D1E7 tx
+: halt halt ;

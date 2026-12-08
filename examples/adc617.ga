@@ -1,0 +1,29 @@
+\ Converters of node 617 ( analog library ), J26 in, no wiring needed.
+\ Prints the VSS and VDD calibration counts, then the counts of the pin
+\ 617.ai ( J21.2 ) with the DAC set to 0 127 254 381 508.
+\ With only a jumper J21.1 - J21.2 ( 617.ao to 617.ai ) the DAC is a current
+\ source into a high impedance input : from 127 on the pin is at VDD ( counts
+\ equal to the VDD calibration ), 0 stays near 0 V. For intermediate voltages
+\ add a 75 ohm load resistor from the pin to ground, see dac617.ga.
+require analog
+
+node 708
+include 708serial.ga
+: main io b! south a! 6 for @ send drop next exit
+: halt halt ;
+
+node 608
+wire east north
+node 609-616
+wire east west
+
+\ node 617 must be the last node, the library words are appended here
+node 617
+: out ( k - )
+    west a! ! ldata a! ;
+: main
+    io b! ldata a!
+    adc.vss out
+    adc.vdd out
+    0 4 for dup adc.sam out 127 . + next drop
+: halt halt ;

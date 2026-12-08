@@ -1,0 +1,36 @@
+
+\  Push button on GPIO 600.17 (pin 6), between the pin and 1.8 V (never 3.3 V)
+\  The internal weak pulldown holds the pin low: released = 0, pressed = 1.
+\  A new state is accepted only if 30 samples, 1 ms apart, all differ from
+\  the old one (rejects bounces and noise). It is sent at start, then at
+\  each change.
+\  Route: 600 -> 601 ... 607 -> 608 -> 708 -> terminal
+\  Each press (state 1) also toggles the LED on 500.17 (pin 7), node 500
+\  is the south neighbour of node 600.
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+\ wire nodes
+node 608
+wire west north
+node 601-607
+wire west east
+
+node 600
+: pin ( - v )
+    @b 0x20000 and if drop 1 then ;
+: tick ( 1 ms ) 999 for 416 for unext next ;
+: steady ( old - old d ) ( d = 1 if the pin differs from old for 30 ms )
+    1 29 for tick over pin or and next ;
+: tell ( v - v ) south a! dup ! east a! dup ! ;
+: main io b! 0x10000 !b tick pin tell
+: input ( old - )
+    steady if or tell input ; then drop input ;
+
+node 500
+: main io b! north a! 0x20000
+: led ( v - v )
+    @ if drop 0x10000 or dup !b led ; then drop led ;

@@ -1,0 +1,29 @@
+
+\  IIR high pass, 200 Hz at 15510 samples per second, two first order sections
+\      y = k ( y + x - previous x )
+\  k = exp( -2 pi 200 / 15510 ) = 0.92217 = 120870 / 0x20000  ( ROM *.17 )
+\  Other cut-off F: change the two constants to 131072 exp( -2 pi F / 15510 )
+\
+\  Node 216 reads from its east port, node 215 writes to its west port.
+\  Node 216 first halves the sample, so that nothing overflows.
+\  *.17 changes register a, it is set again for each sample.
+
+node 216
+/b west
+: main ( ) 0 0 ( y -previous )
+: flt
+    east a! @ 2/
+    dup - 1 . + push . + . +
+    120870 *.17 push drop pop
+    dup !b pop
+    flt ;
+
+node 215
+/b west
+: main ( ) 0 0 ( y -previous )
+: flt
+    east a! @
+    dup - 1 . + push . + . +
+    120870 *.17 push drop pop
+    dup !b pop
+    flt ;

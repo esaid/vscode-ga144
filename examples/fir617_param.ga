@@ -1,0 +1,101 @@
+\ Filtre FIR sur le noeud 617, etape 3 : signal et coefficients envoyes par le PC.
+\ Cablage : cavalier J21.1 - J21.2 ( 617.ao vers 617.ai ) et 75 ohms entre ces
+\ broches et la masse. J26 en place.
+\   708 : recoit 13 mots du PC, renvoie les mesures
+\   709-716 : commandes vers 616          615-608 : mesures vers 708
+\   516 : signal, offset + a1 cos + a2 cos
+\   616 : chef d'orchestre et filtre FIR ( ROM taps )
+\   617 : DAC puis ADC
+\ Commande : offset a1 pas1 a2 pas2 c0 ... c7   ( pas = 65536 / periode,
+\ coefficients : 0x20000 = 1.0, signes )
+\ Reponse : VSS, VDD, 256 triplets ( DAC, comptage ADC, sortie y ), exit.
+\ Puis le GA144 attend la commande suivante.
+\ Lancer avec  python ga144_fir_param.py COM12
+require analog
+
+node 708
+include 708serial.ga
+\ ( - w ) un mot de 18 bits du PC ( copie de recv18, async.ga )
+: recv
+    dup 18ibits drop push drop pop ;
+: main
+    io b! 2 !b
+: cycle
+    12 for recv east a! ! next
+    south a! 769 for @ send drop next
+    exit cycle
+
+node 709-715
+wire west east
+
+node 716
+wire west south
+
+node 608
+wire east north
+
+node 609-615
+wire east west
+
+node 516
+\ adresses 0 offset, 1 a1, 2 pas1, 3 a2, 4 pas2, 5 phase1, 6 phase2
+, 0 , 0 , 0 , 0 , 0 , 0 , 0
+\ ( a - c ) cosinus, copie de cos ( maths.ga )
+: cs
+    2* 2* . triangle dup *. 2 poly , -281 , 5203 , -42329 , 37407 push drop pop *. + ;
+\ ( c n - s ) s = c * n / 65536
+: amp
+    *. push drop pop ;
+\ un echantillon. cs et amp modifient a
+: un ( - )
+    5 a! @ cs 1 a! @ amp
+    6 a! @ cs 3 a! @ amp . +
+    0 a! @ . + !b
+    2 a! @ 5 a! @ . + !
+    4 a! @ 6 a! @ . + ! ;
+: main
+    north b!
+: cycle
+    0 a! 4 for @b !+ next
+    0 !+ 0 !
+    255 for un next
+    cycle
+
+node 616
+\ le filtre doit rester a l'adresse 0 : les paires coefficient, memoire
+\ commencent a l'adresse 2
+\ ( y x - y' x' ) taps revient a l'appelant de fir
+: fir
+    7 taps
+    , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0
+    , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0
+\ ( mode - k ) une mesure par 617
+: adc
+    east a! ! @ ;
+: un ( vss - vss )
+    south a! @ dup !b
+    adc dup !b
+    - over . + 1 . + 2* 2* 2*
+    push 0 pop fir drop !b ;
+\ b = vers 708 ( ouest ). Commandes par le nord, generateur au sud
+: main
+    west b!
+: cycle
+    north b! south a! 4 for @b ! next
+    2 a! 7 for @b !+ 0 !+ next
+    west b!
+    0x6000 adc dup !b
+    0x2000 adc !b
+    255 for un next
+    drop 0 adc drop
+    cycle
+
+\ 617 doit rester le dernier noeud, les mots de la bibliotheque y sont ajoutes
+node 617
+: main
+    io b! ldata a!
+: boucle
+    west a! @ ldata a!
+    adc.sam
+    west a! ! ldata a!
+    boucle

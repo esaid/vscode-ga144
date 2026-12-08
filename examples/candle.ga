@@ -1,0 +1,16 @@
+require maths
+require gpio
+
+\  Candle: the LED on pin 7 (node 500, pin 17) flickers like a flame.
+\  Every 20 PWM periods ( about 52 ms ) a new brightness b = 128 to 255 is taken
+\  from the pseudo-random generator rnd ( 18-bit LFSR, seed 12345 ).
+\  pwm ( b - ) comes from the gpio library ( one 2.6 ms period ).
+\  Send it with Send (no key needed).
+
+node 500
+: main io b! 12345
+: loop ( seed )
+    rnd
+    dup 0x7F and 128 . +
+    19 for dup pwm next drop
+    loop

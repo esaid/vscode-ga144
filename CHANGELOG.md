@@ -1,0 +1,123 @@
+# Change Log
+
+All notable changes to the "ga144" extension are documented in this file.
+
+## [1.14.1] - 2026-12-08
+
+### Fixed
+- Toggle comment (Ctrl+/) inserts `\` instead of `#`, block comment uses `( )`.
+
+### Removed
+- Examples which did not work: `prime`, `boutoninput`, `inputwakeup`.
+
+## [1.14.0] - 2026-12-08
+
+### Added
+- 8 band spectrum analyzer for the INMP441: example `spectre`, display
+  `ga144_spectre.py`, also in **Terminal**.
+
+## [1.13.2] - 2026-12-08
+
+### Added
+- Examples `portpoll` (see whether a neighbour is writing without waiting for it) and
+  `multiport` (sleep on two ports at once).
+
+## [1.13.1] - 2026-12-08
+
+### Added
+- Example `i2sled`: the brightness of the LED on 500.17 follows the sound level.
+
+## [1.13.0] - 2026-12-08
+
+### Added
+- INMP441 I2S microphone (SCK 517.17, WS 417.17, SD 317.17): include file `i2snodes.ga`,
+  level meter `i2smic` (script `ga144_inmp441.py`, also in **Terminal**), recording through
+  the SRAM to a WAV file `i2srec` (script `ga144_wav.py`).
+- IIR high pass computed by the GA144: include file `iirnodes.ga`, example `i2sfilt`.
+
+## [1.12.0] - 2026-12-07
+
+### Added
+- Example `i2cpress`: BMP280 temperature and pressure. `ga144_bmp280.py` also shows
+  the altitude in the standard atmosphere.
+
+## [1.11.0] - 2026-12-07
+
+### Added
+- I2C master on SCL = 317.17 and SDA = 217.17: `i2cnodes.ga`, examples `i2cscan`,
+  `i2cid` and `i2ctemp` (BMP280 temperature), PC script `ga144_bmp280.py`.
+- **Terminal**: a program with the line `\ terminal: bmp280` shows degrees instead of
+  raw numbers.
+
+## [1.10.0] - 2026-12-04
+
+### Added
+- `gpio`: pin wakeup words `wake.h`, `wake.l`, `wake.db`, `wake.press`, `wake.release`.
+- Examples `bouton600` (push button read in a loop) and `wakeup600` (node sleeping until
+  the button changes), button between 1.8 V and 600.17.
+- FIR filter on the analog node 617: examples `fir617_loop`, `fir617_ma8`, `fir617_param`,
+  PC scripts `ga144_fir.py` and `ga144_fir_param.py`.
+- README: FIR filter, table of the tests and programs.
+
+### Changed
+- `ga144_terminal.py`: functions `compile_file` and `boot`, used by the FIR scripts.
+- Result files (`*.csv`, plots) are no longer packaged.
+
+## [1.9.2] - 2026-12-02
+
+### Fixed (Windows `ga.exe`)
+- Wrong line number in compile errors: `ga_tools` counted each `\` comment line twice.
+
+## [1.9.1] - 2026-12-02
+
+### Fixed (Windows `ga.exe`, rebuilt from `source_python/ga.py`)
+- Compile errors were hidden behind `NameError: name 'exit' is not defined`.
+- With **Compile**, the error is also shown in the terminal (not only in
+  `foo_assembleur_.ga`) and the task fails.
+- A node larger than 64 words is reported by Compile, not only by Send.
+
+## [1.9.0] - 2026-12-02
+
+### Added
+- Libraries made from the arrayForth ROM blocks (cf.html 1382-1438): `rom` (RAM copies of
+  the math ROM), `async` (18-bit serial reception, automatic baud rate), `spi` (flash
+  reading from node 705), `analog` (ADC and DAC), `onewire`, `sync` (synchronous link).
+- `maths`: `f17*` and `tri`.
+- `ga144_terminal.py --words`: send 18-bit words.
+- Examples `interp708`, `fir708`, `echo18`, `spiflash`, `adc617`, `dac617`, `onewire517`,
+  `sync300`, `sync_pins`.
+- README: libraries, terminal.
+
+### Removed from the package
+- The old `ga144_vscode/` folder and the generated files of `examples/` (pre-compile
+  an example before `Send`).
+
+### Not tested
+- `ow.rcv`, `s.send` on real pins, `r.recv18` on a pin other than 708.17.
+
+### Known issues
+- The Linux `gaparser2` binary is still an older build.
+
+## [1.8.0] - 2026-12-02
+- GA144 Flash File: choose a `.bin` file to write into the flash.
+
+## [1.7.0] - 2026-12-02
+- GA144 Stream saves the boot stream in a file, Flash writes this stream.
+
+## [1.6.0] - 2026-12-02
+- GA144 Flash: write a program into the SPI flash (`ga144_flash.py`).
+- `ga144_rts.py`: test of the reset line.
+
+## [1.5.0] - 2026-11-30
+- GA144 Terminal (keys to the GA144, decoded output, `ga144_terminal.py`).
+- `708recv.ga`, new words in the libraries, rewritten library pre-processor
+  (the last definition of each library was dropped).
+
+## [1.3.0]
+- Compilation with CTRL + Shift + B.
+
+## [1.1.0]
+- Highlighting fix: numbers other than node numbers.
+
+## [1.0.0]
+- Initial release.

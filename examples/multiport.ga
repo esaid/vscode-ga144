@@ -1,0 +1,46 @@
+
+\  Multiport read: node 608 sleeps on two ports at once and wakes up when one of
+\  its neighbours 607 (left) or 609 (right) writes. Compile, then Send.
+\  r-l- = right and left = address 0x1F5 (F18A databook, GA144 poster)
+\
+\  Part 1: node 608 gives each neighbour a delay in ms, then reads twice the two
+\  ports together. A value is 100 x sender + delay ( 1 = node 607, 2 = node
+\  609 ). It arrives in the order of the delays:
+\      201 102     101 202     201 102     101 202
+\  Part 2: breaks the rule "only one neighbour writes at a time": 607 writes 255
+\  and 609 writes 3840 before node 608 reads once. It sends what it read, then
+\  the write requests still pending ( 0 = both writes were taken, one is lost ).
+\
+\  With three ports ( r-lu = 0x1E5 ) the values read were wrong on this board,
+\  the reason is not known.
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+node 607
+/a east
+: ans @ dup -1 . + for 199 for 2079 for unext next next 100 . + ! ;
+: main ans ans ans ans @ drop 255 ! warm
+
+node 609
+/a west
+: ans @ dup -1 . + for 199 for 2079 for unext next next 200 . + ! ;
+: main ans ans ans ans @ drop 3840 ! warm
+
+node 608
+/b io
+: out ( n - ) north a! ! ;
+: rd 0x1F5 a! @ out ;                       ( sleeps on two ports )
+: round ( left right - ) east a! ! west a! ! rd rd ;
+: main
+    2 1 round
+    1 2 round
+    2 1 round
+    1 2 round
+    0 west a! ! 0 east a! !                 ( go for part 2 )
+    199 for 2079 for unext next             ( both are writing now )
+    rd
+    @b 0x8800 and out
+    warm

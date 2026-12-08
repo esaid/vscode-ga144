@@ -1,0 +1,39 @@
+
+\  INMP441 I2S microphone, level meter
+\  SCK = 517.17 (pin 60, J21.3), WS = 417.17 (pin 59, J21.4)
+\  SD  = 317.17 (pin 52, J21.5), L/R and GND to ground, VDD = 1.8 V only
+\  PC side: python ga144_inmp441.py COMx examples/i2smic_.ga
+\  or the Terminal button, thanks to the next line
+\ terminal: inmp441
+\  Output every 4096 samples, 4 words:
+\    87381 (marker), min / 2, max / 2, one raw sample
+\  A sample is the 18 high bits of the 24 bit word of the microphone, signed.
+\  Route: 317 -> 217 -> 216 ... 208 -> 308 -> 408 -> 508 -> 608 -> 708
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+\ wire nodes
+node 217
+wire north west
+node 209-216
+wire east west
+node 308-608
+wire south north
+
+include i2snodes.ga
+
+\ level: minimum and maximum of 4096 samples
+node 208
+/a east  /b north
+: max - over . + - -if drop ; then + ;
+: min - over . + - -if + ; then drop ;
+: swap over push push drop pop pop ;
+: main
+    @ 2/ dup ( lo hi )
+    4095 for @ 2/ dup push max swap pop min swap next
+    0x15555 !b swap !b !b
+    @ !b
+    main ;

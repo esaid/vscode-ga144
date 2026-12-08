@@ -1,0 +1,58 @@
+\ Filtre FIR sur le noeud 617, etape 1 : la boucle sans filtre.
+\ Cablage : cavalier J21.1 - J21.2 ( 617.ao vers 617.ai ) et 75 ohms entre ces
+\ broches et la masse. J26 en place.
+\   516 : signal, 256 + 150 cos ( periode 64 ) + 60 cos ( periode 8 )
+\   616 : chef d'orchestre
+\   617 : DAC puis ADC
+\ Envoie VSS, VDD, puis 256 paires ( valeur DAC, comptage ADC ).
+\ Lancer avec  python ga144_fir.py COM12 examples/fir617_loop_.ga
+require analog
+
+node 708
+include 708serial.ga
+: main io b! south a! 513 for @ send drop next exit
+: halt halt ;
+
+node 608
+wire east north
+node 609-615
+wire east west
+
+node 516
+\ ( a - c ) cosinus, copie de cos ( maths.ga )
+: cs
+    2* 2* . triangle dup *. 2 poly , -281 , 5203 , -42329 , 37407 push drop pop *. + ;
+\ ( c n - s ) s = c * n / 65536
+: amp
+    *. push drop pop ;
+: main north b! 0 0
+: gen ( p1 p2 )
+    over cs 150 amp
+    over cs 60 amp
+    . + 256 . + !b
+    push 0x400 . + pop 0x2000 . +
+    gen
+
+node 616
+\ b = vers 708 ( ouest ), le generateur est au sud, 617 a l'est
+: un ( - )
+    south a! @ dup !b
+    east a! ! @ !b ;
+: main
+    west b! east a!
+    @ !b @ !b
+    255 for un next
+    0 east a! ! @ drop
+: halt halt ;
+
+\ 617 doit rester le dernier noeud, les mots de la bibliotheque y sont ajoutes
+node 617
+: out ( k - )
+    west a! ! ldata a! ;
+: main
+    io b! ldata a!
+    adc.vss out
+    adc.vdd out
+: boucle
+    west a! @ ldata a!
+    adc.sam out boucle

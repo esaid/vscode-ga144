@@ -1,0 +1,32 @@
+\ DAC sweep of node 617 measured by its own ADC ( analog library ).
+\ Wiring : jumper J21.1 - J21.2 ( 617.ao pin 63 to 617.ai pin 61 ) and a
+\ 75 ohm load resistor from these pins to ground. J26 in.
+\ Prints the VSS and VDD calibration counts, then the counts for the DAC at
+\ 0 32 64 ... 480 and 511. Voltage in mV = ( vss - k ) * 1800 / ( vss - vdd )
+\ Measured : 13 mV at 0, 152 at 128, 738 at 256, 1353 at 352, 1762 at 511
+\ ( about 23 mA in the resistor ). The ADC is not linearized.
+require analog
+
+node 708
+include 708serial.ga
+: main io b! south a! 18 for @ send drop next exit
+: halt halt ;
+
+node 608
+wire east north
+node 609-616
+wire east west
+
+\ node 617 must be the last node, the library words are appended here
+node 617
+: out ( k - )
+    west a! ! ldata a! ;
+: main
+    io b! ldata a!
+    adc.vss out
+    adc.vdd out
+    0 15 for dup adc.sam out 32 . + next drop
+    511 adc.sam out
+    \ DAC off, no current left in the resistor
+    0 dac!
+: halt halt ;

@@ -1,0 +1,35 @@
+\ 1-wire link inside the chip ( onewire library ), no wiring needed : node 517
+\ drives its pin 517.17 ( J21.3, leave it free ) and node 617, which watches
+\ this pin, receives the 18-bit words. Prints 0 262143 87381 174762 74565 1.
+require onewire
+
+node 708
+include 708serial.ga
+: main io b! south a! 5 for @ send drop next exit
+: halt halt ;
+
+node 608
+wire east north
+node 609-616
+wire east west
+
+\ the sender words are copied from Libraries/onewire.ga : the pre-processor
+\ appends library words to the last node only
+node 517
+: ow.p0 0x20000 0x30000 .. !b !b ;
+: ow.p1 0x20000 0x30000 .. !b . . . . . . !b ;
+: ow.bit -if ow.p1 2* ; then ow.p0 2* ;
+: ow.send 17 for ow.bit next drop ;
+\ leave the receiver time to forward each word
+: tx ( w - )
+    3 for 999 for 416 for unext next next ow.send ;
+: main
+    io b! 0x20000 !b
+    0 tx 0x3FFFF tx 0x15555 tx 0x2AAAA tx 0x12345 tx 1 tx
+: halt halt ;
+
+node 617
+: main
+    io b!
+: loop
+    left ow.arcv west a! ! drop loop

@@ -1,0 +1,24 @@
+\ Reads the SPI flash from node 705 ( spi library ), J26 in, nothing written.
+\ Prints 3 bytes of the JEDEC id then the first 8 bytes of the flash.
+\ The bytes go 705 -> 605 606 607 608 -> 708 -> serial.
+require spi
+
+node 708
+include 708serial.ga
+: main io b! south a! 10 for @ send drop next exit
+: halt halt ;
+
+node 605
+wire north east
+node 606-607
+wire west east
+node 608
+wire west north
+
+\ node 705 must be the last node, the library words are appended here
+node 705
+: main
+    io b! 5
+    0x9F spi.cmd spi.in south a! ! spi.in ! spi.in ! spi.stop
+    0 0 spi.read 7 for spi.in south a! ! next spi.stop
+: halt halt ;

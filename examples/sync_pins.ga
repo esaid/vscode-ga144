@@ -1,0 +1,42 @@
+\ Synchronous link on real pins, one GA144 : nodes 517 and 417 send, node 300
+\ receives with its ROM word sget. Two wires :
+\   517.17 ( J21.3 ) -> CLK  ( 300.17 )
+\   417.17 ( J21.4 ) -> DATA ( 300.1 )
+\ Prints 0 262143 87381 174762 74565 1 131072 184807.
+\ Tested on the kit with the two wires ( 8 words, and 64 words per run with
+\ half bit delays from 32 for unext down to none ).
+
+node 708
+include 708serial.ga
+: main io b! west a! 7 for @ send drop next exit
+: halt halt ;
+
+node 700
+wire south east
+node 701-707
+wire west east
+node 400-600
+wire south north
+
+node 300
+: main io b! north a!
+    \ wait for the clock to be driven high before the first word
+    dup begin drop @b -until drop
+: loop sget ! loop
+
+\ data pin : writes to its io what node 517 sends
+node 417
+: main north a! io b!
+: loop @ !b loop
+
+\ clock pin, and the data through node 417 ( port south )
+node 517
+: d 32 for unext ;
+: c ( v - ) !b d ;
+: dat ( w - w ) -if 0x30000 ! d ; then 0x20000 ! d ;
+: snd ( w - ) 8 for dat 0x20000 c 2* dat 0x30000 c 2* next drop ;
+: tx ( w - ) 999 for 416 for unext next snd ;
+: main south a! io b! 0x30000 c
+    999 for 999 for 416 for unext next next
+    0 tx 0x3FFFF tx 0x15555 tx 0x2AAAA tx 0x12345 tx 1 tx 0x20000 tx 0x2D1E7 tx
+: halt halt ;

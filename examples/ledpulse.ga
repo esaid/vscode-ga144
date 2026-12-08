@@ -1,0 +1,16 @@
+require delay
+require gpio
+\ demo Led Pulse
+
+node 600
+: ledpulse
+   
+    0x30000 !b . .   \ led on
+    pause
+    1us
+   
+    0x20000 !b . .   \ led off
+    pause
+    5ms
+    ledpulse
+

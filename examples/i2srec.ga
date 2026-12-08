@@ -1,0 +1,50 @@
+
+\  INMP441 microphone: record 65536 samples (about 4 s) in the SRAM, then send
+\  them to the PC. Wiring: see i2snodes.ga.
+\  PC side: python ga144_wav.py COMx examples/i2srec_.ga
+\  Output: 174762 (recording starts), 87381 (data follows), 65536 words
+\  The SRAM is 16 bits wide: the 16 high bits of each sample are kept.
+\  Samples: 317 -> 217 -> 216 ... 207 -> 206 -> 106
+\  Results: 106 -> 105 -> 205 ... 605 -> 606 -> 607 -> 608 -> 708
+
+\ recorder, b = port to the SRAM node 107 (store: -p -a w, fetch: p a then w)
+node 106
+/b east
+: skip ( about 1 s, startup of the microphone ) 16000 for @ drop next ;
+: rec 0 0xFFFF for 0x3FFFF !b dup - !b @ 2/ 2/ !b 1 . + next drop ;
+: play 0 0xFFFF for 0 !b dup !b @b ! 1 . + next drop ;
+: main
+    north a! skip
+    west a! 0x2AAAA !
+    north a! rec
+    west a! 0x15555 ! play
+    warm
+
+include i2snodes.ga
+include sram.ga
+include sram-minimal-master.ga
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+\ wire nodes, samples to node 106
+node 217
+wire north west
+node 207-216
+wire east west
+node 206
+wire east south
+
+\ wire nodes, node 106 to node 708
+node 105
+wire east north
+node 205-505
+wire south north
+node 605
+wire south east
+node 606-607
+wire west east
+node 608
+wire west north

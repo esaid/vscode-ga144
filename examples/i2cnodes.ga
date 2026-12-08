@@ -1,0 +1,48 @@
+
+\  I2C master on two GPIO pins, about 80 kHz.
+\  SCL = 317.17 (pin 52, J21.5), SDA = 217.17 (pin 51, J21.6)
+\  Open drain, a line is pulled low ( 0x20000 ) or released ( 0 ), never
+\  driven high. Wiring: 4.7 kohm from each line to 1.8 V, common ground.
+\  Never 3.3 V or 5 V on these pins without a level shifter.
+\
+\  include i2cnodes.ga, then write the application in node 216, which calls
+\  node 217 through their port (see i2cscan.ga). Clock stretching by a slave
+\  is not handled.
+
+\ SCL: each value received is written to io 5 us later, the answer (io, the
+\ level of SCL) comes 5 us after that
+node 317
+/a south  /b io  /io 0
+: d ( 5 us ) 2079 for unext ;
+: scl @ d !b d @b ! scl ;
+/p scl
+
+\ SDA and protocol, a = port to node 317, b = io
+\ The node has nothing to do, it executes what node 216 sends
+node 217
+/a north  /b io  /io 0  /p west
+: i2c.hi ( - ) ( release SCL )
+    0 ! @ drop ;
+: i2c.lo ( - ) ( SCL low )
+    0x20000 ! @ drop ;
+: i2c.start ( - ) ( start or repeated start )
+    0 !b i2c.hi 0x20000 !b i2c.lo ;
+: i2c.stop ( - )
+    0x20000 !b i2c.hi 0 !b ;
+: i2c.clk ( - )
+    i2c.hi i2c.lo ;
+: i2c.dat ( w - w ) ( put bit 17 of w on SDA )
+    -if 0 !b ; then 0x20000 !b ;
+: i2c.write ( byte - n ) ( n = 0 ACK, n = 1 NACK )
+    9 for 2* unext
+    7 for i2c.dat i2c.clk 2* next drop
+    0 !b i2c.hi @b i2c.lo
+    0x20000 and if drop 1 then ;
+: i2c.rbit ( n - n )
+    2* i2c.hi @b i2c.lo -if drop 1 or ; then drop ;
+: i2c.read ( - byte ) ( then call i2c.ack or i2c.nack )
+    0 !b 0 7 for i2c.rbit next ;
+: i2c.ack ( - ) ( ask for one more byte )
+    0x20000 !b i2c.clk 0 !b ;
+: i2c.nack ( - ) ( last byte )
+    0 !b i2c.clk ;

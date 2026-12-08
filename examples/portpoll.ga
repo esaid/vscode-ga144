@@ -1,0 +1,30 @@
+
+\  A node looks whether its neighbour is writing, without waiting for it.
+\  Node 607 sends 1, 2, 3 ... to node 608, one value about every millisecond.
+\  Node 608 counts its own loop turns while nothing is there, then reads.
+\  The PC receives pairs: turns counted, value read. Compile, then Send.
+\
+\  Port status in io (F18A databook): Rw = bit 15, Dw = 13, Lw = 11, Uw = 9,
+\  a bit is 1 when the neighbour on that port is writing. right, down, left and
+\  up depend on the node: for node 608 ( even row and column ) the west port,
+\  towards node 607, is left, so the mask is 0x800.
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+node 607
+/a east
+: main 0
+: loop 1 . + dup ! 199 for 2079 for unext next loop ;
+
+node 608
+/b io
+: report ( n - ) north a! ! west a! @ north a! ! ;
+: main west a! 0
+: poll
+    1 . +                              ( the work done while waiting )
+    @b 0x800 and                       ( not 0: node 607 is writing )
+    if drop report main ; then
+    drop poll ;

@@ -1,0 +1,39 @@
+\ onewire
+\ 1-wire transmission of 18-bit words on a pin .17 ( cf.html block 1436, and
+\ boot_stream_GA144.pdf section 5 ). A bit is a high pulse, short ( about
+\ 4 ns ) for 0, long ( about 12 ns ) for 1, then the line stays low. Most
+\ significant bit first. b = io in both nodes.
+\
+\ Sender, a node which drives a pin .17.
+\ Receiver, a node woken by its pin .17 when it reads the port without
+\ neighbour on that side ( s = left for side nodes, up for top and bottom
+\ nodes ). Node 200 has this word in ROM ( rcv ). Analog nodes, which watch
+\ the pin of their neighbour ( 517.17 for 617, 217.17 for 117 ), are woken by
+\ a WRITE to that port, use ow.arcv.
+\ The receiver must be waiting before the word is sent, and the sender must
+\ leave it time to use each word.
+\ Register a is preserved by ow.rcv and ow.arcv.
+
+\ ( s - s n ) receive one word, same code as the ROM rcv of node 200
+: ow.rcv
+	a push dup dup a! 17 for begin @ drop @b -while drop - 2* - next pop a! ; then drop 2* next pop a! ;
+
+\ ( s - s n ) same for an analog node watching a shared pin
+: ow.arcv
+	a push dup dup a! 17 for begin dup ! @b -while drop - 2* - next pop a! ; then drop 2* next pop a! ;
+
+\ ( - ) send a 0, short pulse
+: ow.p0
+	0x20000 0x30000 .. !b !b ;
+
+\ ( - ) send a 1, long pulse
+: ow.p1
+	0x20000 0x30000 .. !b . . . . . . !b ;
+
+\ ( w - w' ) send bit 17 of w
+: ow.bit
+	-if ow.p1 2* ; then ow.p0 2* ;
+
+\ ( w - ) send the 18 bits of w
+: ow.send
+	17 for ow.bit next drop ;

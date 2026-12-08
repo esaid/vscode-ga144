@@ -1,0 +1,38 @@
+
+\  I2S receiver for one INMP441 microphone, about 15600 samples per second.
+\  SCK = 517.17 (pin 60, J21.3), WS = 417.17 (pin 59, J21.4)
+\  SD  = 317.17 (pin 52, J21.5), L/R and GND to ground, VDD = 1.8 V only
+\
+\  include i2snodes.ga. Node 317 writes each sample to its south port (node
+\  217): the 18 high bits of the 24 bit word of the microphone, signed.
+\  The application must read all of them (node 217 up to the user node).
+
+\ SCK: write to io each value received from node 417
+node 517
+/a south  /b io
+: main @ !b main ;
+
+\ SD: one bit for each word received from node 417, 18 bits per sample
+node 317
+/a north  /b io  /io 0x10000     \ weak pulldown, SD is high-Z half the time
+: main
+    dup or                          ( 0, or is xor on the F18A )
+    17 for @ drop 2* @b -if drop 1 . + dup then drop next
+    south b! !b io b!
+    main ;
+
+\ master: WS on its own pin (b), SCK by node 517, sampling by node 317
+\ 64 SCK per frame, WS changes when SCK falls, the MSB comes one SCK later
+node 417
+/b io
+: half ( half period of SCK ) 190 for unext ;
+: tick ( one SCK period )
+    north a! 0x20000 ! half 0x30000 ! half ;
+: sbit ( one SCK period, SD read after the rising edge )
+    north a! 0x20000 ! half 0x30000 ! south a! dup ! half ;
+: first ( w - ) ( first SCK period of a half frame, w = level of WS )
+    north a! 0x20000 ! !b half 0x30000 ! half ;
+: main
+    0x20000 first 17 for sbit next 12 for tick next    \ left: 1 + 18 + 13
+    0x30000 first 30 for tick next                     \ right: 1 + 31
+    main ;

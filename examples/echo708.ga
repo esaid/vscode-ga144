@@ -1,0 +1,11 @@
+
+\ Terminal -> GA144 demo: node 708 receives each byte typed in the terminal
+\ and sends it back as an 18 bit word with send (printed by ga --port)
+\
+\    ga echo708.ga --port /dev/ttyUSB0
+
+node 708
+include 708serial.ga
+include 708recv.ga
+: main io b! 2 !b
+: echo recv send drop echo ;

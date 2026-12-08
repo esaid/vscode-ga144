@@ -1,0 +1,9 @@
+require gpio
+
+\ LED on pin 7 (node 500, pin 17) flashes 5 times, then the node sleeps
+\ Send it with Send (no key needed)
+
+node 500
+: main io b!
+    5 blink
+    warm

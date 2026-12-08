@@ -1,0 +1,141 @@
+{
+	"information_for_contributors": [
+		" this file concerning ga144 forth style"
+	],
+	"version": "0.1",
+	"fileTypes": [
+		"_ga",
+		"ga_",
+		"ga",
+		"f"
+	],
+	
+	"name": "GA144 Programming Language",
+	"scopeName": "source.ga144",
+	"patterns": [
+		{
+			"include": "#comment"
+		},
+		{
+			"include": "#transfer"
+		},
+		{
+			"include": "#data"
+		},
+		{
+			"include": "#alu"
+		},
+		{
+			"include": "#interface"
+		},
+		{
+			"include": "#newword"
+		},
+		{
+			"include": "#node"
+		},
+		{
+			"include": "#other"
+		},
+		{
+			"include": "#hexa"
+		},
+		{
+			"include": "#number"
+		}
+	],
+	"repository": {
+		"comment": {
+			"patterns": [
+				{
+					"match": "(//).*$",
+					"name": "comment_slash.ga144"
+				},
+				{
+					"match": "#.*$",
+					"name": "comment_diese.ga144"
+				},
+				{
+					"match": "(\\\\).*$",
+					"name": "comment_unslash.ga144"
+				},
+				{
+					"match": "(?<=^|\\s)(\\.?\\( [^)]*\\))",
+					"name": "comment_line_parantheses.ga144"
+				}
+			]
+		},
+		"transfer": {
+			"patterns": [
+				{
+					"match": "(;|ex|jump|call|unext|next|if|\\-if|then|else|for|loop|while|repeat|until|begin|do|leave|EX|JUMP|CALL|UNEXT|NEXT|IF|\\-IF|THEN|ELSE|FOR|LOOP|WHILE|REPEAT|UNTIL|BEGIN|DO|LEAVE)(?=\\s)",
+					"name": "transfer.ga144"
+				}
+			]
+		},
+		"data": {
+			"patterns": [
+				{
+					"match": "(@p|@+|@b|@|!p|!+|!b|(\\S!))(?=\\s)",
+					"name": "data.ga144"
+				}
+			]
+		},
+		"alu": {
+			"patterns": [
+				{
+					"match": "(?<=^|\\s)(?i:(\\+\\*|(2\\*)|(2\\/)|(1\\+)|(1\\-)|\\-|\\+|\\/|and|or|drop|dup|pop|nip|swap|rot|tuck|over|pick|>r|r>|over|a|push|b!|a!|inv|INV|AND|OR|DROP|DUP|POP|NIP|SWAP|ROT|TUCK|OVER|PICK|>R|R>|OVER))(?=\\s)",
+					"name": "alu.ga144"
+				}
+			]
+		},
+		"interface": {
+			"patterns": [
+				{
+					"match": "(^|\\W)(io|south|east|left|north|up|down|west)(?=\\s)",
+					"name": "interface.ga144"
+				}
+			]
+		},
+		"newword": {
+			"patterns": [
+				{
+					"match": "(\\:\\s(-?)\\w*\\W*)(?=\\s)",
+					"name": "newword.ga144"
+				}
+			]
+		},
+		"node": {
+			"patterns": [
+				{
+					"match": "((?<=node)\\s+)(\\b[0-7](([0][0-9])|([1][0-7]))\\b-?*(\\b[0-7](([0][0-9])|([1][0-7]))\\b)?)",
+					"name": "node.ga144"
+				}
+			]
+		},
+		"other": {
+			"patterns": [
+				{
+					"match": "\\b(link|node|require|include|boot|org|true|TRUE|false|FALSE|abs|ABS|mod|MOD)\\b",
+					"name": "other.ga144"
+				}
+			]
+		},
+		"hexa": {
+			"patterns": [
+				{
+					"match": "(\\$\\h+)|((0(x|X))\\h+)",
+					"name": "hexa.ga144"
+				}
+			]
+		},
+		"number": {
+			"patterns": [
+				{
+					"match": "(\\d+)",
+					"name": "number.ga144"
+				}
+			]
+		}
+	}
+}

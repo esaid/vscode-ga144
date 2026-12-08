@@ -1,0 +1,55 @@
+\ sync
+\ Synchronous serial link, clock on pin .17 and data on pin .1 ( cf.html block
+\ 1422, the synchronous boot of node 300 ). 18 bits per word, most significant
+\ bit first, one bit on each clock edge ( first bit on the falling edge ), the
+\ clock is high at rest. b = io. The receiver spins while it waits.
+\
+\ Receiver. Node 300 has these words in ROM, call them by name,
+\   sget ( - w )     receive one word
+\   ser-copy ( n - ) receive n words into RAM at a
+\   ser-exec         receive a boot frame and run it
+\ r.sget and r.scopy are RAM copies for the other nodes with pins .17 and .1.
+\
+\ Transmitter ( same code as the ga-tools loader of a second chip, block 632 ),
+\ for a node which drives its pins .17 and .1. Leave at least 50 ns between
+\ two words, more if the receiver has work to do.
+
+\ ( w - w' ) receive 2 bits
+: r.2in
+	2* 2* dup begin . drop @b . - -until - 2 and dup begin . drop @b . . -until 2 and 2/ or or ;
+
+\ ( w - w' ) receive 6 bits
+: r.6in
+	r.2in r.2in r.2in ;
+
+\ ( - w ) receive one 18-bit word
+: r.sget
+	dup r.6in r.6in r.6in ;
+
+\ ( n - ) receive n words into RAM at a, n >= 0
+: r.scopy
+	if -1 . + push begin r.sget !+ next ; then drop ;
+
+\ ( v - ) write v to io and wait
+: s.dly
+	!b 32 for unext ;
+
+\ ( - ) clock high, the rest state, call once before the first word
+: s.idle
+	0x30000 s.dly ;
+
+\ ( w v - w ) write v, then v with the clock inverted
+: s.1bt
+	dup s.dly 0x10000 or s.dly ;
+
+\ ( w - w ) bit 17 of w with a falling clock edge
+: s.fall
+	-if 0x30003 s.1bt ; then 0x30002 s.1bt ;
+
+\ ( w - w ) bit 17 of w with a rising clock edge
+: s.rise
+	-if 0x20003 s.1bt ; then 0x20002 s.1bt ;
+
+\ ( w - ) send one 18-bit word
+: s.send
+	8 for s.fall 2* s.rise 2* next drop ;

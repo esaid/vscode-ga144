@@ -1,0 +1,60 @@
+\ logic
+\ Flags are -1 ( true, 0x3FFFF ) or 0 ( false ). On the F18A  or  is an
+\ exclusive or, and  -  is a bitwise not ( see instruction_ga144.htm ).
+
+\ ( x n - x' ) shift left n times, n >= 0
+\ ( the ROM lsh / rsh, block 1392, shift n+1 times )
+: lsh
+	if -1 . + push begin 2* unext ; then drop ;
+
+\ ( x n - x' ) arithmetic shift right n times, n >= 0 ( keeps the sign )
+: rsh
+	if -1 . + push begin 2/ unext ; then drop ;
+
+\ ( n - n/2 ) logical shift right, bit 17 cleared ( 2/ keeps the sign )
+: u2/
+	2/ 0x1ffff and ;
+
+\ ( a b - a|b ) inclusive or
+: ior
+	over - and or ;
+
+\ ( a b - a^b ) exclusive or, same as the instruction or
+: xor
+	or ;
+
+\ ( n - f ) true if n = 0
+: 0=
+	if dup or ; then - ;
+
+\ ( n - f ) true if n < 0
+: 0<
+	-if dup or - ; then dup or ;
+
+\ ( a b - f ) true if a = b
+: =
+	or if dup or ; then - ;
+
+\ ( a b - f ) true if a > b, signed, valid when a - b fits in 18 bits
+: >
+	- . + -if dup or ; then dup or - ;
+
+\ ( a b - f ) true if a < b, signed, valid when b - a fits in 18 bits
+: <
+	push - pop . + -if dup or ; then dup or - ;
+
+\ ( n - mask ) 1 shifted left n times, n = 0 to 17
+: bit
+	if -1 . + push 1 begin 2* unext ; then 1 or ;
+
+\ ( n - c ) number of bits set in the 18 bits of n
+: popcnt
+	0 17 for over 1 and . + push 2/ 0x1ffff and pop next push drop pop ;
+
+\ ( n - n' ) rotate the 18 bits left by one
+: rol
+	-if 2* 1 or ; then 2* ;
+
+\ ( n - n' ) rotate the 18 bits right by one
+: ror
+	dup 1 and if drop 2/ 0x1ffff and 0x20000 or ; then drop 2/ 0x1ffff and ;

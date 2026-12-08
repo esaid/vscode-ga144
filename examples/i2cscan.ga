@@ -1,0 +1,57 @@
+
+\  I2C bus scan, SCL = 317.17 (pin 52, J21.5), SDA = 217.17 (pin 51, J21.6)
+\  Wiring: 4.7 kohm from each line to 1.8 V, common ground with the module.
+\  Never 3.3 V or 5 V on these pins without a level shifter.
+\  Output: level of SCL and of SDA at rest (1 1 with the pull-ups), then, only
+\  if both are 1, the address (7 bits, decimal) of each device which answers,
+\  then 999. The scan starts again every second.
+\  Route: 216 -> 215 ... 208 -> 308 -> 408 -> 508 -> 608 -> 708 -> terminal
+
+include i2cnodes.ga
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+\ wire nodes
+node 308-608
+wire south north
+node 208
+wire east north
+node 209-215
+wire east west
+
+\ application, a = port to node 217 (east), b = port to the terminal (west)
+\ the words x... send one instruction word, which node 217 executes
+node 216
+/a east  /b west
+: x@p @p ! ;
+    .. @p ..
+: x!p @p ! ;
+    .. !p ..
+: xsda @p ! ;
+    .. @b !p ..
+: xscl @p ! ;
+    .. ! @ !p ..
+: xstart @p ! ;
+    .. 217.i2c.start ..
+: xstop @p ! ;
+    .. 217.i2c.stop ..
+: xwrite @p ! ;
+    .. 217.i2c.write ..
+: result ( - n ) x!p @ ;
+: i2c.write ( byte - n ) x@p ! xwrite result ;
+: level ( io - f ) 0x20000 and if drop 1 then ;
+: probe ( adr - adr )
+    xstart
+    dup 2* i2c.write
+    xstop
+    if drop ; then drop dup !b ;
+: main
+    999 for 999 for 416 for unext next next
+    x@p 0 ! xscl @ level
+    xsda @ level
+    ( scl sda ) over !b dup !b
+    and if drop 8 111 for probe 1 . + next dup then
+    999 !b main ;

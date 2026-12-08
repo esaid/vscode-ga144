@@ -1,0 +1,160 @@
+\ maths
+
+: max
+   - over . + - -if : main drop ; then + ;
+
+: negate
+    - 1 . + ;
+
+: abs
+    -if - 1 . + then ;
+
+: max 
+   - over . + - -if drop ; then + ;
+
+: min 
+   - over . + - -if + ; then drop ;
+
+: 1+ 
+	1 . + ;
+
+: 1-	-1 . + ;
+
+: pi 	314 ;
+
+: clc  ( carry )
+	dup dup or dup + drop ;
+
+: +u ( carry )
+	+ push 0 + pop ;
+
+: -d  ( carry )
+	- push - pop 1 +u ;
+
+: 2*d ( carry )
+	dup + push dup + pop ;
+
+: 2/d
+	2/ 2* a! +* a ;
+
+: sign
+	dup push dup -if or - pop ; then or pop ;
+
+: +d ( carry )
+	a! push a . + a! pop . + a ;
+
+: +s ( carry )
+	sign +d ;
+
+: *
+	a! 0 17 for +* unext a ;
+
+: *+
+	a! 17 for +* next drop drop a ;
+
+
+
+\ ( a b - b ) drop the second item
+: nip
+	push drop pop ;
+
+\ ( a b - ) drop two items
+: 2drop
+	drop drop ;
+
+\ ( n - n*n ) unsigned square, low 18 bits ( uses register a )
+: sq
+	dup a! 0 17 for +* unext drop drop a ;
+
+\ ---- words below use the ROM of ordinary nodes ( --u/mod *. *.17 poly
+\ ---- triangle interp taps are NOT in the ROM of node 708 and the other
+\ ---- boot nodes ( 705 300 200 ... ), compute in another node and send results.
+
+\ ( a b - b a ) swap ( ga-tools has no swap )
+: swap
+	over push over or or pop ;
+
+\ ( n d - r q ) unsigned divide, d > 0 ( ROM --u/mod, ordinary nodes )
+: /mod
+	push push 0 pop pop - 1 . + --u/mod ;
+
+\ ( n d - q ) unsigned quotient
+: u/
+	push push 0 pop pop - 1 . + --u/mod push drop pop ;
+
+\ ( n d - r ) unsigned remainder
+: umod
+	push push 0 pop pop - 1 . + --u/mod drop ;
+
+\ ( h l d - r q ) 36-bit dividend h:l, quotient must fit in 18 bits
+: u/mod
+	- 1 . + --u/mod ;
+
+\ ( u1 u2 - h l ) unsigned 18 x 18 -> 36-bit product h:l ( arith_GA144 )
+: u*
+	over a! 0 8 for +* . +* unext push -if drop pop . + a ; then drop drop pop a ;
+
+\ ( n m d - q ) n*m/d unsigned, 36-bit intermediate product ( */ )
+: muldiv
+	push u* pop - 1 . + --u/mod push drop pop ;
+
+\ ( n - r ) integer square root, 0 <= n < 0x20000
+: sqrt
+	0 0 begin drop 1 . + dup dup a! 0 17 for +* unext drop drop a push over pop - . + 1 . + -until drop push drop pop -1 . + ;
+
+\ ( f1 f2 - f ) fractional multiply, 16 fraction bits, 1.0 = 0x10000 ( ROM *. )
+: f*
+	*. push drop pop ;
+
+\ ( a - c ) cosine, a = angle in 1/65536 turn ( 0x4000 = 90 degrees ),
+\ c = 16-bit fraction ( 0x10000 = 1.0 ), ROM triangle poly *. ( Hart 3300 )
+: cos
+	2* 2* . triangle dup *. 2 poly , -281 , 5203 , -42329 , 37407 push drop pop *. + ;
+
+\ ( a - s ) sine, same units as cos ( sin a = cos ( a - 90 degrees ) )
+: sin
+	0xC000 . + cos ;
+
+\ ( n - n' ) pseudo-random number, 18-bit LFSR ( cf block 658 ), period
+\ 262143, n must not be 0. Seed 1 starts with powers of 2, prefer eg 12345.
+: rnd
+	-if 2* 0x2CD81 or ; then 2* ;
+
+\ ( f1 f2 - f ) fractional multiply, 17 fraction bits, 0x20000 = 1.0 ( ROM *.17 )
+: f17*
+	*.17 push drop pop ;
+
+\ ( x - y ) triangle wave in 16-bit fraction, x in 1/65536 turn, in phase
+\ with cos ( ROM triangle, block 1394 )
+: tri
+	2* 2* . triangle ;
+
+\ *. *.17 poly interp taps, and so f* f17* cos sin, change register a, set a!
+\ again after them. Nodes without math ROM ( 708 ... ), see rom.ga.
+
+\ ROM interp ( i m s - v ) linear interpolation in a table at address 0.
+\ Tested example ( 8-bit adc reading -> millivolts, ga-tools syntax:
+\ the comma comes BEFORE the value ), in an ordinary node:
+\   , 0 , 450 , 900 , 1350 , 1800     ( first thing after node, address 0 )
+\   : mv 0x3F 5 interp ;              ( 0 mv = 0, 128 mv = 900, 255 mv = 1792 )
+\ ROM taps ( y x c - y' x' ) fir filter, c = number of taps - 1, then the
+\ coefficients ( 17-bit fractions, 0x10000 = 0.5 ) each followed by its
+\ storage cell. Must end a definition ( taps returns to the caller's caller ):
+\   : fir 1 taps , 0x10000 , 0 , 0x10000 , 0    ( 2 taps of 0.5 )
+\   0 100 fir drop  gives 50, then  0 200 fir drop  gives 150
+\ Multiply by a constant without * ( arith_GA144 ):
+\   dup 2* . +  ( x3 )   dup 2* 2* . +  ( x5 )   2* dup 2* . +  ( x6 )
+\ The double-precision words +u -d +d +s ( and 2*d ) need carry mode,
+\ they are marked ( carry ) and the pre-processor compiles them under +cy.
+
+: end maths
+ ;
+
+
+	
+
+
+
+
+
+

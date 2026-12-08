@@ -1,0 +1,541 @@
+# GA144 README
+this extension lets you highlight text in your editor for GA144 code.
+
+Alternative tools for the GA144 multi-computer chip using Python3 :
+https://github.com/mschuldt/ga-tools
+
+here a documentation about GA144 :
+https://www.elektormagazine.com/labs/ga144-forth-144-processeurs-programmable-en-langage-forth
+
+Chips and evaluation boards GreenArrays Products :
+https://www.greenarraychips.com/home/products/index.php
+
+
+ArrayForth tutorial :
+http://esaid.free.fr/tutoriel_arrayforth/tutoriel_arrayforth.html
+
+homemade your board :
+http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
+
+
+## Features
+![Screenshoot](images/example.png)
+
+## Requirements
+### installation in vscode CTRL + Shift + P  
+install from vsix
+select the ga144.vsix file.
+
+## Extension Settings
+### compilation CTRL + Shift + B
+select PreCompiler_ga144_code  ( use gaparser2 )   and after Compiler_ga144_code ( use ga-tools )
+or select  
+### GA144 Compilation All
+work on  Linux and Windows 
+
+Extension GA144 select the theme 
+
+## Libraries : `require`
+
+Write `require <lib>` in `foo.ga` and use the library words. The pre-processor (`gaparser2`)
+creates `foo_.ga`, the file which is compiled.
+
+* a library word **alone on its line** is appended once to the program and called
+* a library word **inside a line** is inlined (except words with an early `;`, which are called)
+* library words are appended to the **last node** of the source : put the node which uses
+  them last
+* a word that you define yourself replaces the library word of the same name
+* a node has only 64 words of RAM
+
+| library | contents | where |
+|---------|----------|-------|
+| `delay` | pauses, `us` `ms` `5ms` `100ms` `1s`, short loops | any node |
+| `gpio` | `io.h` `io.l` `io.tog` `wait.h` `wait.l` `blink` `pwm`, pin wakeup `wake.h` `wake.l` `wake.press` `wake.release` | node with a pin .17 |
+| `logic` | shifts, `ior` `xor`, comparisons, `bit` `popcnt` `rol` `ror` | any node |
+| `maths` | `*` `/mod` `u*` `muldiv` `sqrt` `f*` `cos` `sin` `rnd` `f17*` `tri`, double precision `+u` `+d` `-d` `+s` ... | ordinary nodes (some words use the math ROM) |
+| `rom` | RAM copies of the math ROM : `r.taps` `r.interp` `r.cos` `r.f*` ... | node 708 and other boot nodes |
+| `async` | reception of 18-bit words, automatic baud rate : `recv18` `recvn`, RAM copy `r.recv18` | node 708 (RAM copy : other nodes with a pin .17) |
+| `spi` | read the SPI flash : `spi.cmd` `spi.in` `spi.read` `spi.stop` | node 705 |
+| `analog` | ADC and DAC : `dac!` `adc.sam` `adc.pin` `adc.vdd` `adc.vss` `adc.mv` | analog nodes 117 617 709 713 717 |
+| `onewire` | 1-wire 18-bit words : `ow.send` `ow.rcv` `ow.arcv` | nodes with a pin .17 |
+| `sync` | synchronous link, clock .17 data .1 : `s.idle` `s.send`, RAM receivers `r.sget` `r.scopy` | nodes with pins .17 and .1 |
+| `wire` | pass-through between ports | any node |
+
+Each file of `Libraries/` documents the stack effect and the conditions of its words.
+
+**Not tested yet :** `ow.rcv` (needs an external wire), `s.send` driving real pins (tested
+through ports only), `r.recv18` on a pin other than 708.17.
+
+### Examples for the ROM libraries
+These were run on an evaluation board.
+
+| example | what it does | wiring |
+|---------|--------------|--------|
+| `interp708.ga` | interpolation in node 708 (`rom`) | none |
+| `fir708.ga` | FIR filter in node 708 (`rom`) | none |
+| `echo18.ga` | echo of 18-bit words (`async`), run with `--words` (see Terminal) | none |
+| `spiflash.ga` | JEDEC id and first bytes of the flash (`spi`) | J26 in |
+| `adc617.ga` | ADC readings of node 617 (`analog`) | none |
+| `dac617.ga` | DAC sweep measured by the ADC (`analog`) | J21.1 - J21.2 and 75 ohm to ground |
+| `onewire517.ga` | 1-wire from node 517 to node 617 (`onewire`) | none, leave J21.3 free |
+| `sync300.ga` | synchronous link simulated through ports (`sync`) | none |
+| `sync_pins.ga` | synchronous link on real pins, received by node 300 | J21.3 to 300.17, J21.4 to 300.1 |
+
+## Terminal : keys to the GA144 and decoded output
+
+`Terminal` (Send view) boots the compiled `foo_.ga` and keeps the serial port open : the
+words sent by node 708 are printed, the keys you type are sent to node 708
+(`708recv.ga`, example `fibonacci_key.ga`). It needs `pyserial` and `ga_tools` (see Flash,
+Requirements). Only one program can use the serial port at a time.
+
+    python ga144_terminal.py COM12 examples/fibonacci_key_.ga
+    python ga144_terminal.py COM12 examples/echo18_.ga --words
+
+With `--words` (from a terminal only) you type numbers (decimal or `0x...`) and Enter, each
+one is sent as an 18-bit word, read with `recv18`.
+
+## FIR filter on the analog node 617
+
+A signal generated in the chip goes out of the DAC (617.ao), comes back through the ADC
+(617.ai) and is filtered by an 8-tap FIR (ROM `taps`) in node 616. The results are sent to
+the PC.
+
+**Wiring** : jumper J21.1 - J21.2 (617.ao pin 63 to 617.ai pin 61) and a **75 ohm** load
+resistor from these pins to ground (without it the ADC saturates). J26 in.
+
+| program | PC script | what it does |
+|---------|-----------|--------------|
+| `fir617_loop.ga` | `ga144_fir.py` | step 1, DAC to ADC loop without filter |
+| `fir617_ma8.ga` | `ga144_fir.py` | step 2, fixed 8-tap moving average |
+| `fir617_param.ga` | `ga144_fir_param.py` | step 3, coefficients and signal sent by the PC |
+
+Pre-compile the program (`require analog`, with **Compile** in VS Code, or with the command
+below from the sources), then run the script from the folder which contains it.
+It needs `pyserial` and `ga_tools` (see Flash, Requirements), `matplotlib` is optional (plots).
+
+    python source_python/gaparser2.py -dl Libraries/ -d examples/ -f fir617_param.ga
+    python ga144_fir_param.py COM12 --filtre passe-bas --fc 0.1 -i
+
+    python ga144_fir.py COM12 examples/fir617_ma8_.ga
+
+Options of `ga144_fir_param.py` (messages and option names are in French) :
+
+| option | meaning | default |
+|--------|---------|---------|
+| `--filtre` | `moyenne` (moving average), `passe-bas` (low pass), `passe-haut` (high pass), `direct` (no filtering) | `moyenne` |
+| `--fc` | cut-off of the low pass, cycles per sample, 0 to 0.5 | 0.1 |
+| `--coefs c0 ... c7` | 8 free coefficients, each -1 to 1, sum of absolute values at most 3 | |
+| `--offset` | mean level of the DAC, signal must stay within 0 to 511 | 290 |
+| `--a1` `--p1` | amplitude (DAC steps) and period (samples) of sine 1 | 70, 64 |
+| `--a2` `--p2` | same for sine 2 | 30, 8 |
+| `--nom` | name of the result files `NAME.csv` and `NAME.png`, overwritten without warning | `fir617` |
+| `-i` | then type other options without rebooting the board (give `--nom` on each line) | |
+
+Each run takes 256 samples. The files are written next to the script (`ga144_fir.py` writes
+`fir617.csv` and `fir617.png` in the current folder). Frequencies are relative to the sample
+rate, which is set by the serial transmission. The first 7 output samples are the filling of
+the filter.
+
+Measured on the evaluation board (gain measured / theory) :
+
+| filter | sines (period) | gain measured | theory |
+|--------|----------------|---------------|--------|
+| moving average | 64 / 8 | 0.976 / 0.001 | 0.975 / 0.000 |
+| high pass | 64 / 8 | 0.048 / 0.000 | 0.048 / 0.000 |
+| low pass 0.08 | 64 / 8 | 0.992 / 0.557 | 0.991 / 0.556 |
+| low pass 0.15 | 32 / 4 | 0.978 / 0.192 | 0.978 / 0.192 |
+
+The output of the GA144 differs from the same computation on the PC by less than one ADC
+count. The DAC to ADC response is not linear (S curve), stay in the middle of the range.
+A serial boot sometimes fails, the scripts boot again (up to 10 times).
+
+## I2C bus
+
+I2C master (about 80 kHz) on two GPIO pins, using two nodes : node 317 drives the clock,
+node 217 drives the data and holds the protocol words.
+
+### Wiring
+
+| signal | node | chip pin | connector |
+|--------|------|----------|-----------|
+| SCL | 317.17 | 52 | J21.5 |
+| SDA | 217.17 | 51 | J21.6 |
+
+* one **4.7 kohm pull-up** from SCL to **1.8 V** and one from SDA to 1.8 V (a module may
+  already have its own : check to which voltage they go)
+* common ground between the module and the board
+* **never 3.3 V or 5 V** on these pins : power the module with 1.8 V, or use a level shifter
+  (PCA9306, TXS0102)
+* J26 in
+
+### Examples
+
+| example (`examples/`) | what it does | output |
+|---------|--------------|--------|
+| `i2cscan.ga` | scan of the bus, every second | level of SCL and SDA, the addresses found, 999 |
+| `i2cid.ga` | reads the id register 0xD0 of the device at 0x76 | 3 ACK flags (0 = ACK), the id, 999 |
+| `i2ctemp.ga` | BMP280 temperature | degrees |
+| `i2cpress.ga` | BMP280 temperature and pressure | degrees, hPa, altitude |
+
+With a BMP280 module, `i2cscan` prints `1 1 118 999` (address 0x76) and `i2cid` prints
+`0 0 0 88 999` (88 = BMP280). `0 0 999` means that the pull-ups are missing.
+
+In VS Code : open the `.ga` file, **Compile**, then **Terminal**. From a terminal, after the
+pre-compilation :
+
+    python ga144_terminal.py COM12 examples/i2cscan_.ga
+    python ga144_bmp280.py COM12 examples/i2cpress_.ga --count 5
+
+Result of `i2cpress.ga` on the evaluation board :
+
+    19.08 °C   1004.37 hPa   altitude 74 m (atmosphère standard)
+
+The GA144 reads the calibration and the raw measure, the PC computes the formulas of the
+datasheet (`ga144_bmp280.py`). The line `\ terminal: bmp280` of the program asks the
+Terminal to show these values instead of the raw numbers. The altitude supposes 1013.25 hPa
+at sea level : it changes with the weather, only differences over a short time are reliable.
+
+`ga144_bmp280.py` boots again by itself when nothing arrives, the **Terminal** button does
+not : click it again.
+
+### Send or Terminal : the frame of `i2cpress.ga`
+
+Both buttons load the same program, only the display differs. **Send** (`ga --port`) prints
+the raw words received from the GA144, one per line. **Terminal** decodes them. Each frame
+of `i2cpress.ga` is 39 words followed by 999 :
+
+| words | content | example |
+|-------|---------|---------|
+| 1 to 3 | ACK flags, write of the configuration (0 = the sensor answers) | `0 0 0` |
+| 4 to 6 | ACK flags, reading of the calibration | `0 0 0` |
+| 7 to 30 | 24 calibration bytes (registers 0x88 to 0x9F), same in every frame | `123 111 ... 112 23` |
+| 31 to 33 | ACK flags, reading of the measure | `0 0 0` |
+| 34 to 36 | raw pressure (msb, lsb, xlsb) | `95 103 176` |
+| 37 to 39 | raw temperature (msb, lsb, xlsb) | `126 131 128` |
+| 40 | end of frame | `999` |
+
+The raw values are not degrees nor hPa : they need the calibration bytes of this sensor.
+
+### Write your own program
+
+`i2cnodes.ga` is an include file (`include i2cnodes.ga`, not `require`). The application is
+in node 216, which makes node 217 execute these words through their common port (see
+`i2cid.ga`) :
+
+| word of node 217 | stack | |
+|------------------|-------|---|
+| `i2c.start` | `( - )` | start or repeated start |
+| `i2c.write` | `( byte - n )` | n = 0 : ACK, n = 1 : NACK |
+| `i2c.read` | `( - byte )` | then `i2c.ack` or `i2c.nack` |
+| `i2c.ack` | `( - )` | ask for one more byte |
+| `i2c.nack` | `( - )` | last byte |
+| `i2c.stop` | `( - )` | |
+
+Addresses are 7 bits : send `address 2*` to write, `address 2* 1 +` to read (0x76 gives
+0xEC and 0xED). Clock stretching by a device is not supported.
+
+## I2S microphone INMP441
+
+| module | node | chip pin | connector |
+|--------|------|----------|-----------|
+| SCK | 517.17 | 60 | J21.3 |
+| WS | 417.17 | 59 | J21.4 |
+| SD | 317.17 | 52 | J21.5 |
+| VDD | **1.8 V** | | |
+| GND and L/R | ground | | |
+
+J21.5 is also the SCL pin of the I2C examples : disconnect the I2C device. Do not run the
+programs when the microphone is not powered.
+
+`i2snodes.ga` is an include file : node 417 is the master (about 15500 samples per second),
+node 517 drives SCK, node 317 reads the 18 high bits of each sample and writes them to node
+217.
+
+| example (`examples/`) | what it does | PC side |
+|---------|--------------|---------|
+| `i2smic.ga` | level meter, one line every 4096 samples | **Terminal**, or `ga144_inmp441.py` |
+| `i2srec.ga` | records 65536 samples (4 s) in the SRAM, then sends them | `ga144_wav.py` |
+| `i2sfilt.ga` | same, with a 200 Hz high pass computed by the GA144 | `ga144_wav.py --brut` |
+| `i2sled.ga` | the brightness of the LED on 500.17 follows the sound level | none (**Send**) |
+| `spectre.ga` | 8 band spectrum analyzer, 125 Hz to 5.5 kHz | **Terminal**, or `ga144_spectre.py` |
+
+The filter (`iirnodes.ga`) is made of two first order IIR sections, nodes 216 and 215, with
+the ROM multiply `*.17` : `y = k (y + x - previous x)`. On a known test signal its output on
+the board is identical to the same computation on the PC.
+
+    python ga144_wav.py COM12 examples/i2sfilt_.ga --brut --normalise
+
+Pre-compile (**Compile**), then :
+
+    python ga144_inmp441.py COM12 examples/i2smic_.ga
+    python ga144_wav.py COM12 examples/i2srec_.ga --normalise --coupe 200
+
+Speak 5 to 10 cm from the microphone when `Parlez` is shown, the transfer then takes about
+6 s and writes `micro.wav` (`-o` to change the name). The SRAM is 16 bits wide, the 16 high
+bits of each sample are kept. `--normalise` amplifies to full scale, noise included.
+`--coupe HZ` removes the low frequencies, where most of the background noise is (computed
+on the PC).
+
+### Spectrum analyzer
+
+`spectre.ga` uses two nodes per band (two band pass sections, 16 nodes in parallel). The
+levels are the same on the board as in the simulation of `source_python/gen_spectre.py`,
+which writes the program.
+
+    python ga144_spectre.py COM12 examples/spectre_.ga
+
+## Flash : store a program in the SPI flash (start at power-up)
+
+`Send` loads a program into the chip through the serial port, it is lost at the next reset.
+`Flash` writes it into the SPI flash of the evaluation board (node 705): the GA144 then
+starts it by itself at each reset and power-up.
+
+### Requirements
+* Python 3 with `pyserial` and `ga_tools` :
+  `python -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip`
+* the serial port of the extension set to the programming port (USB port A of the board)
+
+### From VS Code
+As in arrayForth, two steps : **Stream** freezes the boot stream of a program that works,
+**Flash** writes it.
+
+1. open `foo.ga`, compile it (GA144 Compile, creates `foo_.ga`) and test it with `Send`
+2. click **Stream** in the Send view : creates `foo_stream_.bin` (no board needed)
+3. put jumper **J26 IN**
+4. click **Flash** and confirm. It writes `foo_stream_.bin`. If there is no stream yet, or
+   if `foo_.ga` is newer, it offers to generate it first
+5. when "Flash written and verified" is shown, put **J26 OUT** and press reset
+   (or power the board off and on)
+
+**Flash file** (Send view, or `GA144 Flash File`) writes a `.bin` file chosen in a dialog : a
+stream saved earlier, or a flash backup. No source file is needed.
+
+**Warning:** writing erases the start of the flash. A program already stored there
+(eForth, polyForth ...) is lost, save it first (see below).
+
+| J26 | use |
+|-----|-----|
+| IN  | write the flash, and normal `Send` / `Terminal` |
+| OUT | the program starts from the flash at reset / power-up |
+
+### From a terminal
+
+    python ga144_flash.py COM12 id                        # identify the flash
+    python ga144_flash.py stream examples/foo_.ga         # make foo_stream_.bin (no port)
+    python ga144_flash.py COM12 write examples/foo_stream_.bin   # write a stream, verify
+    python ga144_flash.py COM12 write examples/foo_.ga    # both steps
+    python ga144_flash.py COM12 write examples/foo_.ga --listen 5   # and print what node 708 sends
+    python ga144_flash.py COM12 reset --listen 20         # reset and listen
+    python ga144_flash.py COM12 dump 64                   # show the first bytes
+    python ga144_flash.py COM12 save backup.bin           # copy the first 64 KB to a file
+    python ga144_flash.py COM12 restore backup.bin        # write this file back
+
+`save` copies 64 KB by default (`save backup.bin 1048576` for the whole 1 MB flash).
+J26 must be IN for all these commands, except `reset` which is used with J26 OUT.
+Replace `COM12` by your port (`/dev/ttyUSB0` on Linux).
+
+Example : `examples/flashblink.ga`, the LED of node 500 flashes forever.
+
+## Hardware : RTS modification for the start at power-up
+
+On the USB port A of the board, the RTS signal drives the reset of the GA144. When RTS is
+wired directly (or jumper J20 1-3 fitted on the EVB001 board), the chip can stay **held in
+reset as long as no program opens the serial port** : the program in the flash does not
+start after a power cut, but starts as soon as the port is opened.
+
+* **board with the J20 jumper** : remove J20 1-3 (keep 2-4 : power-on circuit and reset
+  button) to run without PC, put it back to program from the PC.
+* **board with a soldered wire** : replace the wire by a **capacitor in series**. The steady
+  level of RTS is blocked, but its changes still pass, so the PC can still reset the chip.
+
+A **220 nF** series capacitor was tested successfully on a home board (start at power-up,
+reset button, flash writing and reset from the PC). The protection parts below are
+recommended, check their values on your board :
+
+                                          1.8 V          1.8 V
+                                            |              |
+                                          10 k         Schottky diode
+                                    (if no pull-up)    (cathode to 1.8 V)
+                                            |              |
+     USB A RTS ----||------[ 1 k ]----------+--------------+------ GA144 RESET-
+                  220 nF                    |
+                                  reset button / power-on circuit
+
+* the tested board already had a pull-up resistor on the reset line, only the capacitor was
+  added (no 1 k, no diode). Do not add the 10 k if your board has a pull-up.
+* the GA144 works at **1.8 V** : when RTS rises, the capacitor can push the reset line
+  above 1.8 V, the pull-up does not prevent it. A Schottky diode to 1.8 V (BAT54 for
+  example) clamps this spike, the 1 k resistor limits the current in it. Recommended.
+  Never connect the reset line to 3.3 V or 5 V.
+* use a non polarised (ceramic) capacitor (220 nF works; if the PC does not reset the chip
+  reliably, try a larger one, up to 1 uF).
+* measure before soldering : voltage of the RTS wire in both states, and whether the reset
+  line already has a pull-up to 1.8 V.
+
+### Test the reset line
+
+    python ga144_rts.py COM12
+
+`0` / `1` set RTS off / on, `p` / `P` send a short / long pulse, `q` quits. Nothing is sent
+to the chip. With a direct wire, `0` holds the chip in reset (the LED stops) and `1`
+releases it. With the capacitor, a pulse `p` restarts the program.
+
+After the modification, check : the program starts at power-up (J26 OUT, USB charger),
+the reset button works, and `Flash` still works from the PC (J26 IN).
+
+## Tests and programs
+
+State of the programs on the evaluation board. *user* : checked by eye or by hand on the kit,
+*serial* : results checked through the serial port.
+
+### Push button on 600.17 (pin 6)
+
+Wiring : push button between **1.8 V** (never 3.3 V) and pin 6, the internal weak pulldown
+holds the pin low (pressed = 1).
+
+| program (`examples/`) | what it does | state |
+|---------|--------------|-------|
+| `bouton600.ga` | polling with a 30 ms filter, toggles the LED on 500.17 | OK (user) |
+| `wakeup600.ga` | node 600 sleeps until the pin changes (`wake.press` `wake.release` of `gpio`), toggles the LED | OK (user) |
+
+### LED and serial
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `blink500.ga` | blinks the LED | OK (user) |
+| `ledcos.ga` | breathing LED (cos + PWM) | OK (user) |
+| `candle.ga` | flickering candle (`rnd` + `pwm`) | OK (user) |
+| `ledkey.ga` | a key toggles the LED, through `wire` nodes | OK (user) |
+| `relayled.ga` `relayflash.ga` | routing with the ROM `relay`, N flashes | OK (user) |
+| `echo708.ga` `echo18.ga` | echo of bytes and of 18-bit words | OK (serial) |
+| `fibonacci.ga` `fibonacci_key.ga` | Fibonacci numbers, one per key | OK (serial) |
+
+### Memory, flash, analog and links
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `sram-demo.ga` `sramtest.ga` | external SRAM, 4096 words | OK (serial) |
+| `spiflash.ga` | id and first bytes of the SPI flash | OK (serial) |
+| `ga144_flash.py` | start from the flash, also at power-up | OK (user) |
+| `adc617.ga` `adc_617.ga` | analog to digital converter | OK (serial) |
+| `dac617.ga` | DAC looped back to the ADC | OK (serial) |
+| `fir617_loop.ga` `fir617_ma8.ga` `fir617_param.ga` | FIR filters on node 617 | OK (serial) |
+| `onewire517.ga` | 1-wire inside the chip | OK (serial), `ow.rcv` on an external wire not tested |
+| `sync300.ga` `sync_pins.ga` | synchronous link | OK (serial), a few runs fail, cause unknown |
+
+### I2C
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `i2cscan.ga` `i2cid.ga` | bus scan, id of the device | OK (serial), BMP280 at 0x76 |
+| `i2ctemp.ga` `i2cpress.ga` | temperature and pressure of a BMP280 | OK (user) |
+
+### I2S microphone
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `i2smic.ga` | level of the INMP441 | OK (user) |
+| `i2srec.ga` | recording to a WAV file through the SRAM | OK (user) |
+| `i2sfilt.ga` | recording with the filter in the GA144 | OK (user) |
+| `i2sled.ga` | LED following the sound, also started from the flash | OK (user) |
+| `spectre.ga` | 8 band spectrum analyzer | OK (user) |
+
+### Comm ports
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `portpoll.ga` | reads the status bits of `io` to work while the neighbour is not writing | OK (serial) |
+| `multiport.ga` | sleeps on two ports at once | OK (serial), wrong values with three ports, cause unknown |
+
+### ga-tools examples
+
+| program | state |
+|---------|-------|
+| `port-execution.ga` `fast-ram-node.ga` `3-node-ram.ga` `3-node-ram-ASM.ga` | OK (serial) |
+| `counter.ga` `715crystal.ga` | not tested (need an external crystal) |
+| `racecar.ga` | not tested (needs a scope) |
+| `variables.ga` | not tested (no output) |
+| `hmm-sim.ga` | not tested (simulation only) |
+
+A serial boot is sometimes silent or garbled : run the program again before looking for an
+error in the code.
+
+## Known Issues
+* the Linux `gaparser2` binary is an older build : it can drop the last word of a library,
+  replaces parts of words and does not handle the new library rules. On Linux run
+  `source_python/gaparser2.py` from the repository instead
+* the Simulation view is not implemented
+* a serial boot sometimes gives no output or garbled output, cause unknown : send again
+add uppercase words
+node number , number in yellow color , node number-number  
+any number in yellow color --> fix it , now any number except a node in white color
+
+
+## Credits and licences
+
+The compilation to GA144 machine code is done by
+[ga-tools](https://github.com/mschuldt/ga-tools) by Michael Schuldt, distributed under the
+[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).
+
+- The binaries `ga144_script/windows/ga.exe` and `ga144_script/linux/ga` contain ga-tools:
+  they are covered by the GPL v3.0. The source of ga-tools is at the link above, the
+  frontend used to build them is `source_python/ga.py`.
+- Several programs in `examples/` come from the ga-tools examples and keep that licence.
+- The rest of the extension is under the MIT licence (`LICENSE.txt`).
+
+## Release Notes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.14.1
+Comment toggling uses the Forth comments `\` and `( )`. Three examples that did not
+work were removed.
+
+### 1.14.0
+8 band spectrum analyzer for the INMP441 microphone.
+
+### 1.13.2
+Examples `portpoll` and `multiport` : comm ports without blocking, and on two ports at once.
+
+### 1.13.1
+Example `i2sled` : the LED follows the sound level, also from the SPI flash.
+
+### 1.13.0
+INMP441 I2S microphone : level meter, recording to a WAV file, 200 Hz high pass computed
+by the GA144.
+
+### 1.12.0
+I2C bus : master on nodes 317 and 217, scan and BMP280 examples (temperature, pressure),
+decoded values in the Terminal.
+
+### 1.10.0
+Pin wakeup words in `gpio`, push button examples, FIR filter on the analog node 617, table of
+the tests and programs.
+
+### 1.9.0
+Libraries made from the arrayForth ROM blocks (`rom`, `async`, `spi`, `analog`, `onewire`,
+`sync`), new examples, `--words` option of the terminal.
+
+## Working with Markdown
+
+## video  tutorial 
+<img width="353" height="148" alt="image" src="https://github.com/user-attachments/assets/5bb0394b-2db1-41ad-8b78-5046aff93305" />
+
+tutorial extension GA144
+download videos  : 
+
+download_ga144...vsix.webm
+
+install_vscode_extension.webm
+
+example_compilation.webm
+
+configuration_USB_programming.webm	
+
+
+
+
+## For more information
+
+
+**Enjoy!**

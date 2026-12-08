@@ -1,0 +1,64 @@
+\ async
+\ Asynchronous serial reception of 18-bit words with automatic baud rate
+\ ( cf.html blocks 1424 and 1426, the serial boot of node 708 ).
+\ Reception on pin .17, b must point to io. The PC sends each word as 3 bytes
+\ ( 8N1, any baud rate, python  ga144_terminal.py --words ),
+\   byte1 = ( ( w<<6 ) & 0xC0 | 0x2D ) ^ 0xFF
+\   byte2 = ( w>>2 ) ^ 0xFF
+\   byte3 = ( w>>10 ) ^ 0xFF
+\ byte1 starts with the synchronisation used to measure the bit time.
+\ Bytes sent while the node is busy ( eg transmitting ) are lost.
+\
+\ recv18 and recvn use the ROM of node 708. The words r.... are RAM copies
+\ for the other nodes which have a pin .17 ( 217 317 417 517 500 600 ... ).
+\ The pre-processor appends library words to the LAST node of the source.
+\ The final  ; ;  of r.delay r.start r.1bit is on purpose, these words must
+\ be called, never inlined.
+
+\ ( - w ) receive one 18-bit word ( node 708, ROM 18ibits )
+: recv18
+	dup 18ibits drop push drop pop ;
+
+\ ( n - ) receive n words into RAM at a, n >= 0 ( node 708, ROM ser-copy )
+: recvn
+	dup dup ser-copy drop ;
+
+\ ( x - ) wait until pin .17 is high
+: r.wait
+	begin . drop @b -until . drop ;
+
+\ ( x - d ) wait for a rising edge, d = half of the high time, ie one bit
+\ time when the pin stays high 2 bits. Goes to warm after about 3 ms high.
+: r.sync
+	dup dup r.wait or - push begin @b . -while . drop next warm ; then . drop pop - 2/ ;
+
+\ ( - io ) wait one bit time ( count already on the return stack, entered by
+\ a jump ) and sample io. Same loop timing as r.sync.
+: r.delay
+	begin @b . -if then . drop next @b ; ;
+
+\ ( d w - d w io ) wait for a start bit, wait 1.5 bit and sample
+: r.start
+	dup r.wait over dup 2/ . + push r.delay ; ;
+
+\ ( d w io - d w io ) shift in the sampled bit, wait one bit, sample
+: r.1bit
+	push 2/ pop over or 0x20000 and or over push r.delay ; ;
+
+: r.2bits
+	r.1bit r.1bit ;
+
+: r.4bits
+	r.2bits r.2bits ;
+
+\ ( d w io - d w io ) end of the previous byte, then 8 bits
+: r.byte
+	drop r.start r.4bits r.4bits ;
+
+\ ( x - d w io ) receive 18 bits, same as ROM 18ibits
+: r.18ibits
+	r.sync r.sync dup r.start r.2bits r.byte r.byte ;
+
+\ ( - w ) receive one 18-bit word with the RAM copies
+: r.recv18
+	dup r.18ibits drop push drop pop ;

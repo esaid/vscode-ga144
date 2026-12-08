@@ -1,0 +1,42 @@
+\ analog
+\ Converters of the analog nodes 117 617 ( right side ) and 709 713 717 ( top )
+\ ( cf.html blocks 1432, 1434, 546 and 630 ). In the node,
+\   b = io
+\   a = ldata for 117 617,  data for 709 713 717
+\ Pins, 617.ai J21.2, 617.ao J21.1, 117.ai J21.8, 117.ao J21.7.
+\ The ADC is a down counter whose frequency falls when the voltage rises, so a
+\ measure is a number of counts, high near 0 V and low near 1.8 V.
+\
+\ The DAC with duty cycle is in the ROM of the analog nodes, call it by name,
+\   -dac ( p a w - p )     one cycle of period p+1, the current of register a
+\                          during w+1, then a short pulse of the level a
+\                          ( p, w in unext loops, 0 <= w < p ). Register a must
+\                          hold a value already xored with 0x155.
+\ The other ROM words are *.17 *. interp triangle poly --u/mod ( not taps ).
+
+\ ( n - ) set the DAC, n = 0 ( no current ) to 511 ( maximum ), pin input mode
+: dac!
+	0x155 or !b ;
+
+\ ( mode - k ) ADC counts during 1000 unext loops. mode 0 = pin,
+\ 0x2000 = VDD calibration, 0x6000 = VSS calibration. A DAC value ( 0 to 511 )
+\ in the low 9 bits sets the DAC at the same time ( 0 = DAC off )
+: adc.sam
+	0x155 or !b dup ! @ 1000 for unext dup ! @ - . + ;
+
+\ ( - k ) counts for the input pin
+: adc.pin
+	0 adc.sam ;
+
+\ ( - k ) counts for VDD ( 1.8 V )
+: adc.vdd
+	0x2000 adc.sam ;
+
+\ ( - k ) counts for VSS ( 0 V )
+: adc.vss
+	0x6000 adc.sam ;
+
+\ ( - mv ) approximate voltage of the pin in mV, from the VSS and VDD
+\ calibrations, no linearization. Needs  require maths  ( muldiv )
+: adc.mv
+	adc.vss adc.vdd over - . + 1 . + - 1 . + push adc.pin - . + 1 . + -if dup or then 1800 pop muldiv ;

@@ -1,0 +1,62 @@
+
+\  BMP280 temperature on the I2C bus, address 0x76
+\  SCL = 317.17 (pin 52, J21.5), SDA = 217.17 (pin 51, J21.6)
+\  PC side: python ga144_bmp280.py COMx examples/i2ctemp_.ga
+\  or the Terminal button, thanks to the next line
+\ terminal: bmp280
+\  Output every second, 18 words then 999:
+\    3 ACK flags (write of ctrl_meas)
+\    3 ACK flags, 6 calibration bytes (registers 0x88..0x8D: T1 T2 T3)
+\    3 ACK flags, 3 bytes of the raw temperature (registers 0xFA..0xFC)
+\  An ACK flag is 0 when the sensor answers.
+\  Route: 216 -> 215 ... 208 -> 308 -> 408 -> 508 -> 608 -> 708 -> terminal
+
+include i2cnodes.ga
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+\ wire nodes
+node 308-608
+wire south north
+node 208
+wire east north
+node 209-215
+wire east west
+
+\ application, a = port to node 217 (east), b = port to the terminal (west)
+\ the words x... send one instruction word, which node 217 executes
+node 216
+/a east  /b west
+: x@p @p ! ;
+    .. @p ..
+: x!p @p ! ;
+    .. !p ..
+: xstart @p ! ;
+    .. 217.i2c.start ..
+: xstop @p ! ;
+    .. 217.i2c.stop ..
+: xwrite @p ! ;
+    .. 217.i2c.write ..
+: xread @p ! ;
+    .. 217.i2c.read ..
+: xack @p ! ;
+    .. 217.i2c.ack ..
+: xnack @p ! ;
+    .. 217.i2c.nack ..
+: result ( - n ) x!p @ ;
+: wr ( byte - ) ( send the ACK flag to the terminal ) x@p ! xwrite result !b ;
+: byte ( - ) ( read one byte, send it to the terminal ) xread result !b ;
+: reg ( r - ) ( start, address + write, register number ) xstart 0xEC wr wr ;
+: rd ( n r - ) ( read n+2 bytes from register r )
+    reg xstart 0xED wr
+    for byte xack next
+    byte xnack xstop ;
+: main
+    0xF4 reg 0x27 wr xstop          \ temperature and pressure x1, normal mode
+    999 for 999 for 416 for unext next next
+    4 0x88 rd
+    1 0xFA rd
+    999 !b main ;

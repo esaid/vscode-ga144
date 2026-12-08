@@ -1,0 +1,35 @@
+require gpio
+
+\  Pin wakeup on GPIO 600.17 (pin 6), button between the pin and 1.8 V
+\  Node 600 sleeps while waiting, words wake.press and wake.release of
+\  Libraries/gpio.ga: reading the port which has no neighbour (left, west
+\  side) suspends the node until the pin reaches the expected level.
+\  1 is sent at each press, 0 at each release, the LED on 500.17 (pin 7)
+\  toggles at each press.
+\  Route: 600 -> 601 ... 607 -> 608 -> 708 -> terminal, 600 -> 500 (south)
+\  Node 600 must stay last, the library words are appended to the last node.
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+\ wire nodes
+node 608
+wire west north
+node 601-607
+wire west east
+
+node 500
+: main io b! north a! 0x20000
+: led ( v - v )
+    @ if drop 0x10000 or dup !b led ; then drop led ;
+
+node 600
+: tell ( v - ) south a! dup ! east a! ! left a! ;
+: main io b! left a!
+: button
+    wake.press
+    1 tell
+    wake.release
+    0 tell button ;

@@ -1,0 +1,52 @@
+\  SPI flash bridge for ga144_flash.py (flash writer / reader on node 705).
+\
+\  Host -> 708 (serial, 2 bytes per 16-bit word, high byte first)
+\       -> 707 -> 706 -> 705 (flash)  then the reply comes back through
+\  705 -> 605 -> 606 -> 607 -> 608 -> 708 -> serial (send, 4 bytes per word).
+\
+\  Host to 708 : n-1, then n words that 708 forwards to 705
+\  Transaction : nout-1, nout words of 16 bits written to the flash
+\                (high byte first), nin, then nin words of 16 bits are read
+\  Reply       : nin, then nin+1 words (nin words of 16 bits read, then a 0)
+\
+\  705 sends WREN (06h) before each transaction and deselects the flash
+\  at the end (this starts a program or an erase). The host polls the
+\  status register (05h) itself. The ROM words select, 8obits, rbit and ibit
+\  of node 705 do the SPI (mode 3, 5 = clock half period). The return stack
+\  holds 8 words only and these ROM words nest deep: keep the loops inline.
+
+node 705
+: sel ( d - d ) 0 select drop ;
+: in ( d n - d ) if 0x3FFFF + for 0 15 for rbit ibit - next ! next ; then drop ;
+: main io b! 5
+: loop
+    0x1800 select 8obits drop sel
+    east a! @ for @ 2* 2* 8obits 8obits drop next
+    @ south a! dup ! in 0 ! sel loop
+
+node 706-707
+wire east west
+
+node 605
+wire north east
+node 606-607
+wire west east
+node 608
+wire west north
+
+node 708
+: send ( n - n )
+    0 _send8 drop
+    _send8 _send8
+: _send8 ( n - n )
+    0 _send1
+    7 for dup _send1 2/ next 1
+: _send1 ( n )
+    1 and 3 or !b
+    unext_baud for unext ;
+include 708recv.ga
+: <<8 2* 2* 2* 2* 2* 2* 2* 2* ;
+: word ( - w ) recv <<8 recv + ;
+: main io b! 2 !b
+: loop west a! word for word ! next
+    south a! @ for @ send drop next loop

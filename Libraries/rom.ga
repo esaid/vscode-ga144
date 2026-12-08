@@ -1,0 +1,74 @@
+\ rom
+\ RAM copies of the math ROM of the ordinary nodes ( cf.html blocks 1382 to
+\ 1398 ), for the nodes which do not have it, node 708 and the other boot
+\ nodes ( 705 300 200 ... ). In an ordinary node call the ROM words directly
+\ ( *.17 *. triangle poly interp taps --u/mod ), they cost no RAM.
+\ Not copied here,
+\   relay ( 1388 )     must stay at the same ROM address in every node
+\   lsh rsh ( 1392 )   see logic.ga
+\   clc ( 1398 )       see maths.ga
+\   block 1400         colorForth host compiler, not F18A code
+\   warm ( 1438 )      in the ROM of every node at 0xA9, call it by name,  warm
+\                      makes the node wait for code from its ports. Like
+\                      relay it must keep its ROM address.
+\ The final  ; ;  of r.poly and r.taps is on purpose, these words use their
+\ return address, so the pre-processor must call them, never inline them.
+
+\ ( a b - a a*b ) 17-bit fraction multiply, 0x20000 = 1.0 ( block 1390 )
+: r.*.17
+	a! 16 push dup dup or begin +* unext - +* a -if drop - 2* ; then drop 2* - ;
+
+\ ( f1 f2 - f1 f1*f2 ) 16-bit fraction multiply, 0x10000 = 1.0 ( block 1396 )
+: r.*.
+	r.*.17 a 2* -if drop - 2* - ; then drop 2* ;
+
+\ ( x - y ) triangle wave, x = 2* 2* of an angle in 1/65536 turn ( block 1394 )
+: r.triangle
+	0x10000 over -if drop . + ; then drop - . + - ;
+
+\ ( x n - x y ) polynomial, Horner scheme, n = number of coefficients - 2,
+\ the coefficients follow the call ( block 1382 )
+: r.poly
+	pop a! push @+ a begin push r.*. pop a! @+ . + a next push ; ;
+
+\ ( i m s - v ) linear interpolation in a table at address 0 ( block 1384 )
+: r.interp
+	dup push push over begin 2/ unext a! and push @+ dup @+ - . + - pop a! dup dup or begin +* unext push drop pop . + ;
+
+\ ( y x c - y' x' ) fir or iir filter, c = number of taps - 1, followed by
+\ coefficient and storage pairs. Returns to the caller of the caller ( 1386 )
+: r.taps
+	pop a! push begin @+ @ push a push r.*.17 pop a! push !+ pop . + pop next @ a! ; ;
+
+\ ( h l -d - r q ) unsigned divide of h l by d, give  d - 1 . +  as -d,
+\ clears the carry first ( block 1398 )
+: r.--u/mod ( carry )
+	dup dup or dup . + drop a! 17 push begin begin dup . + . push dup . + dup a . + -while drop pop next dup . + ; then over or or . pop next dup . + ;
+
+\ ( h l d - r q ) 36-bit dividend h l, quotient must fit in 18 bits
+: r.u/mod
+	- 1 . + r.--u/mod ;
+
+\ ( f1 f2 - f ) fractional multiply, 16 fraction bits
+: r.f*
+	r.*. push drop pop ;
+
+\ ( a - c ) cosine, same as cos in maths.ga
+: r.cos
+	2* 2* . r.triangle dup r.*. 2 r.poly , -281 , 5203 , -42329 , 37407 push drop pop r.*. . + ;
+
+\ ( a - s ) sine
+: r.sin
+	0xC000 . + r.cos ;
+
+\ Tested on COM12 in node 708, same results as the ROM in node 608.
+\ r.*.17 r.*. r.f* r.cos r.sin r.taps and r.interp change register a, so set
+\ a! after calling them ( true for the ROM words too ).
+\ Node 708 has little room left beside 708serial.ga, r.cos fills it. r.sin
+\ does not fit, use  0xC000 . + r.cos  with a constant angle folded.
+\ r.interp needs its table at address 0, ga-tools syntax,
+\   , 0 , 450 , 900 , 1350 , 1800     ( first thing after node )
+\   : mv 0x3F 5 r.interp ;            ( 128 mv = 900, 255 mv = 1792 )
+\ r.taps must end a definition,
+\   : fir 1 r.taps , 0x10000 , 0 , 0x10000 , 0
+\   0 100 fir drop  gives 50, then  0 200 fir drop  gives 150

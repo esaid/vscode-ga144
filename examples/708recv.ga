@@ -1,0 +1,32 @@
+
+\ Receives bytes sent from the terminal to node 708 (reverse of 708serial.ga)
+\ b must be set to io
+\
+\ Serial input is pin 708.17, 8N1, same bit time (unext_baud) as 708serial.ga.
+\ Same line polarity as 708serial.ga / the boot ROM (inverted line):
+\   idle = pin low, start bit = pin high, data bit 1 = pin low
+\ Bit 17 of io is the pin 17 level, so a start bit makes io negative.
+\
+\ Example (echo, see echo708.ga):
+\
+\ node 708
+\ include 708serial.ga
+\ include 708recv.ga
+\ : main io b! 2 !b
+\ : loop recv send drop loop ;
+
+: recv ( - n )
+    \ wait for the start bit, then sample every bit in its middle
+    @b begin drop @b -until drop
+    unext_baud 2/ for unext
+    \ 8 data bits, least significant bit first
+    0 7 for _rxbit next
+    \ wait the middle of the stop bit, so that a data bit 0 (pin high)
+    \ is not taken for the next start bit
+    _rxdelay ;
+: _rxdelay ( )
+    unext_baud for unext ;
+: _rxbit ( n - n )
+    unext_baud for unext
+    2/ @b -if drop ; then
+    drop 0x80 or ;

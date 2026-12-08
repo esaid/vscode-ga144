@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+.idea/
+.gradle/
+build*/
+dist*/
+*.vsix
+*.bin
+*.wav
+*.csv
+# fichiers produits par la compilation
+examples/*_.ga
+examples/*.ga_
+examples/assembleur_*.ga

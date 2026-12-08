@@ -1,0 +1,36 @@
+\ spi
+\ SPI flash of the kit, in node 705 only ( cf.html blocks 1428 and 1430 ),
+\ built on the ROM words of node 705, select 8obits rbit ibit ( mode 3 ).
+\ Read only words, to write the flash use ga144_flash.py.
+\ Node 705 must be the LAST node of the source ( library words are appended
+\ there ), with b = io.
+\ d is the half clock period ( 5 is fine ), it stays on the data stack.
+\ The flash is accessible after a serial boot with jumper J26 in.
+\ The return stack is small and the ROM words nest deep, call these words
+\ from main, not from deeply nested words.
+\
+\ Also in the ROM ( cf block 1430 ), callable by name in node 705,
+\   18ibits ( d - d w )     read 18 bits
+\   spi-copy ( dn - dx )    read n words of 18 bits into RAM at a
+\   spi-exec                read a boot frame and run it
+
+\ ( d b - d ) send the 8 bits of b
+: spi.out
+	9 for 2* unext 8obits drop ;
+
+\ ( d - d b ) receive 8 bits
+: spi.in
+	0 7 for rbit ibit - next ;
+
+\ ( d b - d ) start a transaction, deselect, select and send command b
+: spi.cmd
+	select spi.out ;
+
+\ ( - ) end the transaction, chip select high
+: spi.stop
+	0x2F !b ;
+
+\ ( d ah al - d ) start reading at address ah*65536+al, then use spi.in for
+\ each following byte and spi.stop at the end
+: spi.read
+	push push 3 spi.cmd pop spi.out pop dup 7 for 2/ unext spi.out spi.out ;

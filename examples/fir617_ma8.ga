@@ -1,0 +1,66 @@
+\ Filtre FIR sur le noeud 617, etape 2 : FIR fixe a 8 coefficients (ROM taps)
+\ dans le noeud 616. Moyenne mobile : 8 coefficients de 1/8 ( 0x20000 = 1.0 ).
+\ Cablage : cavalier J21.1 - J21.2 ( 617.ao vers 617.ai ) et 75 ohms entre ces
+\ broches et la masse. J26 en place.
+\   516 : signal, 290 + 70 cos ( periode 64 ) + 30 cos ( periode 8 )
+\   616 : chef d'orchestre et filtre, entree x = 8 * ( VSS - comptage )
+\   617 : DAC puis ADC
+\ Envoie VSS, VDD, puis 256 triplets ( valeur DAC, comptage ADC, sortie y ).
+\ Lancer avec  python ga144_fir.py COM12 examples/fir617_ma8_.ga
+require analog
+
+node 708
+include 708serial.ga
+: main io b! south a! 769 for @ send drop next exit
+: halt halt ;
+
+node 608
+wire east north
+node 609-615
+wire east west
+
+node 516
+\ ( a - c ) cosinus, copie de cos ( maths.ga )
+: cs
+    2* 2* . triangle dup *. 2 poly , -281 , 5203 , -42329 , 37407 push drop pop *. + ;
+\ ( c n - s ) s = c * n / 65536
+: amp
+    *. push drop pop ;
+: main north b! 0 0
+: gen ( p1 p2 )
+    over cs 70 amp
+    over cs 30 amp
+    . + 290 . + !b
+    push 0x400 . + pop 0x2000 . +
+    gen
+
+node 616
+\ b = vers 708 ( ouest ), le generateur est au sud, 617 a l'est
+\ ( y x - y' x' ) 8 paires coefficient, memoire. taps revient a l'appelant de fir
+: fir
+    7 taps
+    , 0x4000 , 0 , 0x4000 , 0 , 0x4000 , 0 , 0x4000 , 0
+    , 0x4000 , 0 , 0x4000 , 0 , 0x4000 , 0 , 0x4000 , 0
+: un ( vss - vss )
+    south a! @ dup !b
+    east a! ! @ dup !b
+    - over . + 1 . + 2* 2* 2*
+    push 0 pop fir drop !b ;
+: main
+    west b! east a!
+    @ dup !b @ !b
+    255 for un next
+    0 east a! ! @ drop
+: halt halt ;
+
+\ 617 doit rester le dernier noeud, les mots de la bibliotheque y sont ajoutes
+node 617
+: out ( k - )
+    west a! ! ldata a! ;
+: main
+    io b! ldata a!
+    adc.vss out
+    adc.vdd out
+: boucle
+    west a! @ ldata a!
+    adc.sam out boucle

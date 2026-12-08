@@ -1,0 +1,20 @@
+
+\  Fibonacci numbers, one per key typed in the terminal
+\  Each byte received by node 708 (pin 708.17) makes it read the next
+\  number from node 608 and send it back (pin 708.1), see 708recv.ga
+\  Run with:
+\    ga fibonacci_key.ga --port COM12
+\  then type keys in a terminal that sends to the same port
+
+node 708
+include 708serial.ga
+include 708recv.ga
+
+: main
+    io b! 2 !b south a!
+: wait_key
+    recv drop @ send drop wait_key
+
+node 608
+north a! 1 0
+: lucas over over + dup ! lucas

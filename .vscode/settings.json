@@ -1,0 +1,9 @@
+{
+    "ga144": "GA144 Default Theme (dark)",
+    "python": "Default Dark+",
+    "workbench.colorTheme": "GA144 Default Theme (dark)",
+    "debug.defaultConfigurations": {
+        "type": "extensionHost",
+        "name": "Run Extension"
+    },
+}

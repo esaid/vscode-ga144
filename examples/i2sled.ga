@@ -1,0 +1,40 @@
+
+\  The brightness of the LED on 500.17 (pin 7) follows the sound level of the
+\  INMP441 microphone. Wiring of the microphone: see i2snodes.ga.
+\  Nothing is sent to the PC: Compile, then Send.
+\  Samples: 317 -> 217 -> 216 (filter) -> 215 (filter) -> 214 -> 314 -> 414
+\           -> 514 -> 513 ... 502 -> 501 (level) -> 500 (LED)
+\  Everything runs at the rate of the samples, about 15500 per second.
+
+include i2snodes.ga
+include iirnodes.ga
+
+node 217
+wire north west
+node 214
+wire east north
+node 314-414
+wire south north
+node 514
+wire south west
+node 502-513
+wire east west
+
+\ LED: sigma delta modulation, level 0 (off) to 0x1FFFF (full)
+node 500
+/a east  /b io
+: main 0
+: sd 0x1FFFF and @ . + -if 0x30000 !b sd ; then 0x20000 !b sd ;
+
+\ level: peak of the signal, falling slowly ( time constant 1024 samples )
+\ 400 = threshold above the noise, 8192 above the threshold = full brightness
+node 501
+/a east  /b west
+: max - over . + - -if drop ; then + ;
+: out ( d - ) dup -8192 . + -if drop 2* 2* 2* 2* !b ; then drop drop 0x1FFFF !b ;
+: main 0 ( peak )
+: lvl
+    dup 2/ 2/ 2/ 2/ 2/ 2/ 2/ 2/ 2/ 2/ - . +
+    @ -if - 1 . + then max
+    dup -400 . + -if drop 0 then out
+    lvl ;

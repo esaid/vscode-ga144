@@ -1,0 +1,12 @@
+\ Echo of 18-bit words with automatic baud rate ( async library, ROM of 708 )
+\    python ga144_terminal.py COM12 examples/echo18_.ga --words
+\ then type a number ( decimal or 0x... ) and Enter : it is sent back.
+require async
+
+node 708
+include 708serial.ga
+
+: main
+    io b! 2 !b
+: echo
+    recv18 send drop echo

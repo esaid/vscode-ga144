@@ -1,0 +1,328 @@
+
+\  8 band spectrum analyzer for the INMP441 microphone (wiring: i2snodes.ga)
+\  PC side: the Terminal button thanks to the next line, or
+\      python ga144_spectre.py COMx examples/spectre_.ga
+\ terminal: spectre
+\  Bands: 125 220 380 650 1100 1900 3200 5500 Hz.
+\  Each band is two identical band pass sections, one per node ( Q = 2, at
+\  15510 samples per second ), with the ROM multiply *.17:
+\      y = b0 ( x - x2 ) + 2 c1 y1 + c2 y2        RAM 0..3 = x1 x2 y1 y2
+\  The second node keeps the largest | output | of the block (RAM 4).
+\  The 2 added to y compensates the truncation of *.17.
+\  The b0 of the first section of the bands 125, 220 and 380 Hz is multiplied
+\  by 8, 4 and 2 against the rounding noise, the PC divides the level. Their
+\  x - x2 is limited ( clip ), else a loud sound starts an overflow oscillation.
+\  Constants of a node, in order b0 c2 c1, all times 131072:
+\      w = 2 pi f / 15510    a = sin w / 4    b0 = a / ( 1 + a )
+\      c1 = cos w / ( 1 + a )      c2 = - ( 1 - a ) / ( 1 + a )
+\  File written by source_python/gen_spectre.py
+\  Every node passes the samples on. After 1024 samples each pair adds its level
+\  (peak) behind the levels of the previous bands.
+\  Output: 87381 (marker), then 8 levels, about 15 times per second.
+\  Samples: 317 -> 217 (halved) -> 117 -> 116 ... 109 -> 108 -> 208 ... 215
+\  Levels:  215 -> 216 -> 316 -> 315 ... 308 -> 408 -> 508 -> 608 -> 708
+
+include i2snodes.ga
+
+node 708
+include 708serial.ga
+: main io b! south a!
+: loop @ send drop loop ;
+
+node 217
+/a north  /b south
+: main @ 2/ !b main ;
+
+node 117
+wire north west
+node 108
+wire east north
+
+node 216
+/a west  /b north
+: main 1023 for @ drop next 0x15555 !b 7 for @ !b next main ;
+
+node 316
+wire south west
+node 309-315
+wire east west
+node 308
+wire east north
+node 408-608
+wire south north
+
+\ 125 Hz
+node 116
+, 0 , 0 , 0 , 0
+/b west
+: lim ( v - v ) dup -1000 . + -if drop ; then drop drop 1000 ;
+: clip ( d - d ) -if - lim - ; then lim ;
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + clip 13104 mul
+    2 a! @+ @ over ! -127796 mul
+    push 129268 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for east a! @ dup !b step !b next
+    main ;
+
+node 115
+, 0 , 0 , 0 , 0 , 0
+/b west
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 1638 mul
+    2 a! @+ @ over ! -127796 mul
+    push 129268 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for east a! @ !b east a! @ step keep next
+    4 a! @ !b 0 4 a! !
+    main ;
+
+\ 220 Hz
+node 114
+, 0 , 0 , 0 , 0
+/b west
+: lim ( v - v ) dup -3500 . + -if drop ; then drop drop 3500 ;
+: clip ( d - d ) -if - lim - ; then lim ;
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + clip 11412 mul
+    2 a! @+ @ over ! -125366 mul
+    push 127710 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for east a! @ dup !b step !b next
+    east a! 0 for @ !b unext
+    main ;
+
+node 113
+, 0 , 0 , 0 , 0 , 0
+/b west
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 2853 mul
+    2 a! @+ @ over ! -125366 mul
+    push 127710 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for east a! @ !b east a! @ step keep next
+    east a! 0 for @ !b unext
+    4 a! @ !b 0 4 a! !
+    main ;
+
+\ 380 Hz
+node 112
+, 0 , 0 , 0 , 0
+/b west
+: lim ( v - v ) dup -12000 . + -if drop ; then drop drop 12000 ;
+: clip ( d - d ) -if - lim - ; then lim ;
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + clip 9678 mul
+    2 a! @+ @ over ! -121394 mul
+    push 124740 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for east a! @ dup !b step !b next
+    east a! 1 for @ !b unext
+    main ;
+
+node 111
+, 0 , 0 , 0 , 0 , 0
+/b west
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 4839 mul
+    2 a! @+ @ over ! -121394 mul
+    push 124740 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for east a! @ !b east a! @ step keep next
+    east a! 1 for @ !b unext
+    4 a! @ !b 0 4 a! !
+    main ;
+
+\ 650 Hz
+node 110
+, 0 , 0 , 0 , 0
+/b west
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 8008 mul
+    2 a! @+ @ over ! -115056 mul
+    push 118822 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for east a! @ dup !b step !b next
+    east a! 2 for @ !b unext
+    main ;
+
+node 109
+, 0 , 0 , 0 , 0 , 0
+/b west
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 8008 mul
+    2 a! @+ @ over ! -115056 mul
+    push 118822 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for east a! @ !b east a! @ step keep next
+    east a! 2 for @ !b unext
+    4 a! @ !b 0 4 a! !
+    main ;
+
+\ 1100 Hz
+node 208
+, 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 12750 mul
+    2 a! @+ @ over ! -105573 mul
+    push 106768 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for south a! @ dup !b step !b next
+    south a! 3 for @ !b unext
+    main ;
+
+node 209
+, 0 , 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 12750 mul
+    2 a! @+ @ over ! -105573 mul
+    push 106768 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for west a! @ !b west a! @ step keep next
+    west a! 3 for @ !b unext
+    4 a! @ !b 0 4 a! !
+    main ;
+
+\ 1900 Hz
+node 210
+, 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 19424 mul
+    2 a! @+ @ over ! -92223 mul
+    push 80176 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for west a! @ dup !b step !b next
+    west a! 4 for @ !b unext
+    main ;
+
+node 211
+, 0 , 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 19424 mul
+    2 a! @+ @ over ! -92223 mul
+    push 80176 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for west a! @ !b west a! @ step keep next
+    west a! 4 for @ !b unext
+    4 a! @ !b 0 4 a! !
+    main ;
+
+\ 3200 Hz
+node 212
+, 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 25424 mul
+    2 a! @+ @ over ! -80225 mul
+    push 28633 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for west a! @ dup !b step !b next
+    west a! 5 for @ !b unext
+    main ;
+
+node 213
+, 0 , 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 25424 mul
+    2 a! @+ @ over ! -80225 mul
+    push 28633 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for west a! @ !b west a! @ step keep next
+    west a! 5 for @ !b unext
+    4 a! @ !b 0 4 a! !
+    main ;
+
+\ 5500 Hz
+node 214
+, 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 21655 mul
+    2 a! @+ @ over ! -87762 mul
+    push -66850 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: main
+    1023 for west a! @ dup !b step !b next
+    west a! 6 for @ !b unext
+    main ;
+
+node 215
+, 0 , 0 , 0 , 0 , 0
+/b east
+: mul *.17 push drop pop ;
+: step ( x - y )
+    0 a! @+ @ over ! push drop pop
+    over 0 a! ! - . + 1 . + 21655 mul
+    2 a! @+ @ over ! -87762 mul
+    push -66850 mul 2* pop . + . + 2 . +
+    dup 2 a! ! ;
+: max - over . + - -if drop ; then + ;
+: keep ( y - ) -if - 1 . + then 4 a! @ max ! ;
+: main
+    1023 for west a! @ !b west a! @ step keep next
+    west a! 6 for @ !b unext
+    4 a! @ !b 0 4 a! !
+    main ;

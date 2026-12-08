@@ -1,0 +1,27 @@
+require maths
+require logic
+
+\  "Breathing" LED on pin 7 (node 500, pin 17): the brightness follows a
+\  cosine, set with PWM (pulse width modulation).
+\  Each PWM period is 258 units of about 10 us (about 2.6 ms, 390 Hz): the LED
+\  is on for b+1 units and off for 257-b units, b = 0 to 256.
+\  b = ( cos/2 + 0x8000 ) / 256, cos gives -0x10000 to 0x10000. Halve first:
+\  0x10000 + 0x10000 = 0x20000 is the sign bit of an 18-bit word.
+\  The angle grows by 0x40 per period: 1024 periods, about 2.7 s per cycle.
+\  Node 500 has the ROM words used by cos (triangle poly *.), node 708 not.
+\  Send it with Send (no key needed).
+
+node 500
+: main io b! 0
+: loop ( angle )
+    dup
+    cos
+    2/ 0x8000 . + -if drop 0 then 8 rsh
+    pwm
+    0x40 . +
+    loop
+
+\ ( b - ) one PWM period, b = 0 to 256
+: pwm
+    0x30000 !b dup for 4259 for unext next
+    0x20000 !b - 257 . + for 4259 for unext next ;

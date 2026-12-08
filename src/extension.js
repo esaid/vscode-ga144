@@ -1,0 +1,600 @@
+const vscode = require('vscode');
+const path = require('path'); // module for working with file paths
+const fs = require('fs');
+
+function activate(context) {
+    // Obtenir le chemin d'installation de l'extension
+    const extensionPath = context.extensionPath;
+    // terminal running ga144_terminal.py (it keeps the serial port open)
+    let terminalGa144;
+    // vscode.window.showInformationMessage('Extension path: ' + extensionPath);
+    //  vue dans Explorer ga144
+    // send file to serial port
+    let viewSend = vscode.window.registerTreeDataProvider('View.ga144-send', {
+        getChildren() {
+            return ['Send', 'Terminal', 'Stream', 'Flash', 'Flash file'];
+        },
+        getTreeItem(element) {
+            let treeItem = {
+                label: element,
+                collapsibleState: vscode.TreeItemCollapsibleState.None,
+            };
+
+            if (element === 'Send') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Send',
+                    title: 'Send'
+                };
+            }
+            else if (element === 'Terminal') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Terminal',
+                    title: 'Terminal'
+                };
+            }
+            else if (element === 'Flash file') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Flash_File',
+                    title: 'Flash file'
+                };
+            }
+            else if (element === 'Stream') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Stream',
+                    title: 'Stream'
+                };
+            }
+            else if (element === 'Flash') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Flash',
+                    title: 'Flash'
+                };
+            }
+            return treeItem;
+        }
+    });
+    // compilation
+    let viewCompile = vscode.window.registerTreeDataProvider('View.ga144-compile', {
+        getChildren() {
+            return ['Compilation'];
+        },
+        getTreeItem(element) {
+            let treeItem = {
+                label: element,
+                collapsibleState: vscode.TreeItemCollapsibleState.None,
+            };
+
+            if (element === 'Compilation') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Compile',
+                    title: 'Compilation'
+                };
+            }
+            return treeItem;
+        }
+    });
+
+    // A serial port can be opened by one program only ("Access denied" on Windows
+    // otherwise, administrator rights do not help). The port is held by the GA144
+    // terminal and by the Send task (ga --port keeps listening until it is stopped).
+    async function releaseSerialPort() {
+        let released = false;
+        if (terminalGa144) {
+            terminalGa144.dispose();
+            terminalGa144 = undefined;
+            released = true;
+        }
+        for (const execution of vscode.tasks.taskExecutions) {
+            if (execution.task.name === 'GA144 Send Programming') {
+                execution.terminate();
+                released = true;
+            }
+        }
+        if (released) {
+            // let the operating system close the port
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+    }
+
+    // configuration serial-port
+    let viewConfiguration = vscode.window.registerTreeDataProvider('View.ga144-configuration', {
+        getChildren() {
+            return ['Configuration Serial Port', 'Read Serial port', 'Readme'];
+        },
+        getTreeItem(element) {
+            let treeItem = {
+                label: element,
+                collapsibleState: vscode.TreeItemCollapsibleState.None,
+            };
+
+            if (element === 'Configuration Serial Port') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Serial_Port',
+                    title: 'Configuration Serial Port'
+                };
+            }
+            else if (element === 'Read Serial port') {
+                treeItem.command = {
+
+                    command: 'myExtension.MyConfigurationSerialPort',
+                    title: ''
+                };
+            }
+            else if (element === 'Readme') {
+                treeItem.command = {
+
+                    command: 'myExtension.Readme',
+                    title: ''
+                };
+            }
+            return treeItem;
+        }
+
+    });
+
+    // commands for ga144
+    let disposableHello = vscode.commands.registerCommand('myExtension.sayHello', function () {
+        vscode.window.showInformationMessage('Hello World!');
+    });
+
+    let disposableConfigurationSerialPort = vscode.commands.registerCommand('myExtension.MyConfigurationSerialPort', function () {
+        vscode.window.showInformationMessage(vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort') + ' on Serial Port');
+        setTimeout(() => {
+        }, 1000)
+    });
+
+    let disposableReadme = vscode.commands.registerCommand('myExtension.Readme', function () {
+        vscode.window.showInformationMessage('find in -->  Parameter : My configuration Serial Port');
+
+    });
+
+    let disposableCompile = vscode.commands.registerCommand('myExtension.Ga144_Compile', function () {
+        // Vérifiez si un éditeur est actif
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) {
+            vscode.window.showErrorMessage("Aucun fichier actif.");
+            return;
+        }
+        const srcPath = path.dirname(editor.document.fileName) + '/'; // -d ${srcPath}
+        const librariesPath = path.join(extensionPath, '/Libraries/');
+        // const fileName = (editor.document.fileName).replace(srcPath, '');
+        const fileName = path.basename(editor.document.fileName);
+        vscode.window.showInformationMessage('File name: ' + fileName);
+
+
+        // le chemin absolu du script
+        const scriptPrecompilationtPath = path.join(extensionPath, 'launch_script_gaparser2.py')
+        const commandPrecompilation = `${scriptPrecompilationtPath} -dl ${librariesPath} -d ${srcPath} -f ${fileName} -e ${extensionPath}`;
+        // le fichier avec  _.ga
+        const dotIndex = fileName.lastIndexOf('.');
+        const fileName_ga = path.join(srcPath, (fileName.slice(0, dotIndex) + '_' + fileName.slice(dotIndex)));
+        const filename_assembleur = path.join(srcPath, (fileName.slice(0, dotIndex) + '_assembleur_.ga'));
+        const scriptCompilationPath = path.join(extensionPath, 'launch_script_ga.py')
+        const commandCompilation = `${scriptCompilationPath} -f ${fileName_ga} -e ${extensionPath}`;
+        vscode.window.showInformationMessage('filename_ga : ' + fileName_ga);
+        vscode.window.showInformationMessage('Pre-Compilation: ' + commandPrecompilation);
+        const precompiler_task = new vscode.Task(
+            { type: 'shell' },
+            vscode.TaskScope.Workspace,
+            'GA144 Pre-Compilation',
+            'customTask',
+            new vscode.ShellExecution('python', [scriptPrecompilationtPath, '-dl', librariesPath, '-d', srcPath, '-f', fileName, '-e', extensionPath]),
+
+        );
+
+        vscode.window.showInformationMessage('Compilation: ' + commandCompilation);
+        const compiler_task = new vscode.Task(
+            { type: 'shell' },
+            vscode.TaskScope.Workspace,
+            'GA144 Compilation',
+            'customTask',
+            new vscode.ShellExecution('python', [scriptCompilationPath, '-f', fileName_ga, '-e', extensionPath, '>', filename_assembleur]),
+            // implementation sauveagarde fichier_assembleur a faire
+        )
+
+        // Événement pour détecter la fin de la tâche
+        const disposable = vscode.tasks.onDidEndTaskProcess((event) => {
+
+            if (event.execution.task.name === 'GA144 Pre-Compilation') {
+                vscode.window.showInformationMessage('Starting Compilation Task...');
+                vscode.tasks.executeTask(compiler_task);
+
+                disposable.dispose(); // Nettoie l'écouteur après l'exécution
+            }
+        });
+
+        vscode.tasks.executeTask(precompiler_task);
+
+        vscode.window.showInformationMessage('Compilation All Done');
+    });
+
+    let disposableSend = vscode.commands.registerCommand('myExtension.Ga144_Send', async function () {
+        // /ex : /dev/ttyUSB0  linux
+        // ex : COM4   windows
+        // Vérifiez si un éditeur est actif
+        const extensionPath = context.extensionPath;
+        const editor = vscode.window.activeTextEditor;
+        const fileName = path.basename(editor.document.fileName);
+        const srcPath = path.dirname(editor.document.fileName);
+        const dotIndex = fileName.lastIndexOf('.');
+        const fileName_ga_path = path.join(srcPath, (fileName.slice(0, dotIndex) + '_' + fileName.slice(dotIndex)));
+        const port = vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort');
+        if (!(await ensurePortWritable(port))) {
+            return;
+        }
+        // only one program can hold the serial port: stop the other owners first
+        await releaseSerialPort();
+        // le chemin absolu du script
+        const scriptPath = path.join(extensionPath, 'launch_send_script.py');
+        const send_task = new vscode.Task(
+            { type: 'shell' },
+            vscode.TaskScope.Workspace,
+            'GA144 Send Programming',
+            'customTask',
+            new vscode.ShellExecution('python', [scriptPath, fileName_ga_path, '--port', port, extensionPath]),
+        ); // script to execute from extensionPath and file example from current folder
+        vscode.tasks.executeTask(send_task);
+        vscode.window.showInformationMessage('Send  all Done');
+
+    });
+
+    // Boot the pre-compiled program (<name>_.ga) and open an interactive terminal on the
+    // same serial port: keys typed go to the GA144 (node 708, see 708recv.ga), words
+    // sent by the GA144 (708serial.ga) are printed. Boot and terminal must share one
+    // open port, closing it resets the chip (RTS) and the program is lost.
+    let disposableTerminal = vscode.commands.registerCommand('myExtension.Ga144_Terminal', async function () {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) {
+            vscode.window.showErrorMessage('No active file.');
+            return;
+        }
+        const fileName = path.basename(editor.document.fileName);
+        const srcPath = path.dirname(editor.document.fileName);
+        const dotIndex = fileName.lastIndexOf('.');
+        const baseName = fileName.slice(0, dotIndex);
+        const extName = fileName.slice(dotIndex);
+        // accept either foo.ga (uses foo_.ga) or the pre-compiled foo_.ga itself
+        const fileName_ga_path = baseName.endsWith('_')
+            ? editor.document.fileName
+            : path.join(srcPath, baseName + '_' + extName);
+        if (!fs.existsSync(fileName_ga_path)) {
+            vscode.window.showErrorMessage(fileName_ga_path + ' not found, run GA144 Compile first.');
+            return;
+        }
+        const port = vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort');
+        if (!(await ensurePortWritable(port))) {
+            return;
+        }
+        const scriptPath = path.join(extensionPath, 'ga144_terminal.py');
+        const shellArgs = [scriptPath, port, fileName_ga_path];
+        // optional copy of the ga_tools package shipped with the extension
+        // (otherwise ga_tools must be installed in the python used here)
+        const gaToolsPath = path.join(extensionPath, 'ga144_script', 'ga_tools_src');
+        if (fs.existsSync(path.join(gaToolsPath, 'ga_tools'))) {
+            shellArgs.push('--ga-tools', gaToolsPath);
+        }
+        // only one owner of the serial port at a time
+        await releaseSerialPort();
+        terminalGa144 = vscode.window.createTerminal({
+            name: 'GA144 Terminal',
+            shellPath: 'python',
+            shellArgs: shellArgs
+        });
+        terminalGa144.show();
+    });
+
+    // As in arrayForth, in two steps: "Stream" freezes the boot stream of a program
+    // that works (<name>_.ga -> <name>_stream_.bin), "Flash" writes that file into
+    // the SPI flash of the kit, it then starts at power-up / reset with J26 out.
+    function flashFiles() {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) {
+            vscode.window.showErrorMessage('No active file.');
+            return undefined;
+        }
+        const fileName = path.basename(editor.document.fileName);
+        const srcPath = path.dirname(editor.document.fileName);
+        const dotIndex = fileName.lastIndexOf('.');
+        const baseName = fileName.slice(0, dotIndex);
+        const extName = fileName.slice(dotIndex);
+        // accept either foo.ga or the pre-compiled foo_.ga
+        const isCompiled = baseName.endsWith('_');
+        const name = isCompiled ? baseName.slice(0, -1) : baseName;
+        const compiled = path.join(srcPath, name + '_' + extName);
+        // the source changed after the last compilation
+        const outdated = !isCompiled && fs.existsSync(compiled) && (editor.document.isDirty ||
+            fs.statSync(editor.document.fileName).mtimeMs > fs.statSync(compiled).mtimeMs);
+        return { fileName, compiled, outdated, stream: path.join(srcPath, name + '_stream_.bin') };
+    }
+
+    // run ga144_flash.py as a task and report how it ended
+    async function runFlashTool(taskName, args, success, failure) {
+        const taskArgs = [path.join(extensionPath, 'ga144_flash.py'), ...args];
+        const gaToolsPath = path.join(extensionPath, 'ga144_script', 'ga_tools_src');
+        if (fs.existsSync(path.join(gaToolsPath, 'ga_tools'))) {
+            taskArgs.push('--ga-tools', gaToolsPath);
+        }
+        const task = new vscode.Task(
+            { type: 'shell' },
+            vscode.TaskScope.Workspace,
+            taskName,
+            'customTask',
+            new vscode.ShellExecution('python', taskArgs),
+        );
+        const listener = vscode.tasks.onDidEndTaskProcess((event) => {
+            if (event.execution.task.name !== taskName) {
+                return;
+            }
+            listener.dispose();
+            if (event.exitCode === 0) {
+                vscode.window.showInformationMessage(success);
+            } else {
+                vscode.window.showErrorMessage(failure);
+            }
+        });
+        await vscode.tasks.executeTask(task);
+    }
+
+    let disposableStream = vscode.commands.registerCommand('myExtension.Ga144_Stream', async function () {
+        const files = flashFiles();
+        if (!files) {
+            return;
+        }
+        if (!fs.existsSync(files.compiled)) {
+            vscode.window.showErrorMessage(files.compiled + ' not found, run GA144 Compile first.');
+            return;
+        }
+        if (files.outdated) {
+            vscode.window.showWarningMessage(files.fileName + ' changed after the last compilation, ' +
+                'the stream is made from the older ' + path.basename(files.compiled) + '.');
+        }
+        await runFlashTool('GA144 Stream', ['stream', files.compiled, files.stream],
+            'Stream saved: ' + path.basename(files.stream),
+            'Stream generation failed, see the terminal.');
+    });
+
+    let disposableFlash = vscode.commands.registerCommand('myExtension.Ga144_Flash', async function () {
+        const taskName = 'GA144 Flash Programming';
+        if (vscode.tasks.taskExecutions.some(execution => execution.task.name === taskName)) {
+            vscode.window.showWarningMessage('The flash is already being written.');
+            return;
+        }
+        const files = flashFiles();
+        if (!files) {
+            return;
+        }
+        const hasStream = fs.existsSync(files.stream);
+        const hasCompiled = fs.existsSync(files.compiled);
+        if (!hasStream && !hasCompiled) {
+            vscode.window.showErrorMessage(files.compiled + ' not found, run GA144 Compile first.');
+            return;
+        }
+        // the program was compiled again after the stream was made
+        const newer = hasStream && hasCompiled &&
+            fs.statSync(files.compiled).mtimeMs > fs.statSync(files.stream).mtimeMs;
+        const port = vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort');
+        if (!(await ensurePortWritable(port))) {
+            return;
+        }
+        // writing replaces what the flash contains, and needs the jumper: ask first
+        let detail = 'Put jumper J26 IN before writing. The start of the flash is erased ' +
+            '(a program already stored there, such as eForth or polyForth, is lost).';
+        const streamLabel = 'Flash the stream';
+        const generateLabel = 'Generate stream and flash';
+        const labels = [];
+        if (hasStream) {
+            labels.push(streamLabel);
+            detail += '\n\nStream: ' + path.basename(files.stream) + ', made ' +
+                fs.statSync(files.stream).mtime.toLocaleString() + '.';
+        }
+        if (!hasStream || newer) {
+            labels.push(generateLabel);
+            detail += hasStream
+                ? '\n\n' + path.basename(files.compiled) + ' is newer than this stream.'
+                : '\n\nNo stream yet for this program.';
+        }
+        if (files.outdated) {
+            detail += '\n\nWarning: ' + files.fileName + ' changed after the last compilation.';
+        }
+        const choice = await vscode.window.showWarningMessage(
+            'Write the SPI flash (' + port + ')?', { modal: true, detail: detail }, ...labels);
+        if (!choice) {
+            return;
+        }
+        await releaseSerialPort();
+        await runFlashTool(taskName,
+            [port, 'write', choice === streamLabel ? files.stream : files.compiled],
+            'Flash written and verified. Put jumper J26 OUT, then press reset.',
+            'Flash writing failed, see the terminal. Is J26 IN and the port free?');
+    });
+
+    // Write a stream chosen in a file dialog (<name>_stream_.bin, or a flash backup)
+    let disposableFlashFile = vscode.commands.registerCommand('myExtension.Ga144_Flash_File', async function () {
+        const taskName = 'GA144 Flash Programming';
+        if (vscode.tasks.taskExecutions.some(execution => execution.task.name === taskName)) {
+            vscode.window.showWarningMessage('The flash is already being written.');
+            return;
+        }
+        const editor = vscode.window.activeTextEditor;
+        const folder = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0];
+        const startUri = editor
+            ? vscode.Uri.file(path.dirname(editor.document.fileName))
+            : folder && folder.uri;
+        const picked = await vscode.window.showOpenDialog({
+            canSelectMany: false,
+            defaultUri: startUri,
+            filters: { 'GA144 flash stream': ['bin'] },
+            openLabel: 'Flash this file',
+            title: 'Choose a stream to write into the SPI flash'
+        });
+        if (!picked) {
+            return;
+        }
+        const file = picked[0].fsPath;
+        const port = vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort');
+        if (!(await ensurePortWritable(port))) {
+            return;
+        }
+        const writeLabel = 'Write flash';
+        const stats = fs.statSync(file);
+        const choice = await vscode.window.showWarningMessage(
+            'Write ' + path.basename(file) + ' into the SPI flash (' + port + ')?',
+            {
+                modal: true,
+                detail: 'Put jumper J26 IN before writing. The start of the flash is erased ' +
+                    '(a program already stored there, such as eForth or polyForth, is lost).\n\n' +
+                    stats.size + ' bytes, made ' + stats.mtime.toLocaleString() + '.'
+            }, writeLabel);
+        if (choice !== writeLabel) {
+            return;
+        }
+        await releaseSerialPort();
+        await runFlashTool(taskName, [port, 'write', file],
+            'Flash written and verified. Put jumper J26 OUT, then press reset.',
+            'Flash writing failed, see the terminal. Is J26 IN and the port free?');
+    });
+
+    let disposableCloseTerminal = vscode.window.onDidCloseTerminal(closed => {
+        if (closed === terminalGa144) {
+            terminalGa144 = undefined;
+        }
+    });
+
+    let disposableSerialPort = vscode.commands.registerCommand('myExtension.Ga144_Serial_Port', function () {
+        const panel = vscode.window.createWebviewPanel(
+            'myWebview', // Identifiant interne de la Webview
+            'Configuration Serial Port', // Titre de la Webview
+            vscode.ViewColumn.One, // Panneau dans lequel la Webview s'affiche
+            {
+                enableScripts: true // Autorise JavaScript dans la Webview
+            });
+
+        panel.webview.html = getWebviewSerialPortContent();
+        // Écoute des messages de la Webview
+        panel.webview.onDidReceiveMessage(
+            message => {
+                switch (message.command) {
+                    case 'portInput':
+                        vscode.window.showInformationMessage(`Serial Port : ${message.port}`);
+                        setTimeout(() => {
+
+                        }, 1000)
+                        vscode.workspace.getConfiguration().update('myExtension.MyConfigurationSerialPort', message.port, vscode.ConfigurationTarget.Global);
+                        break;
+                }
+            },
+            undefined,
+            context.subscriptions
+        );
+    });
+
+    context.subscriptions.push(disposableHello, disposableConfigurationSerialPort, disposableSerialPort, disposableReadme, viewConfiguration, viewCompile, viewSend, disposableCompile, disposableSend, disposableTerminal, disposableCloseTerminal, disposableStream, disposableFlash, disposableFlashFile);
+
+}
+
+// On Linux/macOS the serial device (e.g. /dev/ttyUSB0) needs read/write access for the
+// user. Returns true when it is usable. Otherwise offers a fix, run through sudo in a
+// terminal (the user types the password there), and returns false: retry afterwards.
+// On Windows a COM port has no file permissions ("access denied" there means that
+// another program, e.g. ga --port or a terminal, already holds the port).
+async function ensurePortWritable(port) {
+    if (process.platform === 'win32') {
+        return true;
+    }
+    try {
+        fs.accessSync(port, fs.constants.R_OK | fs.constants.W_OK);
+        return true;
+    } catch (err) {
+        if (err.code === 'ENOENT') {
+            vscode.window.showErrorMessage('Serial port ' + port + ' not found. Is the GA144 kit connected?');
+            return false;
+        }
+        const chmodLabel = 'Fix now (sudo chmod a+rw)';
+        const groupLabel = 'Add me to the dialout group';
+        const choice = await vscode.window.showWarningMessage(
+            'No read/write access to ' + port + '.', chmodLabel, groupLabel);
+        // the port comes from the user settings: refuse anything that is not a plain path
+        if (choice && /^[\w\/.\-]+$/.test(port)) {
+            const term = vscode.window.createTerminal('GA144 serial permissions');
+            term.show();
+            if (choice === chmodLabel) {
+                // until the device is unplugged
+                term.sendText('sudo chmod a+rw ' + port);
+            } else {
+                // permanent, log out and in again afterwards
+                term.sendText('sudo usermod -aG dialout "$USER"');
+            }
+        }
+        return false;
+    }
+}
+
+function getWebviewSerialPortContent() {
+    return `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>UI de l'Extension</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 20px;
+                }
+                input {
+                    padding: 8px;
+                    margin-right: 10px;
+                    border: 1px solid #ccc;
+                    border-radius: 4px;
+                }
+                button {
+                    padding: 8px 20px;
+                    background-color: #007acc;
+                    color: white;
+                    border: none;
+                    border-radius: 4px;
+                    cursor: pointer;
+                }
+            </style>
+        </head>
+        <body>
+            <h1>Configuration Serial Port</h1>
+            <input type="text" id="portInput" placeholder="Input serial port" />
+            <button onclick="sendPort()">Send</button>
+            <script>
+                // Pour la communication avec l'extension VSCode
+                const vscode = acquireVsCodeApi();
+
+                function sendPort() {
+                    const portValue = document.getElementById('portInput').value.trim();            
+                    
+                    if (portValue) {
+                        vscode.postMessage({
+                            command: 'portInput',
+                            port: portValue
+                        });                        
+                    } else {                        
+                        alert('Veuillez entrer un port série.');
+                    }
+                }
+            </script>
+        </body>
+        </html>
+    `;
+}
+
+
+function deactivate() { }
+
+module.exports = {
+    activate,
+    deactivate
+};

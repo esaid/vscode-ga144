@@ -1,0 +1,53 @@
+require gpio
+
+\  Key 1 to 9 typed in the terminal: the LED on pin 7 (node 500) flashes N times.
+\  Node 708 reads the key, echoes its code and sends N with the ROM word relay
+\  down the chain 608 508 507 ... 502 to node 501 (8 hops). The body executed
+\  by node 501 is  @p !b  with N: B of 501 points west, so N goes to node 500,
+\  which reads it from its east port and flashes the LED N times.
+\  N = key and 15: 0 (key 0, @, P ...) is ignored.
+\  While the LED flashes, the chain waits: keys typed meanwhile are lost.
+\  Run with ga144_terminal.py (GA144 Terminal), only the terminal sends keys.
+
+node 708
+include 708serial.ga
+include 708recv.ga
+
+\ instruction word  a relay  sent as data (A = south port)
+: >relay @p ! ;
+    .. a relay ..
+\ body: instruction word  @p !b  then the value
+: >store ( v - ) @p ! ! ;
+    .. @p !b ..
+\ packet: 8 hops (608 -> 501), body of 2 words (size - 1 = 1)
+: >flash ( n - ) >relay 8 ! 1 ! >store ;
+
+: main io b! 2 !b south a!
+: loop recv dup send drop 15 and if dup >flash then drop loop
+
+\ relay chain: B -> next node, then wait in warm (ROM, port execution)
+node 608
+: main south b! warm
+node 508
+: main west b! warm
+node 507
+: main west b! warm
+node 506
+: main west b! warm
+node 505
+: main west b! warm
+node 504
+: main west b! warm
+node 503
+: main west b! warm
+node 502
+: main west b! warm
+node 501
+: main west b! warm
+
+\ node 500 reads N from its east port and flashes the LED
+node 500
+: main io b! east a!
+: loop
+    @ blink
+    loop

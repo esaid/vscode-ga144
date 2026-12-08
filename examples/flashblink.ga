@@ -1,0 +1,6 @@
+\  Flash boot test: the LED on node 500 (pin 7) flashes forever.
+\  Only node 500 is used, so it can be written with --short.
+node 500
+: wait 249 for 999 for 416 for unext next next ;
+: main io b!
+: blink 0x30000 !b wait 0x20000 !b wait blink

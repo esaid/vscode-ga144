@@ -1,0 +1,19 @@
+\ FIR filter in node 708 with r.taps ( RAM copy of ROM taps )
+\ 2 taps of 0.5 ( 0x10000 ) = average of the last two samples. The input
+\ alternates 100 300 100 300 ..., the filter removes the oscillation.
+\ Prints : 50 200 200 200 200 200 200 200
+require rom
+
+node 708
+include 708serial.ga
+
+\ ( y x - y' x' ) taps number - 1, then coefficient and storage pairs
+: fir
+    1 r.taps , 0x10000 , 0 , 0x10000 , 0
+
+\ 0x148 = 100 xor 300 ( or is an exclusive or on the F18A )
+: main
+    io b!
+    100 7 for 0 over fir drop send drop 0x148 or next drop
+    exit
+: halt halt ;

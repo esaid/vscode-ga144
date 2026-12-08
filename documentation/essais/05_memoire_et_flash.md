@@ -1,0 +1,55 @@
+# SRAM externe et flash SPI
+
+## SRAM
+
+Les nœuds 7, 8 et 9 pilotent la mémoire, le nœud 107 sert d'interface à un nœud maître.
+
+| programme (`examples/`) | ce qu'il fait | état |
+|-------------------------|---------------|------|
+| `sram-demo.ga` | écrit puis relit | vérifié par la liaison série |
+| `sramtest.ga` | 4096 mots répartis sur les 16 pages | vérifié par la liaison série : 0 et 0 erreur, puis 4096 erreurs voulues avec un faux motif |
+
+La SRAM sert aussi à enregistrer le son : `i2srec.ga` et `i2sfilt.ga` y rangent 65 536
+échantillons de 16 bits avant de les envoyer au PC.
+
+## Lecture de la flash
+
+`spiflash.ga` (nœud 705) : identifiant JEDEC `62 16 14` (1 Mo) et 8 premiers octets,
+identiques à `ga144_flash.py dump`. Vérifié par la liaison série.
+
+## Démarrage depuis la flash
+
+Terminé et vu sur la carte : Compile, Send, **Stream**, **Flash** et **Flash file** dans
+VS Code.
+
+1. Compiler et essayer avec **Send**.
+2. **Stream** crée `foo_stream_.bin`.
+3. Mettre le cavalier **J26**.
+4. **Flash** (le début de la flash est effacé).
+5. Retirer **J26** et appuyer sur reset.
+
+Avec J26 retiré, le chargement série ne répond pas.
+
+Dernier programme écrit en flash (8 décembre 2026) : `i2sled.ga`, la LED qui suit le son.
+
+Avant d'écrire, sauvegarder le contenu existant :
+`python ga144_flash.py COM12 save sauvegarde.bin`. Une copie des 64 premiers Ko de
+polyForth se trouve dans `polyforth.bin`.
+
+## La panne « ne démarre pas après coupure »
+
+La cause était **matérielle** : le fil RTS de l'USB, soudé sur votre carte, maintenait le
+GA144 en réinitialisation tant qu'aucun programme n'ouvrait le port.
+
+**Correction :** un condensateur de 220 nF en série à la place du fil. Vérifié : démarrage
+sur un chargeur, bouton reset, écriture de la flash depuis le PC.
+
+La diode Schottky vers 1,8 V , recommandée en protection, n'est
+pas montée , sauf la résistance en serie avec la capacite .
+
+`python ga144_rts.py COM12` permet de tester la ligne de réinitialisation.
+
+**Resté inexpliqué :** polyForth semblait démarrer après une coupure avec le fil direct.
+
+**Leçon :** devant un « ça démarre parfois », vérifier la ligne reset et les conditions
+d'observation avant de modifier l'image.
