@@ -12,6 +12,16 @@ Les nœuds 7, 8 et 9 pilotent la mémoire, le nœud 107 sert d'interface à un n
 La SRAM sert aussi à enregistrer le son : `i2srec.ga` et `i2sfilt.ga` y rangent 65 536
 échantillons de 16 bits avant de les envoyer au PC.
 
+## Référence de la mémoire flash
+
+Tous les essais de flash ont été faits avec la **SST25WF080-75-4I-SAF** (kit version 1,
+8 Mbit soit 1 Mo).
+
+Il est possible de la remplacer par la **Winbond W25Q128FWSIG** (kit version 2, 128 Mbit
+soit 16 Mo). Elle n'a pas été essayée ici : vérifier avec `ga144_flash.py` (`id`, puis
+`write`, qui relit ce qu'il a écrit) et un démarrage sans J26. Le script n'utilise que le
+premier Mo.
+
 ## Lecture de la flash
 
 `spiflash.ga` (nœud 705) : identifiant JEDEC `62 16 14` (1 Mo) et 8 premiers octets,

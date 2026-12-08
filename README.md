@@ -290,6 +290,17 @@ which writes the program.
 `Flash` writes it into the SPI flash of the evaluation board (node 705): the GA144 then
 starts it by itself at each reset and power-up.
 
+### Flash memory reference
+
+| board | flash memory | size | tested here |
+|-------|--------------|------|-------------|
+| kit version 1 | SST25WF080-75-4I-SAF | 8 Mbit (1 MB) | **yes**, all the flash tests |
+| kit version 2 | Winbond W25Q128FWSIG | 128 Mbit (16 MB) | no |
+
+The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2). The scripts
+have not been tried with it: check with `id`, `write` (it verifies what it wrote) and a
+start with J26 OUT. `ga144_flash.py` uses only the first 1 MB.
+
 ### Requirements
 * Python 3 with `pyserial` and `ga_tools` :
   `python -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip`
