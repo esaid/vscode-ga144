@@ -19,8 +19,29 @@ Tous les essais de flash ont été faits avec la **SST25WF080-75-4I-SAF** (kit v
 
 Il est possible de la remplacer par la **Winbond W25Q128FWSIG** (kit version 2, 128 Mbit
 soit 16 Mo). Elle n'a pas été essayée ici : vérifier avec `ga144_flash.py` (`id`, puis
-`write`, qui relit ce qu'il a écrit) et un démarrage sans J26. Le script n'utilise que le
-premier Mo.
+`write`, qui relit ce qu'il a écrit) et un démarrage sans J26.
+
+`ga144_flash.py` reconnaît la puce installée à son identifiant, l'affiche et limite `save`,
+`restore` et `erase` à sa capacité. Vérifié sur le kit en lecture (`id`, `dump`) avec la
+SST ; le cas Winbond n'a été testé que sans carte, avec son identifiant simulé.
+
+### Différences entre les deux mémoires (d'après les fiches)
+
+| opération | instruction | SST25WF080B | W25Q128FW |
+|-----------|-------------|-------------|-----------|
+| lecture (aussi au démarrage) | `03h` + adresse 24 bits | 30 MHz max | 50 MHz max |
+| autorisation d'écriture | `06h` | identique | identique |
+| écriture d'une page | `02h` + adresse + 1 à 256 octets | identique | identique |
+| effacement d'un secteur de 4 Ko | `20h` + adresse | 40 ms typique, 150 max | 100 ms typique, 400 max |
+| fin d'opération | `05h`, bit 0 (BUSY) | identique | identique |
+| modes SPI | | 0 et 3 | 0 et 3 |
+
+La différence porte sur la protection en écriture : la SST a un registre de statut, la
+Winbond trois. `01h 00` ne remet à zéro que le premier, et le bit `CMP` du deuxième
+*inverse* la protection (toute la mémoire est protégée si `CMP` = 1 et le premier registre
+vaut 0). Il vaut 0 sur une puce neuve. Pour la Winbond, le script envoie aussi `31h 00`
+avant d'écrire (pas essayé sur une vraie W25Q128FW). Le troisième registre (`WPS`, 0 en
+sortie d'usine) n'est pas modifié.
 
 - SST25WF080-75-4I-SAF est la référence de la nomenclature du kit version 1. La puce testée
   s'identifie comme une **SST25WF080B** (identifiant JEDEC `62 16 14`, `id` affiche

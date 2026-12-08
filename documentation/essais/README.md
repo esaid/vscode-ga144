@@ -27,7 +27,7 @@
 Débrancher le montage qui ne sert pas avant de lancer l'autre. Le filtre FIR (J21.1 et
 J21.2), le bouton (600.17) et la LED (500.17) ne gênent pas le microphone.
 
-Extension VS Code à jour au 8 décembre 2026 : **1.14.1** (`ga144-1.14.1.vsix`).
+Extension VS Code à jour au 8 décembre 2026 : **1.14.2** (`ga144-1.14.2.vsix`).
 
 Aide-mémoire sur une page : poster GreenArrays (plan des
 nœuds, numéros des pins, registre `io`, adresses des ports, opcodes).

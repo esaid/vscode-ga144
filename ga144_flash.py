@@ -34,9 +34,14 @@ import time
 BAUD = 460800
 HERE = os.path.dirname(os.path.abspath(__file__))
 WRITER = os.path.join(HERE, 'examples', 'flashwriter.ga')
-SECTOR = 4096          # LE25U81 erase unit (20h)
-PAGE = 256             # page program unit (02h)
-FLASH_SIZE = 1 << 20   # 8 Mbit
+SECTOR = 4096          # erase unit (20h), same on the known chips
+PAGE = 256             # page program unit (02h), same on the known chips
+FLASH_SIZE = 1 << 20   # smallest known flash: a boot stream must fit in it
+# JEDEC id without the manufacturer byte (see Bridge.jedec) -> name, size
+FLASH_CHIPS = {
+    0x1614: ('SST25WF080B', 1 << 20),              # kit version 1
+    0x6018: ('Winbond W25Q128FW', 16 << 20),       # kit version 2, not tested
+}
 SPI_EXEC = 0xB6        # ROM address of spi-exec in node 705
 TRAILER = 16           # zero bytes after the boot stream, see pack18
 SPI_DELAY = 5          # half bit delay after the speedup frame (as eForth)
@@ -257,11 +262,26 @@ class Bridge:
             time.sleep(1.0)
             self.port.reset_input_buffer()
             try:
-                self.jedec()
-                return
+                ident = self.jedec()
+                break
             except IOError:
                 pass
-        raise IOError('the flash bridge does not answer (J26 must be IN, see the docstring)')
+        else:
+            raise IOError('the flash bridge does not answer (J26 must be IN, see the docstring)')
+        self.identify(ident)
+
+    def identify(self, ident):
+        """Set the name and size of the flash installed on the board."""
+        self.ident = ident
+        if ident in (0x0000, 0xFFFF):
+            raise IOError('no flash memory answers (id 0x%04X)' % ident)
+        if ident in FLASH_CHIPS:
+            self.name, self.size = FLASH_CHIPS[ident]
+        else:
+            self.name, self.size = 'unknown flash', FLASH_SIZE
+            print('warning: unknown flash id 0x%04X, assuming 1 MB and the usual '
+                  'commands (02h, 20h)' % ident)
+        print('flash: %s, id 0x%04X, %d MB' % (self.name, ident, self.size >> 20))
 
     def tx(self, out, nin):
         """One SPI transaction: out = 16-bit words to send, nin words to read."""
@@ -294,8 +314,13 @@ class Bridge:
         return w
 
     def unprotect(self):
-        self.tx([0x0100], 0)
+        self.tx([0x0100], 0)            # status register (1) = 0
         self.wait()
+        if self.ident == 0x6018:
+            # Winbond: 01h 00 leaves status register 2 unchanged, and its CMP
+            # bit inverts the protection (all protected when register 1 is 0)
+            self.tx([0x3100], 0)        # status register 2 = 0
+            self.wait()
 
     def erase(self, nbytes):
         for a in range(0, nbytes, SECTOR):
@@ -395,6 +420,8 @@ def main():
             n = int(rest[1], 0) if len(rest) > 1 else 65536
             if os.path.exists(rest[0]):
                 sys.exit('%s already exists, not overwritten' % rest[0])
+            if not 0 < n <= bridge.size:
+                sys.exit('size must be 1 .. %d bytes' % bridge.size)
             data = bridge.read(n)
             with open(rest[0], 'xb') as out:
                 out.write(data)
@@ -402,7 +429,7 @@ def main():
         elif cmd == 'restore':           # file -> flash, byte for byte
             with open(rest[0], 'rb') as src:
                 image = src.read()
-            if not image or len(image) > FLASH_SIZE:
+            if not image or len(image) > bridge.size:
                 sys.exit('empty file or too big')
             bridge.unprotect()
             bridge.erase(len(image))
@@ -412,6 +439,8 @@ def main():
             print('restored and verified %d bytes' % len(image))
         elif cmd == 'erase':
             n = int(rest[0], 0) if rest else SECTOR
+            if not 0 < n <= bridge.size:
+                sys.exit('size must be 1 .. %d bytes' % bridge.size)
             bridge.unprotect()
             bridge.erase(n)
             print('erased %d bytes' % n)

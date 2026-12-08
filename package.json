@@ -3,7 +3,7 @@
 	"displayName": "ga144",
 	"description": "GA144  ( Forth ) programming language",
 	"icon": "images/colorforth.png",
-	"version": "1.14.1",
+	"version": "1.14.2",
 	"main": "./src/extension.js",
 	"publisher": "esaid",
 	"author": {

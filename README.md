@@ -299,7 +299,28 @@ starts it by itself at each reset and power-up.
 
 The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2). The scripts
 have not been tried with it: check with `id`, `write` (it verifies what it wrote) and a
-start with J26 OUT. `ga144_flash.py` uses only the first 1 MB.
+start with J26 OUT.
+
+`ga144_flash.py` recognises the installed flash by its id and prints it (`flash:
+SST25WF080B, id 0x1614, 1 MB`), then limits `save`, `restore` and `erase` to its size.
+A boot stream must fit in 1 MB. With an unknown id it warns and assumes 1 MB.
+
+Reading and writing are the same on both chips (from their datasheets):
+
+| operation | instruction | SST25WF080B | W25Q128FW |
+|-----------|-------------|-------------|-----------|
+| read (also used at boot) | `03h` + 24-bit address | 30 MHz max | 50 MHz max |
+| write enable | `06h` | same | same |
+| page program | `02h` + address + 1 to 256 bytes | same | same |
+| erase a 4 KB sector | `20h` + address | 40 ms typ., 150 max | 100 ms typ., 400 max |
+| end of operation | `05h`, bit 0 (BUSY) | same | same |
+| SPI modes | | 0 and 3 | 0 and 3 |
+
+The difference is the write protection: the SST has one status register, the Winbond three.
+`01h 00` clears only the first one, and the `CMP` bit of the second one *inverts* the
+protection (the whole memory is protected when `CMP` = 1 and the first register is 0). It is
+0 on a new chip. For the Winbond the script also sends `31h 00` before writing (not tried
+on a real W25Q128FW). The third register (`WPS`, factory 0) is not touched.
 
 * SST25WF080-75-4I-SAF is the reference of the bill of materials of kit version 1. The tested
   chip identifies itself as an **SST25WF080B** (JEDEC id `62 16 14`, `id` shows `0x1614`).
@@ -349,7 +370,8 @@ stream saved earlier, or a flash backup. No source file is needed.
     python ga144_flash.py COM12 save backup.bin           # copy the first 64 KB to a file
     python ga144_flash.py COM12 restore backup.bin        # write this file back
 
-`save` copies 64 KB by default (`save backup.bin 1048576` for the whole 1 MB flash).
+`save` copies 64 KB by default (`save backup.bin 1048576` for the whole 1 MB flash,
+`16777216` for a 16 MB one, much longer).
 J26 must be IN for all these commands, except `reset` which is used with J26 OUT.
 Replace `COM12` by your port (`/dev/ttyUSB0` on Linux).
 
@@ -506,6 +528,10 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.14.2
+**Flash** recognises the installed flash memory (SST25WF080B or Winbond W25Q128FW, the
+latter not tried on a board).
 
 ### 1.14.1
 Comment toggling uses the Forth comments `\` and `( )`. Three examples that did not
