@@ -478,7 +478,8 @@ The compilation to GA144 machine code is done by
 [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).
 
 - The binaries `ga144_script/windows/ga.exe` and `ga144_script/linux/ga` contain ga-tools:
-  they are covered by the GPL v3.0. The source of ga-tools is at the link above, the
+  they are covered by the GPL v3.0
+  ([text](ga144_script/LICENSE-GPL-3.0.txt)). The source of ga-tools is at the link above, the
   frontend used to build them is `source_python/ga.py`.
 - Several programs in `examples/` come from the ga-tools examples and keep that licence.
 - The rest of the extension is under the MIT licence (`LICENSE.txt`).
