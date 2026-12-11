@@ -23,3 +23,4 @@ examples/*.ga_
 *.csv
 **/*.wav
 *.png
+.gitignore
