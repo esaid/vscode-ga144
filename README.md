@@ -18,6 +18,74 @@ homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
 
+## Version 1.14.2
+
+This version of the GA144 extension for VS Code brings much more than syntax highlighting:
+you can now write, compile, simulate, send and flash GA144 programs without leaving the
+editor.
+
+> **Windows only for now.** The extension has only been deployed and tested on Windows so
+> far. Linux and other platforms will follow later.
+>
+> **Debug mode is not available yet.** It will come in a later version.
+
+### What's new
+
+- **A more complete library.** Write `require <lib>` in your source file and the
+  pre-processor adds only the words you use. There are now 12 libraries: `delay`, `gpio`
+  (pin wakeup included), `logic`, `maths`, `rom` (RAM copies of the math ROM), `async`
+  (18-bit serial reception with automatic baud rate), `spi` (flash reading), `analog` (ADC
+  and DAC), `onewire`, `sync`, `wire` and `debug`. Several of them are built from the
+  arrayForth ROM blocks. Each library file documents the stack effect and the conditions of
+  use of its words.
+- **More concrete examples.** More than 60 examples were run on a real evaluation board.
+  Each one says what wiring it needs:
+  - blink, PWM, push button and pin wakeup
+  - an FIR filter on analog node 617 (DAC → ADC → filter → PC, with plots)
+  - an I2C master (bus scan, BMP280 temperature, pressure and altitude)
+  - the INMP441 I2S microphone (level meter, WAV recording through the SRAM, IIR high-pass
+    filter, 8-band spectrum analyzer)
+  - the SPI flash, 1-wire and a synchronous link
+- **Terminal.** It boots your program and keeps the serial port open. What node 708 sends
+  is decoded and shown, and the keys you type go to the chip.
+- **Flash.** It writes your program into the board's SPI flash, so it starts at power-up.
+  The SST25WF080B (1 MB) and the Winbond W25Q128FW (16 MB) are detected automatically.
+- **Python helper scripts** for the PC side (FIR, BMP280, microphone, WAV, spectrum, flash).
+- **Fixes.** Compile errors now show the right line number, and Ctrl+/ comments lines
+  with `\`.
+
+### Installation
+
+1. Download the `ga144-1.14.2.vsix` file.
+2. In VS Code, press **Ctrl+Shift+P** and choose **Extensions: Install from VSIX…**.
+3. Select the `.vsix` file and reload VS Code if asked.
+4. Optional: choose the **GA144 Default Theme (dark)** color theme.
+5. To send, use the terminal or flash, install Python 3 and the two required packages:
+
+       python -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip
+
+### Usage
+
+1. **Set the serial port.** Click the *Config serial* icon in the activity bar, or run
+   **GA144 Configuration Serial Port**. Enter the programming port of the board (USB
+   port A), for example `COM12`.
+2. **Write your code** in a `.ga` file. Add `require delay`, `require gpio`, etc. to use
+   the libraries.
+3. **Compile** with **Ctrl+Shift+B** or the *Compile* view. The pre-processor creates
+   `foo_.ga` and errors appear in the terminal with their line number.
+4. **Simulate** your program with the *Simulation* view.
+5. **Send** the program to the chip with the *Send* view. It runs at once and is lost at
+   the next reset.
+6. **Terminal** shows what the chip sends back and lets you type input.
+7. **Flash** stores the program permanently. Put jumper J26 IN to write, then J26 OUT and
+   press reset: the program now starts from the flash.
+
+A good first step is to open an example from the `examples/` folder (`blink500.ga`, then
+`fibonacci_key.ga` or `i2cscan.ga`), compile it, and send it.
+
+Feedback and bug reports are welcome on GitHub: https://github.com/esaid/vscode-ga144
+
+
 ## Features
 ![Screenshoot](images/example.png)
 
@@ -31,7 +99,7 @@ select the ga144.vsix file.
 select PreCompiler_ga144_code  ( use gaparser2 )   and after Compiler_ga144_code ( use ga-tools )
 or select  
 ### GA144 Compilation All
-work on  Linux and Windows 
+works on Windows (Linux will follow later)
 
 Extension GA144 select the theme 
 

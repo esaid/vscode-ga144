@@ -8,6 +8,11 @@ All notable changes to the "ga144" extension are documented in this file.
 - `ga144_flash.py` recognises the installed flash by its id (SST25WF080B, 1 MB, or
   Winbond W25Q128FW, 16 MB) and limits `save`, `restore` and `erase` to its size.
 - Winbond: status register 2 is also cleared before writing (not tried on a real chip).
+- README: section "Version 1.14.2" (what's new, installation from the VSIX, usage).
+
+### Changed
+- README: the extension is deployed on Windows only for now (Linux later). Debug mode is
+  not available yet, it will come in a later version.
 
 ## [1.14.1] - 2026-12-08
 
