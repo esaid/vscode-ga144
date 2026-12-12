@@ -18,14 +18,13 @@ homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
 
-## Version 1.14.2
+## Version 1.15.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
 editor.
 
-> **Windows only for now.** The extension has only been deployed and tested on Windows so
-> far. Linux and other platforms will follow later.
+> **Windows and Linux.** The extension has been tested on both Windows and Linux (Ubuntu).
 >
 > **Debug mode is not available yet.** It will come in a later version.
 
@@ -62,7 +61,7 @@ editor.
 4. Optional: choose the **GA144 Default Theme (dark)** color theme.
 5. To send, use the terminal or flash, install Python 3 and the two required packages:
 
-       python -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip
+       python3 -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip
 
 ### Usage
 
@@ -99,7 +98,7 @@ select the ga144.vsix file.
 select PreCompiler_ga144_code  ( use gaparser2 )   and after Compiler_ga144_code ( use ga-tools )
 or select  
 ### GA144 Compilation All
-works on Windows (Linux will follow later)
+works on Windows and Linux
 
 Extension GA144 select the theme 
 
@@ -570,9 +569,6 @@ A serial boot is sometimes silent or garbled : run the program again before look
 error in the code.
 
 ## Known Issues
-* the Linux `gaparser2` binary is an older build : it can drop the last word of a library,
-  replaces parts of words and does not handle the new library rules. On Linux run
-  `source_python/gaparser2.py` from the repository instead
 * the Simulation view is not implemented
 * a serial boot sometimes gives no output or garbled output, cause unknown : send again
 add uppercase words
@@ -596,6 +592,10 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.15.0
+Linux support: all commands (Pre-Compile, Compile, Send, Terminal, Stream, Flash) now work
+on Linux. The Linux binaries have been rebuilt with PyInstaller / Python 3.12.
 
 ### 1.14.2
 **Flash** recognises the installed flash memory (SST25WF080B or Winbond W25Q128FW, the
