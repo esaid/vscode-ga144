@@ -2,6 +2,22 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.15.0] - 2026-12-12
+
+### Added
+- Linux support: all commands (Pre-Compile, Compile, Send, Terminal, Stream, Flash)
+  now work on Linux.
+
+### Fixed
+- `gaparser2.py`: path separator bug — `-d examples` without trailing slash now works
+  (replaced bare string concatenation with `os.path.join`).
+- `extension.js`: use `python3` on Linux/macOS instead of `python` (which does not
+  exist on most Linux distributions).
+
+### Changed
+- Linux binaries `ga144_script/linux/gaparser2` and `ga144_script/linux/ga` rebuilt
+  with PyInstaller 6.22.3 / Python 3.12.
+
 ## [1.14.2] - 2026-12-08
 
 ### Added
