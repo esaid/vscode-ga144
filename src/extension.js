@@ -5,6 +5,7 @@ const fs = require('fs');
 function activate(context) {
     // Obtenir le chemin d'installation de l'extension
     const extensionPath = context.extensionPath;
+    const python = process.platform === 'win32' ? 'python' : 'python3';
     // terminal running ga144_terminal.py (it keeps the serial port open)
     let terminalGa144;
     // vscode.window.showInformationMessage('Extension path: ' + extensionPath);
@@ -185,7 +186,7 @@ function activate(context) {
             vscode.TaskScope.Workspace,
             'GA144 Pre-Compilation',
             'customTask',
-            new vscode.ShellExecution('python', [scriptPrecompilationtPath, '-dl', librariesPath, '-d', srcPath, '-f', fileName, '-e', extensionPath]),
+            new vscode.ShellExecution(python, [scriptPrecompilationtPath, '-dl', librariesPath, '-d', srcPath, '-f', fileName, '-e', extensionPath]),
 
         );
 
@@ -195,7 +196,7 @@ function activate(context) {
             vscode.TaskScope.Workspace,
             'GA144 Compilation',
             'customTask',
-            new vscode.ShellExecution('python', [scriptCompilationPath, '-f', fileName_ga, '-e', extensionPath, '>', filename_assembleur]),
+            new vscode.ShellExecution(python, [scriptCompilationPath, '-f', fileName_ga, '-e', extensionPath, '>', filename_assembleur]),
             // implementation sauveagarde fichier_assembleur a faire
         )
 
@@ -238,7 +239,7 @@ function activate(context) {
             vscode.TaskScope.Workspace,
             'GA144 Send Programming',
             'customTask',
-            new vscode.ShellExecution('python', [scriptPath, fileName_ga_path, '--port', port, extensionPath]),
+            new vscode.ShellExecution(python, [scriptPath, fileName_ga_path, '--port', port, extensionPath]),
         ); // script to execute from extensionPath and file example from current folder
         vscode.tasks.executeTask(send_task);
         vscode.window.showInformationMessage('Send  all Done');
@@ -284,7 +285,7 @@ function activate(context) {
         await releaseSerialPort();
         terminalGa144 = vscode.window.createTerminal({
             name: 'GA144 Terminal',
-            shellPath: 'python',
+            shellPath: python,
             shellArgs: shellArgs
         });
         terminalGa144.show();
@@ -326,7 +327,7 @@ function activate(context) {
             vscode.TaskScope.Workspace,
             taskName,
             'customTask',
-            new vscode.ShellExecution('python', taskArgs),
+            new vscode.ShellExecution(python, taskArgs),
         );
         const listener = vscode.tasks.onDidEndTaskProcess((event) => {
             if (event.execution.task.name !== taskName) {
