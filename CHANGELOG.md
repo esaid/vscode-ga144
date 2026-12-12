@@ -2,6 +2,13 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.15.2] - 2026-12-12
+
+### Fixed
+- `gaparser2`: the library directory (`-dl`) is now joined with `os.path.join`, as the
+  source directory already was, so a path without trailing separator works.
+- Windows `gaparser2.exe` rebuilt with these path fixes (output identical on 64 examples).
+
 ## [1.15.1] - 2026-12-12
 
 ### Changed

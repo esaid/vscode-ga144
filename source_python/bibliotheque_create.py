@@ -11,6 +11,7 @@
 # - Library words used by appended/inlined words are appended too (dependencies).
 # Matching is done on whole words, outside comments ( \ ... and ( ... ) ), so
 # a word is never found inside another word (pi / pin, * / */) or in a comment.
+import os
 import re
 
 
@@ -57,7 +58,7 @@ def creation_dictionnaire(code_bibliotheque_):
 def dictionnaire_bibliotheque_total(list_bibliotheque_, directoryBibliotheque_):
     dict_bibliotheque_ = {}
     for ll in list_bibliotheque_:
-        dict_bibliotheque_.update(creation_dictionnaire(read_file(directoryBibliotheque_ + ll)))
+        dict_bibliotheque_.update(creation_dictionnaire(read_file(os.path.join(directoryBibliotheque_, ll))))
     return dict_bibliotheque_
 
 
