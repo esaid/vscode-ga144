@@ -2,6 +2,11 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.15.1] - 2026-12-12
+
+### Changed
+- README: Linux one-time setup section (serial port access, FTDI latency timer).
+
 ## [1.15.0] - 2026-12-12
 
 ### Added
