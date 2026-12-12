@@ -1,4 +1,5 @@
 import sys
+import os
 import argparse
 from bibliotheque_create import read_file, generation_code
 
@@ -41,9 +42,9 @@ if args.directory_Libraries:
     directoryBibliotheque = args.directory_Libraries
 
 
-file_ga =  directoryExamples + file_source
+file_ga = os.path.join(directoryExamples, file_source)
 file_source_ga = file_source.replace('.ga', '_.ga')
-file_ga_ = directoryExamples + file_source_ga
+file_ga_ = os.path.join(directoryExamples, file_source_ga)
 print("file source:    ",file_ga)
 # read code source
 code = read_file(file_ga)
@@ -62,7 +63,7 @@ def ecrire_fichier(result_, file_):
     # Vérifier si la commande s'est exécutée avec succès
     if result_.returncode == 0:
         # Ouvrir le fichier en mode écriture
-        with open(directoryExamples+ file_, "w") as file:
+        with open(os.path.join(directoryExamples, file_), "w") as file:
             file.write(result_.stdout)  # Écrire la sortie standard dans le fichier
     else:
         print("La commande a échoué avec le code de retour:", result_.returncode)
