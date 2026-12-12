@@ -55,13 +55,32 @@ editor.
 
 ### Installation
 
-1. Download the `ga144-1.14.2.vsix` file.
+1. Download the `ga144-1.15.0.vsix` file.
 2. In VS Code, press **Ctrl+Shift+P** and choose **Extensions: Install from VSIX…**.
 3. Select the `.vsix` file and reload VS Code if asked.
 4. Optional: choose the **GA144 Default Theme (dark)** color theme.
 5. To send, use the terminal or flash, install Python 3 and the two required packages:
 
        python3 -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip
+
+### Linux one-time setup
+
+**Serial port access** — by default only root can read/write `/dev/ttyUSB0`. Either add
+yourself to the `dialout` group (log out and in again afterwards) :
+
+    sudo usermod -aG dialout $USER
+
+or let the extension fix it for you: click **Send** or **Terminal**, the extension detects
+the problem and offers `sudo chmod a+rw` or the `dialout` group fix.
+
+**USB serial latency** — the FTDI chip used on the board has a 16 ms latency timer by
+default on Linux, making the Terminal feel sluggish. Set it to 1 ms permanently with a
+udev rule (run once, effective after the next USB plug-in) :
+
+    echo 'ACTION=="add", SUBSYSTEM=="usb-serial", DRIVER=="ftdi_sio", ATTR{latency_timer}="1"' | sudo tee /etc/udev/rules.d/99-ftdi-latency.rules
+    sudo udevadm control --reload-rules && sudo udevadm trigger
+
+After that the latency is set automatically every time the board is plugged in.
 
 ### Usage
 
