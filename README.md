@@ -653,6 +653,26 @@ node number , number in yellow color , node number-number
 any number in yellow color --> fix it , now any number except a node in white color
 
 
+## Building the extension
+
+There is no build step for the JavaScript. What to do after a change :
+
+| Changed | Rebuild |
+|---|---|
+| `source_python/gaparser2.py` or `source_python/bibliotheque_create.py` | `gaparser2.exe` and `gaparser2` |
+| `source_python/ga.py` | `ga.exe` and `ga` |
+| `ga144_*.py`, `launch_*.py`, `src/extension.js`, `package.json`, `Libraries/` | no binary, only repackage the `.vsix` |
+| comments or code that never runs, in any of them | no binary |
+
+The binaries are made with PyInstaller, each one on its own system (`.exe` on Windows, the
+other one on Linux), from the `source_python/` folder (`python3` on Linux) :
+
+    python -m PyInstaller --onefile --name gaparser2 gaparser2.py
+    python -m PyInstaller --onefile --name ga --collect-all ga_tools --collect-submodules serial ga.py
+
+Copy the result from `dist/` to `ga144_script/windows/` or `ga144_script/linux/`, then
+package the extension with `npx @vscode/vsce package`.
+
 ## Credits and licences
 
 The compilation to GA144 machine code is done by
