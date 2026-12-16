@@ -55,11 +55,19 @@ editor.
 
 ### Installation
 
-1. Download the `ga144-1.15.0.vsix` file.
-2. In VS Code, press **Ctrl+Shift+P** and choose **Extensions: Install from VSIX…**.
-3. Select the `.vsix` file and reload VS Code if asked.
-4. Optional: choose the **GA144 Default Theme (dark)** color theme.
-5. To send, use the terminal or flash, install Python 3 and the two required packages:
+1. Install **Python 3**. It is needed for everything, including **Compile**. On Windows,
+   check **Add Python to PATH** in the installer (the extension runs `python`, and
+   `python3` on Linux).
+2. Download the latest `ga144-x.y.z.vsix` file from the repository.
+3. In VS Code, press **Ctrl+Shift+P** and choose **Extensions: Install from VSIX…**.
+4. Select the `.vsix` file and reload VS Code if asked.
+5. Optional: choose the **GA144 Default Theme (dark)** color theme.
+6. For **Terminal**, **Stream** and **Flash** only (**Compile** and **Send** do not need
+   them), install the two Python packages. On Windows:
+
+       python -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip
+
+   On Linux:
 
        python3 -m pip install pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip
 
@@ -91,11 +99,10 @@ After that the latency is set automatically every time the board is plugged in.
    the libraries.
 3. **Compile** with **Ctrl+Shift+B** or the *Compile* view. The pre-processor creates
    `foo_.ga` and errors appear in the terminal with their line number.
-4. **Simulate** your program with the *Simulation* view.
-5. **Send** the program to the chip with the *Send* view. It runs at once and is lost at
+4. **Send** the program to the chip with the *Send* view. It runs at once and is lost at
    the next reset.
-6. **Terminal** shows what the chip sends back and lets you type input.
-7. **Flash** stores the program permanently. Put jumper J26 IN to write, then J26 OUT and
+5. **Terminal** shows what the chip sends back and lets you type input.
+6. **Flash** stores the program permanently. Put jumper J26 IN to write, then J26 OUT and
    press reset: the program now starts from the flash.
 
 A good first step is to open an example from the `examples/` folder (`blink500.ga`, then
@@ -108,9 +115,10 @@ Feedback and bug reports are welcome on GitHub: https://github.com/esaid/vscode-
 ![Screenshoot](images/example.png)
 
 ## Requirements
-### installation in vscode CTRL + Shift + P  
-install from vsix
-select the ga144.vsix file.
+* Python 3 on the PATH (`python` on Windows, `python3` on Linux), needed for all commands.
+* `pyserial` and `ga_tools` for **Terminal**, **Stream** and **Flash**.
+* The extension itself is installed from the `.vsix` file (**Ctrl+Shift+P**,
+  **Extensions: Install from VSIX…**), see [Installation](#installation).
 
 ## Extension Settings
 ### compilation CTRL + Shift + B
