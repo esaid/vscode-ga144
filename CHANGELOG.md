@@ -2,6 +2,17 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.16.2] - 2026-12-16
+
+### Changed
+- **Test GA144** also shows the received and expected bytes when the test succeeds.
+
+## [1.16.1] - 2026-12-16
+
+### Added
+- **Test GA144**: when the answer is wrong, the output shows the bytes received at each
+  attempt (count and first 48 bytes, in hex) and the expected bytes.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added

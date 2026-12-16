@@ -17,6 +17,7 @@ import zlib
 
 BAUD = 460800
 ATTEMPTS = 3
+SHOWN = 48  # received bytes displayed for each answer
 VALUES = [144, 12345, 0x15555, 0x2AAAA]
 
 # Boot stream (ga_tools, bootstream 708) of:
@@ -160,6 +161,9 @@ def main():
             port.close()
         if want in data:
             say('2. Read from the GA144: correct')
+            more = ' ...' if len(data) > SHOWN else ''
+            say('      received %3d bytes: %s%s' % (len(data), data[:SHOWN].hex(' '), more))
+            say('      expected %3d bytes: %s' % (len(want), want.hex(' ')))
             note = '' if attempt == 1 else ' (attempt %d)' % attempt
             if warnings:
                 note += ', but check the port settings (see the GA144 Test output)'
@@ -168,8 +172,12 @@ def main():
         got = data or got
         say('   attempt %d/%d: %s' % (attempt, ATTEMPTS,
             'wrong data received' if data else 'no answer'))
+        if data:
+            more = ' ...' if len(data) > SHOWN else ''
+            say('      received %3d bytes: %s%s' % (len(data), data[:SHOWN].hex(' '), more))
         time.sleep(0.3)
     if got:
+        say('      expected %3d bytes: %s' % (len(want), want.hex(' ')))
         fail('port %s receives data, but it is wrong. '
              'Check the wiring (RX wire) and try again.' % name)
     fail('port %s works, but the GA144 does not answer. Check the power, '

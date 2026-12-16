@@ -111,7 +111,20 @@ When everything is right, the *GA144 Test* output shows:
        Latency timer: 1 ms  OK
        Set RTS on close + disable modem control at startup: checked  OK
     2. Read from the GA144: correct
+          received  17 bytes: 00 90 00 00 00 39 30 00 00 55 55 01 00 aa aa fe 01
+          expected  17 bytes: 00 90 00 00 00 39 30 00 00 55 55 01 00 aa aa fe 01
     OK: the GA144 communicates on COM12
+
+**Reading the bytes.** The test shows the bytes received and the expected ones, whether it
+succeeds or not. Each value comes as 4 bytes: `00`, then the value, low byte first.
+
+| Bytes | Value | |
+|---|---|---|
+| `00 90 00 00` | 144 | `0x90` |
+| `00 39 30 00` | 12345 | `0x3039` |
+| `00 55 55 01` | `0x15555` | alternating bits `0101...` |
+| `00 aa aa fe` | `0x2AAAA` | alternating bits `1010...` (`fe` and not `02`: the sign bit is extended) |
+| `01` | `exit` | end of the program |
 
 **Driver settings.** A setting that differs is shown as `WARNING` with the expected value,
 it does not make the test fail. On Windows they are changed in the Device Manager, started
@@ -137,7 +150,7 @@ On Linux only the latency timer exists, see [Linux one-time setup](#linux-one-ti
 | `access to /dev/ttyUSB0 denied` | Linux: add yourself to the `dialout` group. |
 | `pyserial is missing` | `python -m pip install pyserial` (`python3` on Linux). |
 | `the GA144 does not answer` | Check the power, jumper J26 (IN), USB port A and the RX wire. |
-| `receives data, but it is wrong` | Check the wiring (RX wire) and try again. |
+| `receives data, but it is wrong` | Check the wiring (RX wire) and try again. The output shows the bytes received at each attempt and the expected ones. |
 
 ### Usage
 
