@@ -17,9 +17,7 @@ file_source = ''
 directoryBibliotheque = ''
 directoryExamples = ''
 
-comserial = "/dev/ttyUSB0"  # le port serie
 compilega144 = True  # permet de voir sous forme json le resultat de la compilation
-programga144 = False  # programmation du ga144
 
 # -------------------------------------------------------------------
 # file_source = "ledpulse.ga"
@@ -80,10 +78,4 @@ if compilega144:
     result = subprocess.run(commandecompile, shell=True, capture_output=True, text=True)
     ecrire_fichier(result, "assembleur_" + file_source)
     # os.system(commandecompile)
-if programga144:
-    commandprogram = "python ga.py " + file_ga_ + " --port " + comserial
-    result = subprocess.run(commandprogram, shell=True, capture_output=True, text=True)
-    ecrire_fichier(result, "prg_" + file_source)
-
-    # os.system(commandprogram)
 # -------------------------------------------------------------------
