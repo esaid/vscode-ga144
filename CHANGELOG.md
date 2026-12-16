@@ -2,6 +2,14 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.16.0] - 2026-12-16
+
+### Added
+- **Test GA144** button in the *Config serial* view (`ga144_test.py`): opens the serial
+  port, boots a tiny program in node 708 and reads back four words. Needs only `pyserial`.
+  It also shows the FTDI driver settings (Windows: USB transfer sizes, latency timer, the
+  two RTS / modem control options; Linux: latency timer) and warns when they differ.
+
 ## [1.15.2] - 2026-12-12
 
 ### Fixed

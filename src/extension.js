@@ -106,7 +106,7 @@ function activate(context) {
     // configuration serial-port
     let viewConfiguration = vscode.window.registerTreeDataProvider('View.ga144-configuration', {
         getChildren() {
-            return ['Configuration Serial Port', 'Read Serial port', 'Readme'];
+            return ['Configuration Serial Port', 'Read Serial port', 'Test GA144', 'Readme'];
         },
         getTreeItem(element) {
             let treeItem = {
@@ -126,6 +126,13 @@ function activate(context) {
 
                     command: 'myExtension.MyConfigurationSerialPort',
                     title: ''
+                };
+            }
+            else if (element === 'Test GA144') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Test',
+                    title: 'Test GA144'
                 };
             }
             else if (element === 'Readme') {
@@ -462,6 +469,60 @@ function activate(context) {
             'Flash writing failed, see the terminal. Is J26 IN and the port free?');
     });
 
+    // Open the serial port and read a few words from the GA144 (ga144_test.py)
+    const testOutput = vscode.window.createOutputChannel('GA144 Test');
+    let testRunning = false;
+    let disposableTest = vscode.commands.registerCommand('myExtension.Ga144_Test', async function () {
+        if (testRunning) {
+            return;
+        }
+        if (vscode.tasks.taskExecutions.some(execution => execution.task.name === 'GA144 Flash Programming')) {
+            vscode.window.showWarningMessage('The flash is being written, test again afterwards.');
+            return;
+        }
+        const port = vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort');
+        if (!(await ensurePortWritable(port))) {
+            return;
+        }
+        testRunning = true;
+        try {
+            await releaseSerialPort();
+            testOutput.clear();
+            testOutput.show(true);
+            const code = await new Promise(resolve => {
+                let last = '';
+                const child = require('child_process').spawn(python,
+                    [path.join(extensionPath, 'ga144_test.py'), port],
+                    { env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+                const show = data => {
+                    last += data.toString();
+                    testOutput.append(data.toString());
+                };
+                child.stdout.setEncoding('utf8');
+                child.stderr.setEncoding('utf8');
+                child.stdout.on('data', show);
+                child.stderr.on('data', show);
+                const timer = setTimeout(() => child.kill(), 30000);
+                child.on('error', err => {
+                    clearTimeout(timer);
+                    resolve({ ok: false, message: 'Cannot run ' + python + ': ' + err.message });
+                });
+                child.on('close', status => {
+                    clearTimeout(timer);
+                    const lines = last.trim().split(/\r?\n/);
+                    resolve({ ok: status === 0, message: lines[lines.length - 1] || 'Test interrupted.' });
+                });
+            });
+            if (code.ok) {
+                vscode.window.showInformationMessage(code.message);
+            } else {
+                vscode.window.showErrorMessage(code.message);
+            }
+        } finally {
+            testRunning = false;
+        }
+    });
+
     let disposableCloseTerminal = vscode.window.onDidCloseTerminal(closed => {
         if (closed === terminalGa144) {
             terminalGa144 = undefined;
@@ -496,7 +557,7 @@ function activate(context) {
         );
     });
 
-    context.subscriptions.push(disposableHello, disposableConfigurationSerialPort, disposableSerialPort, disposableReadme, viewConfiguration, viewCompile, viewSend, disposableCompile, disposableSend, disposableTerminal, disposableCloseTerminal, disposableStream, disposableFlash, disposableFlashFile);
+    context.subscriptions.push(disposableHello, disposableConfigurationSerialPort, disposableSerialPort, disposableReadme, viewConfiguration, viewCompile, viewSend, disposableCompile, disposableSend, disposableTerminal, disposableCloseTerminal, disposableStream, disposableFlash, disposableFlashFile, disposableTest, testOutput);
 
 }
 

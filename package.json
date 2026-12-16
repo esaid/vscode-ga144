@@ -3,7 +3,7 @@
 	"displayName": "ga144",
 	"description": "GA144  ( Forth ) programming language",
 	"icon": "images/colorforth.png",
-	"version": "1.15.2",
+	"version": "1.16.0",
 	"main": "./src/extension.js",
 	"publisher": "esaid",
 	"author": {
@@ -104,6 +104,11 @@
 				"category": "GA144",
 				"command": "myExtension.MyConfigurationSerialPort",
 				"title": "on Serial Port"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Test",
+				"title": "GA144 Test"
 			},
 			{
 				"category": "GA144",

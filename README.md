@@ -90,11 +90,61 @@ udev rule (run once, effective after the next USB plug-in) :
 
 After that the latency is set automatically every time the board is plugged in.
 
+### Test the connection
+
+**Test GA144**, in the *Config serial* view (or **Ctrl+Shift+P**, *GA144 Test*), checks that
+the PC and the chip communicate:
+
+1. it opens the configured serial port at 460800 baud,
+2. it shows the settings of the FTDI driver,
+3. it resets the chip, boots a tiny program in node 708 and checks the values the program
+   sends back, which tests both directions of the link (up to 3 attempts).
+
+It only needs Python 3 and `pyserial` (no `ga_tools`, nothing to compile). The program
+running in RAM is lost, the SPI flash is not touched.
+
+When everything is right, the *GA144 Test* output shows:
+
+    1. Port COM12: open at 460800 baud
+       USB receive size: 128 bytes  OK
+       USB transmit size: 128 bytes  OK
+       Latency timer: 1 ms  OK
+       Set RTS on close + disable modem control at startup: checked  OK
+    2. Read from the GA144: correct
+    OK: the GA144 communicates on COM12
+
+**Driver settings.** A setting that differs is shown as `WARNING` with the expected value,
+it does not make the test fail. On Windows they are changed in the Device Manager, started
+as administrator: *Ports (COM & LPT)*, *USB Serial Port*, *Properties*, *Port Settings*,
+*Advanced*:
+
+| Setting | Expected |
+|---|---|
+| USB Transfer Sizes, Receive (Bytes) | 128 |
+| USB Transfer Sizes, Transmit (Bytes) | 128 |
+| Latency Timer (msec) | 1 |
+| Set RTS On Close | checked |
+| Disable Modem Ctrl At Startup | checked |
+
+On Linux only the latency timer exists, see [Linux one-time setup](#linux-one-time-setup).
+
+**If the test fails:**
+
+| Message | What to do |
+|---|---|
+| `COM12 does not exist` | Plug in the board and choose one of the ports listed in the message. |
+| `COM12 is already used by another program` | Close the other program (serial monitor, another terminal). |
+| `access to /dev/ttyUSB0 denied` | Linux: add yourself to the `dialout` group. |
+| `pyserial is missing` | `python -m pip install pyserial` (`python3` on Linux). |
+| `the GA144 does not answer` | Check the power, jumper J26 (IN), USB port A and the RX wire. |
+| `receives data, but it is wrong` | Check the wiring (RX wire) and try again. |
+
 ### Usage
 
 1. **Set the serial port.** Click the *Config serial* icon in the activity bar, or run
    **GA144 Configuration Serial Port**. Enter the programming port of the board (USB
    port A), for example `COM12`.
+   Then click **Test GA144** in the same view (see [Test the connection](#test-the-connection)).
 2. **Write your code** in a `.ga` file. Add `require delay`, `require gpio`, etc. to use
    the libraries.
 3. **Compile** with **Ctrl+Shift+B** or the *Compile* view. The pre-processor creates
