@@ -18,7 +18,7 @@ homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
 
-## Version 1.15.0
+## Version 1.18.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -45,6 +45,10 @@ editor.
   - the INMP441 I2S microphone (level meter, WAV recording through the SRAM, IIR high-pass
     filter, 8-band spectrum analyzer)
   - the SPI flash, 1-wire and a synchronous link
+- **Test GA144.** One click checks the link between the PC and the chip (port, FTDI driver
+  settings, both directions, speed) and saves the speed for Send and Terminal.
+- **Any board, any speed.** Send and Terminal use the bit time measured by the chip at boot,
+  so the same program works on every board without adjustment.
 - **Terminal.** It boots your program and keeps the serial port open. What node 708 sends
   is decoded and shown, and the keys you type go to the chip.
 - **Flash.** It writes your program into the board's SPI flash, so it starts at power-up.
@@ -729,6 +733,31 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.18.0
+**Send** and **Terminal** work on any board and at any speed: the serial words use the bit
+time measured by the ROM of node 708 at boot. Programs are not modified.
+
+### 1.17.1
+**Send** uses the speed and the chip timing saved by **Test GA144**. Bytes left by the
+previous program no longer spoil the next answer.
+
+### 1.17.0
+**Test GA144** asks for the speed (automatic or fixed) and saves it for **Send** and
+**Terminal** (`myExtension.TerminalSpeed`, `myExtension.ChipTiming`).
+
+### 1.16.3
+**Configuration Serial Port** confirms the port only when it is really saved.
+
+### 1.16.0 - 1.16.2
+**Test GA144** button: checks the link PC to GA144, shows the FTDI driver settings and the
+bytes received and expected.
+
+### 1.15.2
+`gaparser2`: library directory joined with `os.path.join`, binaries rebuilt.
+
+### 1.15.1
+README: Linux one-time setup.
 
 ### 1.15.0
 Linux support: all commands (Pre-Compile, Compile, Send, Terminal, Stream, Flash) now work
