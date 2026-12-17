@@ -2,9 +2,12 @@
 
   python launch_send_script.py foo_.ga --port COM12 [--speed N --timing P] EXTENSION_DIR
 
-N (baud) and P (correction in % of the bits sent by the chip) are found by ga144_test.py.
-ga uses one value for the speed of the PC and for the bits of the chip. They must differ
-when P is not 0, so ga only compiles here and this script talks to the chip.
+N is the speed of the link. The program is compiled with the serial words of
+ga144_autoserial.py, which take the bit time measured by the chip at boot: it works at
+any speed and on a chip faster or slower than nominal. A program which cannot use them
+(its own 708serial.ga, no room in node 708) is compiled as it is, for N and for the
+chip timing P (correction in % of the bits sent by the chip).
+ga only compiles here and this script talks to the chip.
 """
 import json
 import os
@@ -14,6 +17,8 @@ import sys
 import tempfile
 import time
 
+import ga144_autoserial
+
 
 def ga_path(extension):
     if os.name == 'nt':
@@ -21,16 +26,17 @@ def ga_path(extension):
     return os.path.join(extension, 'ga144_script', 'linux', 'ga')
 
 
-def compile_stream(ga, ga_file, speed, timing):
-    """Return the boot stream of the program, its bits are timed for this speed."""
+def run_ga(ga, ga_file, baud, quiet):
+    """Compile with ga. Return the boot stream, or None if the compilation failed."""
     handle, name = tempfile.mkstemp(suffix='.json')
     os.close(handle)
     try:
-        # unext_baud is computed by ga from --baud
+        out = subprocess.DEVNULL if quiet else None
         code = subprocess.run([ga, ga_file, '--json', '--bootstream', '708', '--baud',
-                               str(round(speed / (1 + timing / 100))), '--outfile', name]).returncode
+                               str(round(baud)), '--outfile', name],
+                              stdout=out, stderr=out).returncode
         if code:
-            sys.exit(code)
+            return None
         with open(name, encoding='utf-8') as data:
             text = data.read()
         if not text:
@@ -38,6 +44,31 @@ def compile_stream(ga, ga_file, speed, timing):
         return bytes(json.loads(text)['bootstream']['stream'])
     finally:
         os.remove(name)
+
+
+def compile_stream(ga, ga_file, speed, timing):
+    """Return (boot stream of the program, description of its serial link)."""
+    source, reason = ga144_autoserial.transform(ga_file)
+    if source is not None:
+        # next to the program, for its include files
+        handle, name = tempfile.mkstemp(suffix='.ga', prefix='.ga144_send_',
+                                        dir=os.path.dirname(os.path.abspath(ga_file)))
+        try:
+            with os.fdopen(handle, 'w', encoding='utf-8') as out:
+                out.write(source)
+            stream = run_ga(ga, name, speed, quiet=True)
+        finally:
+            os.remove(name)
+        if stream is not None:
+            return stream, ''
+        reason = 'it does not compile with the automatic bit time'
+    # unext_baud is computed by ga from --baud
+    stream = run_ga(ga, ga_file, speed / (1 + timing / 100), quiet=False)
+    if stream is None:
+        sys.exit(1)
+    if reason in ('no 708serial.ga', 'no node 708'):
+        return stream, ''
+    return stream, ', fixed bit time (%s), chip timing %+d %%' % (reason, timing)
 
 
 def listen(port):
@@ -83,7 +114,7 @@ def main():
         # the json of ga has one chip only: let ga do everything
         sys.exit(subprocess.run([ga, ga_file, '--port', port_name, '--baud', str(speed)]).returncode)
 
-    stream = compile_stream(ga, ga_file, speed, timing)
+    stream, link_note = compile_stream(ga, ga_file, speed, timing)
     try:
         with serial.Serial(port_name, speed) as port:
             port.setRTS(0)  # reset the chip
@@ -92,8 +123,8 @@ def main():
             port.reset_input_buffer()
             port.write(stream)
             port.flush()
-            print('%s sent on %s at %d baud, chip timing %+d %%'
-                  % (os.path.basename(ga_file), port_name, speed, timing), flush=True)
+            print('%s sent on %s at %d baud%s'
+                  % (os.path.basename(ga_file), port_name, speed, link_note), flush=True)
             sys.exit(listen(port))
     except serial.SerialException as e:
         sys.exit('Exception: %s' % e)

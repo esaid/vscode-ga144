@@ -104,17 +104,37 @@ def send_words(port):
 
 
 def compile_file(ga_file, speed=BAUD, timing=0):
-    """Compile ga_file with ga_tools, return the chips (only once per process).
-    timing: correction in % of the bit duration (unext_baud), see ga144_test.py."""
+    """Compile ga_file with ga_tools, return the chips.
+    The serial words of node 708 take the bit time measured by the chip (see
+    ga144_autoserial.py). A program which cannot use them is compiled as it is, for
+    speed and timing (correction in % of the bit duration, unext_baud)."""
     try:
         import ga_tools
     except ImportError:
         die(INSTALL_HELP % ('ga_tools', sys.executable))
+    import contextlib
+    import io
+    import ga144_autoserial
     ga_tools.optimize_0(True)
     ga_tools.optimize_plus(True)
+    path = os.path.abspath(ga_file)
+    source, _ = ga144_autoserial.transform(path)
+    os.chdir(os.path.dirname(path))  # for include files
+    if source is not None:
+        ga_tools.clear_chips()
+        ga_tools.set_baud(speed)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                ga_tools.include_string(source, path)
+                ga_tools.do_compile()
+                chips = list(ga_tools.get_chips().values())
+                if len(chips[0].node(708).assemble()) <= 64:
+                    return chips
+        except (Exception, SystemExit):
+            pass  # compiled again as it is, which also shows the real error
+    ga_tools.clear_chips()
     ga_tools.set_baud(speed / (1 + timing / 100))
-    os.chdir(os.path.dirname(os.path.abspath(ga_file)))  # for include files
-    ga_tools.include_file(os.path.basename(ga_file))
+    ga_tools.include_file(os.path.basename(path))
     ga_tools.do_compile()
     return list(ga_tools.get_chips().values())
 

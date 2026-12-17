@@ -569,7 +569,7 @@ function activate(context) {
 
 }
 
-// Speed and chip timing (%) of the serial link used by Send and Terminal, set by Test GA144.
+// Speed of the serial link (set by Test GA144), and chip timing (%) for programs with a fixed bit time.
 const SPEEDS = [921600, 460800, 230400, 115200];
 function serialLink() {
     const config = vscode.workspace.getConfiguration();
@@ -595,18 +595,13 @@ async function pickSpeed() {
     return picked && picked.value;
 }
 
-// Keep the speed and the chip timing checked by Test GA144 (last line of ga144_test.py).
+// Keep the speed checked by Test GA144 (last line of ga144_test.py). The chip timing
+// is measured by the chip itself at boot; myExtension.ChipTiming only remains for
+// programs with their own 708serial.ga.
 async function keepLink(message) {
-    const found = / at (\d+) baud, chip timing ([+-]\d+) %/.exec(message);
-    if (!found) {
-        return;
-    }
-    const link = serialLink();
-    if (Number(found[1]) !== link.speed) {
+    const found = / at (\d+) baud/.exec(message);
+    if (found && Number(found[1]) !== serialLink().speed) {
         await saveSetting('myExtension.TerminalSpeed', Number(found[1]), 'Terminal speed');
-    }
-    if (Number(found[2]) !== link.timing) {
-        await saveSetting('myExtension.ChipTiming', Number(found[2]), 'Chip timing (%)');
     }
 }
 

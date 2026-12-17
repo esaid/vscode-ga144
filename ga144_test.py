@@ -6,12 +6,11 @@
 
 1. opens the port
 2. resets the chip, boots a tiny program in node 708 and reads back the four
-   words it sends. Only pyserial is needed: the boot stream is embedded below.
-3. the chip has no crystal: the program times each bit with a loop, made for a chip
-   at its nominal speed. Loops from -10 % to +14 % are tried and the middle of the
-   range that works is kept: this is the chip timing.
+   words it sends. Only pyserial is needed: the boot stream is embedded below. It is
+   the same at every speed and for every chip: the program takes the bit time
+   measured by the ROM of the chip (see ga144_autoserial.py).
 
-The last line gives the speed and the chip timing, for ga144_terminal.py --speed --timing.
+The last line gives the speed, for Send and Terminal.
 The program running in RAM is lost. The SPI flash is not touched.
 """
 import base64
@@ -20,20 +19,18 @@ import time
 import zlib
 
 SPEEDS = [921600, 460800, 230400, 115200]  # tried in this order
-TIMINGS = range(-10, 15, 2)  # corrections of the bit loop, in %
-MARGIN = 3     # number of consecutive corrections that must work
 ATTEMPTS = 3   # boots without answer before a speed is given up
 CHECKS = 10    # reads, all correct, to accept a speed
 SHOWN = 48  # received bytes displayed for each answer
 VALUES = [144, 12345, 0x15555, 0x2AAAA]
 
-# Boot stream (ga_tools, bootstream 708, made for 460800 baud) of:
+# Boot stream (ga_tools, bootstream 708) of:
 #   node 708
-#   include 708serial.ga
+#   the words SERIAL of ga144_autoserial.py
 #   : hang hang ;
-#   : main io b!  144 send drop  12345 send drop  0x15555 send drop  0x2AAAA send drop
-#       exit hang ;
-STREAM = 'eNrt2P9nVXEcx/Hoh4iYI1L0Q0T0Q5ZidDXFUkqxj12lGH1TWkopxp2lmOqWjc+1lGIsZc2sLHVsyk0xSimf2xdbxVjKnY6a1eLU7qfPOXfZ8Xn+A/3w4TreXt734f25932P64jXWma1qCzJrC/av8pOX/wM1KqS2FuMapNko8SripNEj1hj98i1do9aB6cGzkY4mxM9A7GzNU4G4qQ3dmrjpHemR9TZPXK73aN2wqmHszvRU55nH851AOdqwLmO4FzH4JyA0wgnA6cZzmk4LXDOwbkApxWOhNMO5zK+r6v2Z+h1wOmEcwPzdGGeHji34fTBuQenH84DOHk4j+EMwnkK5zmcl4me8h4WEntYdt7CGYLzAfOMYJ5ROJ/hFOEEcL7DmYAzCSeEMwVnlrad2dp25mhrx8Rcbf9O58GpgDPf7hEL7B65CM5iOEvgLIWzDM5yOCvgrISzGk4VnBScam3tmFyvrR1TNXA2wdmCebZhnlo4aTg74OyCUw9nD5z9cA7CaYBzFM5xOCftHVON9o55TXBOwTmDeVowz3k4F+G0wZFwLsG5AucanA441+HchHMLTo+9Y94de8fEXTj34fRjnoeY5xGcJ3AG4TyD8wLOKzgFOO/gDMP5CGcEzifcx77gPjYGJ4Azjnl+YJ5fcEI4pX89mUBpbV4it0GMFuWbPqXzLnShC13oQhe60IUudKEL/7swjBI5qcXZw6rkq2bPXKP6jy8K0T981XRITaVELpDmjb+/matnitTC6LGGcXJZVT1mQhnmRSqQXVq9N6AvchVyfGK66O4uFyKdNoWX8WSY/wsnpjJe'
+#   its MAIN, then  io b!  144 send drop  12345 send drop  0x15555 send drop
+#       0x2AAAA send drop  exit hang ;
+STREAM = 'eNrt1v9n1VEcx/FLP0TEnCJFP0REP6QUo6spllKKHV2lGH1TWkppzDZLZapbinMtpRhLWTMrS31syifFKE05ty/6xljKnT5q1kq3dk/nfm7pOs9/oB8O18fx+rw8vD/3vu915TOj0kYuLKh0INs+qY5Ajkd6cUFuzxXPNkkXE1EZJ2UdudTtqGVuRy+HUw1nFZw1ZZ3+2FkXJ/1x0hM7NXHS868jN7gdtdHt6M1wauFsLeuU5tmB59qF56rDc+3Dcx2AcwhOA5wmOC1wjsBphXMCzik4Z+AoOG1wzuPzuui+h6IdTgecK5inE/N0w7kOpxfOLTh9cO7ACeHchzMA5yGcx3CelHVKe5gt28OS8wLOKzhvMc8Q5hmG8wFODk4E5wucMTjf4OThTMBJGNeZZFxnsnF2TE4x7vd0KpwKONPdjpzhdtQsOLPhzIEzF848OPPhLICzCM4SOJVwknCqjLNjaoVxdkxXw1kNZy3mWY95auCk4GyCswVOLZxtcHbC2Q2nDs5+OAfh1Ls7phvcHRPNcA7DOYp5WjHPSTin4ZyFo+Ccg3MBziU47XAuw7kK5xqcbnfHxA13x+RNOLfh9GGeu5jnHpwHcAbgPIIzCOcpnCycl3Bew3kHZwjOe/yOfcTv2AicCM4o5vmKeb7DycMp/O00RdoY+5KZlXI4p573ahP60Ic+9KEPfehDH/rQhz7830L9o5iIcSOz8d3BUB7fKwqBaBH2Wjz/Cuwt+1dfNO8RE0mZiZQVfn62V2EP02ZqE8iMEFUjxSQfymORTiRkfVxLRqrT6De2aTsVanTsz6Grq3SQqZQ9qEYh8uFvgdI2gw=='
 
 
 def say(text):
@@ -127,28 +124,7 @@ def expected():
     return bytes(out)
 
 
-def encode18(word):
-    """3 bytes of an 18 bit word in the serial boot stream."""
-    return bytes([(((word << 6) & 0xC0) | 0x2D) ^ 0xFF,
-                  ((word >> 2) & 0xFF) ^ 0xFF,
-                  ((word >> 10) & 0xFF) ^ 0xFF])
-
-
-def bit_loop(speed, timing):
-    """Count of the loop that lasts one bit (unext_baud: 2.4 ns per turn)."""
-    return int((1 + timing / 100) / speed / 2.4e-9)
-
-
-def make_stream(speed, timing):
-    """The boot stream, with the bit loop of _send1 for this speed."""
-    stream = zlib.decompress(base64.b64decode(STREAM))
-    before = encode18(0x39b12)  # instruction word followed by the literal unext_baud
-    old = before + encode18(bit_loop(460800, 0))
-    assert stream.count(old) == 1
-    return stream.replace(old, before + encode18(bit_loop(speed, timing)))
-
-
-def read_chip(serial, name, speed, timing):
+def read_chip(serial, name, speed):
     """Boot the chip and return the bytes it sends."""
     want = expected()
     port = open_port(serial, name, speed)
@@ -157,7 +133,7 @@ def read_chip(serial, name, speed, timing):
         port.setRTS(1)
         time.sleep(0.05)  # the previous program may have been sending
         port.reset_input_buffer()
-        port.write(make_stream(speed, timing))
+        port.write(zlib.decompress(base64.b64decode(STREAM)))
         port.flush()
         data = b''
         deadline = time.time() + 1
@@ -179,31 +155,28 @@ def show_bytes(label, data):
 
 
 def try_speed(serial, name, speed):
-    """Return (chip timing or None, the chip has answered something)."""
+    """Return (this speed works, the chip has answered something)."""
     want = expected()
     say('   %d baud' % speed)
-    if not any(read_chip(serial, name, speed, 0) for _ in range(ATTEMPTS)):
+    first = b''
+    for _ in range(ATTEMPTS):
+        first = read_chip(serial, name, speed)
+        if first:
+            break
+    if not first:
         say('      no answer')
-        return None, False
-    best, run, line = [], [], []
-    for timing in TIMINGS:
-        ok = want in read_chip(serial, name, speed, timing)
-        line.append('%+d:%s' % (timing, 'ok' if ok else '-'))
-        run = run + [timing] if ok else []
-        if len(run) > len(best):
-            best = run
-    say('      chip timing (%%)     : %s' % ' '.join(line))
-    middle = best[len(best) // 2] if best else 0
-    answers = [read_chip(serial, name, speed, middle) for _ in range(CHECKS)]
+        return False, False
+    answers = [first] + [read_chip(serial, name, speed) for _ in range(CHECKS - 1)]
     good = sum(want in data for data in answers)
     # show a wrong answer if there is one
     show_bytes('received', next((data for data in answers if want not in data), answers[0]))
     show_bytes('expected', want)
-    say('      %d reads out of %d correct with %+d %%' % (good, CHECKS, middle))
-    if len(best) >= MARGIN and good == CHECKS:
-        return middle, True
-    say('      not reliable at this speed')
-    return None, True
+    say('      %d reads out of %d correct' % (good, CHECKS))
+    # one boot without answer happens on a good link, wrong bytes do not
+    ok = good == CHECKS or (good == CHECKS - 1 and b'' in answers)
+    if not ok:
+        say('      not reliable at this speed')
+    return ok, True
 
 
 def main():
@@ -230,11 +203,10 @@ def main():
     for speed in speeds:
         found, answer = try_speed(serial, name, speed)
         answered = answered or answer
-        if found is not None:
+        if found:
             note = ', but check the port settings (see the GA144 Test output)' if warnings else ''
-            # the extension reads the speed and the chip timing in this last line
-            say('OK: the GA144 communicates on %s at %d baud, chip timing %+d %%%s'
-                % (name, speed, found, note))
+            # the extension reads the speed in this last line
+            say('OK: the GA144 communicates on %s at %d baud%s' % (name, speed, note))
             return
     other = ' Try the automatic speed.' if len(speeds) == 1 else ''
     if answered:

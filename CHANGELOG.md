@@ -2,6 +2,16 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.18.0] - 2026-12-17
+
+### Changed
+- **Send** and **Terminal** work on any board and at any speed without adjustment: the
+  serial words of `708serial.ga` and `708recv.ga` are compiled to use the bit time measured
+  by the ROM of node 708 at boot (`ga144_autoserial.py`). Programs are not modified. Flash,
+  Stream and programs with their own `708serial.ga` keep the fixed bit time.
+- **Test GA144** only looks for the speed, the chip timing search is gone.
+  `myExtension.ChipTiming` is only used by programs with a fixed bit time.
+
 ## [1.17.1] - 2026-12-17
 
 ### Fixed

@@ -101,7 +101,9 @@ the PC and the chip communicate:
 3. it resets the chip, boots a tiny program in node 708 and checks the values the program
    sends back, which tests both directions of the link,
 4. with **Automatic** it starts at 921600 baud and goes down until a speed is reliable,
-5. it saves the speed and the chip timing it has checked, **Send** and **Terminal** use them.
+5. it saves the speed it has checked, **Send** and **Terminal** use it.
+
+Running the test is not required: **Send** and **Terminal** work at 460800 baud by default.
 
 It only needs Python 3 and `pyserial` (no `ga_tools`, nothing to compile). The program
 running in RAM is lost, the SPI flash is not touched.
@@ -115,11 +117,10 @@ When everything is right, the *GA144 Test* output shows:
        Set RTS on close + disable modem control at startup: checked  OK
     2. Read from the GA144
        921600 baud
-          chip timing (%)     : -10:- -8:- -6:- -4:- -2:- +0:ok +2:ok +4:ok +6:ok +8:ok +10:- +12:- +14:-
           received  17 bytes: 00 90 00 00 00 39 30 00 00 55 55 01 00 aa aa fe 01
           expected  17 bytes: 00 90 00 00 00 39 30 00 00 55 55 01 00 aa aa fe 01
-          10 reads out of 10 correct with +4 %
-    OK: the GA144 communicates on COM12 at 921600 baud, chip timing +4 %
+          10 reads out of 10 correct
+    OK: the GA144 communicates on COM12 at 921600 baud
 
 **Reading the bytes.** The test shows the bytes received and the expected ones, whether it
 succeeds or not. Each value comes as 4 bytes: `00`, then the value, low byte first.
@@ -132,22 +133,24 @@ succeeds or not. Each value comes as 4 bytes: `00`, then the value, low byte fir
 | `00 aa aa fe` | `0x2AAAA` | alternating bits `1010...` (`fe` and not `02`: the sign bit is extended) |
 | `01` | `exit` | end of the program |
 
-**Chip timing.** The GA144 has no crystal: node 708 times the bits it sends with a loop
-(`unext_baud`) made for a chip at its nominal speed. On some boards the chip is a little
-faster or slower and the PC reads wrong bytes, for example `80` instead of `00`, although
-the wiring is right (seen on an EVB002, about 5 % fast). Test GA144 tries loops from
--10 % to +14 % and keeps the middle of the range that works. The best value changes a little
-with the speed, they are saved together:
+**Any board, any speed.** The GA144 has no crystal and its speed differs a little from one
+chip to another, so a bit time written in the program is right for some boards only. There
+is nothing to adjust: to boot the chip, the ROM of node 708 measures the duration of a bit
+sent by the PC, and **Send** and **Terminal** compile `708serial.ga` and `708recv.ga` so that
+they use this measure. Your program does not change, `include 708serial.ga` as usual. The
+same program was checked from 115200 to 921600 baud on a homemade kit and on an EVB002,
+whose chip is about 5 % fast.
+
+The bit time stays fixed (`unext_baud`, for the chosen speed) in these cases:
+
+- a program started from the SPI flash (**Flash**, **Stream**): there is no PC to measure,
+- a `708serial.ga` or `708recv.ga` of your own, different from the one of `examples/`,
+- a program for two chips, or with no room left in node 708.
 
 | Setting | Default | |
 |---|---|---|
-| `myExtension.TerminalSpeed` | 460800 | speed of **Send** and **Terminal**, the program is compiled for it |
-| `myExtension.ChipTiming` | 0 | correction (%) of the duration of the bits sent by the chip |
-
-Run the test again after changing the board. **Send** needs `pyserial` to apply the
-correction, and does not apply it to programs for two chips. **Flash** and the Python
-scripts of the demonstrations (`ga144_fir.py`, `ga144_bmp280.py`, ...) do not use
-these settings: 460800 baud, no correction.
+| `myExtension.TerminalSpeed` | 460800 | speed of **Send** and **Terminal** |
+| `myExtension.ChipTiming` | 0 | only for a fixed bit time: correction (%) of the bits sent by a chip faster (+) or slower (-) than nominal |
 
 **Driver settings.** A setting that differs is shown as `WARNING` with the expected value,
 it does not make the test fail. On Windows they are changed in the Device Manager, started
