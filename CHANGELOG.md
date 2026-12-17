@@ -2,6 +2,17 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.17.0] - 2026-12-17
+
+### Added
+- **Test GA144** asks for the speed in a menu: automatic (from 921600 baud down to the
+  first reliable speed), 921600, 460800, 230400 or 115200 baud.
+- **Test GA144** measures the timing of the chip, which has no crystal, and corrects it:
+  boards a little fast or slow (seen on an EVB002) gave wrong bytes at 460800 baud.
+- Settings `myExtension.TerminalSpeed` (default 460800) and `myExtension.ChipTiming`
+  (default 0 %), saved by the test and used by **Terminal**. `ga144_terminal.py` has the
+  options `--speed` and `--timing`.
+
 ## [1.16.3] - 2026-12-17
 
 ### Fixed

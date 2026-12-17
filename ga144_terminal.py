@@ -16,6 +16,9 @@ drops RTS, which resets the chip and loses the program.
   upper2) are decoded and printed; wordcode 1 (exit) prints [exit]
 - with --words, type numbers (decimal or 0x..) then Enter: each one is sent as
   an 18 bit word (3 bytes), read by recv18 (Libraries/async.ga)
+- with --speed N, the link runs at N baud instead of 460800 (the program is compiled
+  for this speed). --timing P makes the bits sent by the chip P % longer, for a chip
+  faster than its nominal speed. ga144_test.py finds both values.
 - DIR is the folder that contains the ga_tools package (github.com/mschuldt/ga-tools)
 - a program with a comment line "\ terminal: bmp280" has its words shown in
   clear by ga144_bmp280.py (degrees) instead of raw numbers
@@ -99,27 +102,28 @@ def send_words(port):
             port.flush()
 
 
-def compile_file(ga_file):
-    """Compile ga_file with ga_tools, return the chips (only once per process)."""
+def compile_file(ga_file, speed=BAUD, timing=0):
+    """Compile ga_file with ga_tools, return the chips (only once per process).
+    timing: correction in % of the bit duration (unext_baud), see ga144_test.py."""
     try:
         import ga_tools
     except ImportError:
         die(INSTALL_HELP % ('ga_tools', sys.executable))
     ga_tools.optimize_0(True)
     ga_tools.optimize_plus(True)
-    ga_tools.set_baud(BAUD)
+    ga_tools.set_baud(speed / (1 + timing / 100))
     os.chdir(os.path.dirname(os.path.abspath(ga_file)))  # for include files
     ga_tools.include_file(os.path.basename(ga_file))
     ga_tools.do_compile()
     return list(ga_tools.get_chips().values())
 
 
-def boot(port_name, ga_file, chips=None):
+def boot(port_name, ga_file, chips=None, speed=BAUD, timing=0):
     """Boot ga_file (or the chips already compiled), return the open serial port."""
     if chips is None:
-        chips = compile_file(ga_file)
+        chips = compile_file(ga_file, speed, timing)
     import ga_tools
-    ga = ga_tools.GA144Serial(chips, port_name, BAUD)
+    ga = ga_tools.GA144Serial(chips, port_name, speed)
     ga.write_bootstream('708')
     ga.serial.timeout = 0.1
     return ga.serial
@@ -177,6 +181,18 @@ def main():
         i = args.index('--ga-tools')
         sys.path.insert(0, args[i + 1])
         del args[i:i + 2]
+    link = {'--speed': BAUD, '--timing': 0}
+    for option in link:
+        if option in args:
+            i = args.index(option)
+            try:
+                link[option] = int(args[i + 1])
+            except (IndexError, ValueError):
+                die(option + ' needs a number, for example --speed 921600 --timing 4')
+            del args[i:i + 2]
+    speed, timing = link['--speed'], link['--timing']
+    if speed <= 0 or not -50 < timing < 50:
+        die('--speed or --timing out of range')
     words = '--words' in args
     if words:
         args.remove('--words')
@@ -185,7 +201,7 @@ def main():
         sys.exit(1)
     try:
         view = find_view(args[1])  # before boot, which changes directory
-        port = boot(args[0], args[1])
+        port = boot(args[0], args[1], speed=speed, timing=timing)
     except serial.SerialException as e:
         die('Cannot open %s: %s\n"Access denied" means another program already has the '
             'port open (ga --port still listening, another terminal, a serial monitor). '
@@ -196,7 +212,7 @@ def main():
     stop = threading.Event()
     threading.Thread(target=reader, args=(port, stop, view), daemon=True).start()
     print('booted %s on %s at %d baud, type %s (Ctrl+C to quit)'
-          % (args[1], args[0], BAUD, 'numbers and Enter' if words else 'keys'))
+          % (args[1], args[0], speed, 'numbers and Enter' if words else 'keys'))
     try:
         if words:
             send_words(port)

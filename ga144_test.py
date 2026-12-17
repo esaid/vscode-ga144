@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Test the serial port and read a few words from the GA144.
 
-  python ga144_test.py COM12
-  python ga144_test.py /dev/ttyUSB0
+  python ga144_test.py COM12                 (tries 921600 baud, then lower speeds)
+  python ga144_test.py /dev/ttyUSB0 460800   (this speed only)
 
 1. opens the port
 2. resets the chip, boots a tiny program in node 708 and reads back the four
    words it sends. Only pyserial is needed: the boot stream is embedded below.
+3. the chip has no crystal: the program times each bit with a loop, made for a chip
+   at its nominal speed. Loops from -10 % to +14 % are tried and the middle of the
+   range that works is kept: this is the chip timing.
 
+The last line gives the speed and the chip timing, for ga144_terminal.py --speed --timing.
 The program running in RAM is lost. The SPI flash is not touched.
 """
 import base64
@@ -15,12 +19,15 @@ import sys
 import time
 import zlib
 
-BAUD = 460800
-ATTEMPTS = 3
+SPEEDS = [921600, 460800, 230400, 115200]  # tried in this order
+TIMINGS = range(-10, 15, 2)  # corrections of the bit loop, in %
+MARGIN = 3     # number of consecutive corrections that must work
+ATTEMPTS = 3   # boots without answer before a speed is given up
+CHECKS = 10    # reads, all correct, to accept a speed
 SHOWN = 48  # received bytes displayed for each answer
 VALUES = [144, 12345, 0x15555, 0x2AAAA]
 
-# Boot stream (ga_tools, bootstream 708) of:
+# Boot stream (ga_tools, bootstream 708, made for 460800 baud) of:
 #   node 708
 #   include 708serial.ga
 #   : hang hang ;
@@ -38,9 +45,9 @@ def fail(text):
     sys.exit(1)
 
 
-def open_port(serial, name):
+def open_port(serial, name, speed):
     try:
-        return serial.Serial(name, BAUD, timeout=0.1)
+        return serial.Serial(name, speed, timeout=0.1)
     except serial.SerialException as e:
         msg = str(e).lower()
         from serial.tools import list_ports
@@ -120,68 +127,120 @@ def expected():
     return bytes(out)
 
 
-def read_chip(port, stream, size):
-    port.reset_input_buffer()
-    port.setRTS(0)
-    port.setRTS(1)
-    port.write(stream)
-    port.flush()
-    data = b''
-    deadline = time.time() + 2
-    while expected() not in data and time.time() < deadline:
-        data += port.read(size)
-    return data
+def encode18(word):
+    """3 bytes of an 18 bit word in the serial boot stream."""
+    return bytes([(((word << 6) & 0xC0) | 0x2D) ^ 0xFF,
+                  ((word >> 2) & 0xFF) ^ 0xFF,
+                  ((word >> 10) & 0xFF) ^ 0xFF])
+
+
+def bit_loop(speed, timing):
+    """Count of the loop that lasts one bit (unext_baud: 2.4 ns per turn)."""
+    return int((1 + timing / 100) / speed / 2.4e-9)
+
+
+def make_stream(speed, timing):
+    """The boot stream, with the bit loop of _send1 for this speed."""
+    stream = zlib.decompress(base64.b64decode(STREAM))
+    before = encode18(0x39b12)  # instruction word followed by the literal unext_baud
+    old = before + encode18(bit_loop(460800, 0))
+    assert stream.count(old) == 1
+    return stream.replace(old, before + encode18(bit_loop(speed, timing)))
+
+
+def read_chip(serial, name, speed, timing):
+    """Boot the chip and return the bytes it sends."""
+    want = expected()
+    port = open_port(serial, name, speed)
+    try:
+        port.reset_input_buffer()
+        port.setRTS(0)
+        port.setRTS(1)
+        port.write(make_stream(speed, timing))
+        port.flush()
+        data = b''
+        deadline = time.time() + 1
+        while want not in data and time.time() < deadline:
+            new = port.read(len(want))
+            data += new
+            if data and not new:  # it has answered, and the line is quiet
+                break
+        return data
+    except serial.SerialException as e:
+        fail('error on %s during the test: %s' % (name, e))
+    finally:
+        port.close()
+
+
+def show_bytes(label, data):
+    more = ' ...' if len(data) > SHOWN else ''
+    say('      %s %3d bytes: %s%s' % (label, len(data), data[:SHOWN].hex(' '), more))
+
+
+def try_speed(serial, name, speed):
+    """Return (chip timing or None, the chip has answered something)."""
+    want = expected()
+    say('   %d baud' % speed)
+    if not any(read_chip(serial, name, speed, 0) for _ in range(ATTEMPTS)):
+        say('      no answer')
+        return None, False
+    best, run, line = [], [], []
+    for timing in TIMINGS:
+        ok = want in read_chip(serial, name, speed, timing)
+        line.append('%+d:%s' % (timing, 'ok' if ok else '-'))
+        run = run + [timing] if ok else []
+        if len(run) > len(best):
+            best = run
+    say('      chip timing (%%)     : %s' % ' '.join(line))
+    middle = best[len(best) // 2] if best else 0
+    answers = [read_chip(serial, name, speed, middle) for _ in range(CHECKS)]
+    good = sum(want in data for data in answers)
+    # show a wrong answer if there is one
+    show_bytes('received', next((data for data in answers if want not in data), answers[0]))
+    show_bytes('expected', want)
+    say('      %d reads out of %d correct with %+d %%' % (good, CHECKS, middle))
+    if len(best) >= MARGIN and good == CHECKS:
+        return middle, True
+    say('      not reliable at this speed')
+    return None, True
 
 
 def main():
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    try:
+        name = args.pop(0)
+        speeds = [int(args.pop(0))] if args else SPEEDS
+        if args or speeds[0] <= 0:
+            raise ValueError
+    except (IndexError, ValueError):
         say(__doc__)
         sys.exit(2)
     try:
         import serial  # pyserial
     except ImportError:
         fail('pyserial is missing. Install it with: %s -m pip install pyserial' % sys.executable)
-    name = sys.argv[1]
-    stream = zlib.decompress(base64.b64decode(STREAM))
-    want = expected()
-    got = b''
-    warnings = 0
-    for attempt in range(1, ATTEMPTS + 1):
-        port = open_port(serial, name)
-        if attempt == 1:
-            say('1. Port %s: open at %d baud' % (name, BAUD))
-            warnings = show_config(name)
-        try:
-            data = read_chip(port, stream, len(want))
-        except serial.SerialException as e:
-            fail('error on %s during the test: %s' % (name, e))
-        finally:
-            port.close()
-        if want in data:
-            say('2. Read from the GA144: correct')
-            more = ' ...' if len(data) > SHOWN else ''
-            say('      received %3d bytes: %s%s' % (len(data), data[:SHOWN].hex(' '), more))
-            say('      expected %3d bytes: %s' % (len(want), want.hex(' ')))
-            note = '' if attempt == 1 else ' (attempt %d)' % attempt
-            if warnings:
-                note += ', but check the port settings (see the GA144 Test output)'
-            say('OK: the GA144 communicates on %s%s' % (name, note))
+    open_port(serial, name, speeds[0]).close()
+    say('1. Port %s: open' % name)
+    warnings = show_config(name)
+    say('2. Read from the GA144')
+    answered = False
+    for speed in speeds:
+        found, answer = try_speed(serial, name, speed)
+        answered = answered or answer
+        if found is not None:
+            note = ', but check the port settings (see the GA144 Test output)' if warnings else ''
+            # the extension reads the speed and the chip timing in this last line
+            say('OK: the GA144 communicates on %s at %d baud, chip timing %+d %%%s'
+                % (name, speed, found, note))
             return
-        got = data or got
-        say('   attempt %d/%d: %s' % (attempt, ATTEMPTS,
-            'wrong data received' if data else 'no answer'))
-        if data:
-            more = ' ...' if len(data) > SHOWN else ''
-            say('      received %3d bytes: %s%s' % (len(data), data[:SHOWN].hex(' '), more))
-        time.sleep(0.3)
-    if got:
-        say('      expected %3d bytes: %s' % (len(want), want.hex(' ')))
+    other = ' Try the automatic speed.' if len(speeds) == 1 else ''
+    if answered:
         fail('port %s receives data, but it is wrong. '
-             'Check the wiring (RX wire) and try again.' % name)
+             'Check the wiring (RX wire) and try again.%s' % (name, other))
     fail('port %s works, but the GA144 does not answer. Check the power, '
-         'jumper J26 (IN), USB port A and the RX wire.' % name)
+         'jumper J26 (IN), USB port A and the RX wire.%s' % (name, other))
 
 
 if __name__ == '__main__':

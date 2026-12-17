@@ -281,7 +281,8 @@ function activate(context) {
             return;
         }
         const scriptPath = path.join(extensionPath, 'ga144_terminal.py');
-        const shellArgs = [scriptPath, port, fileName_ga_path];
+        const link = serialLink();
+        const shellArgs = [scriptPath, port, fileName_ga_path, '--speed', String(link.speed), '--timing', String(link.timing)];
         // optional copy of the ga_tools package shipped with the extension
         // (otherwise ga_tools must be installed in the python used here)
         const gaToolsPath = path.join(extensionPath, 'ga144_script', 'ga_tools_src');
@@ -486,13 +487,21 @@ function activate(context) {
         }
         testRunning = true;
         try {
+            const speed = await pickSpeed();
+            if (speed === undefined) {
+                return;
+            }
+            const testArgs = [path.join(extensionPath, 'ga144_test.py'), port];
+            if (speed !== 'auto') {
+                testArgs.push(String(speed));
+            }
             await releaseSerialPort();
             testOutput.clear();
             testOutput.show(true);
             const code = await new Promise(resolve => {
                 let last = '';
                 const child = require('child_process').spawn(python,
-                    [path.join(extensionPath, 'ga144_test.py'), port],
+                    testArgs,
                     { env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
                 const show = data => {
                     last += data.toString();
@@ -502,7 +511,7 @@ function activate(context) {
                 child.stderr.setEncoding('utf8');
                 child.stdout.on('data', show);
                 child.stderr.on('data', show);
-                const timer = setTimeout(() => child.kill(), 30000);
+                const timer = setTimeout(() => child.kill(), 120000);
                 child.on('error', err => {
                     clearTimeout(timer);
                     resolve({ ok: false, message: 'Cannot run ' + python + ': ' + err.message });
@@ -515,6 +524,7 @@ function activate(context) {
             });
             if (code.ok) {
                 vscode.window.showInformationMessage(code.message);
+                await keepLink(code.message);
             } else {
                 vscode.window.showErrorMessage(code.message);
             }
@@ -544,7 +554,7 @@ function activate(context) {
             message => {
                 switch (message.command) {
                     case 'portInput':
-                        saveSerialPort(message.port);
+                        saveSetting('myExtension.MyConfigurationSerialPort', message.port, 'Serial Port');
                         break;
                 }
             },
@@ -557,16 +567,56 @@ function activate(context) {
 
 }
 
-// Save the serial port in the user settings, and confirm it only once it is in effect.
-async function saveSerialPort(port) {
-    const key = 'myExtension.MyConfigurationSerialPort';
+// Speed and chip timing (%) of the serial link used by Terminal, set by Test GA144.
+const SPEEDS = [921600, 460800, 230400, 115200];
+function serialLink() {
+    const config = vscode.workspace.getConfiguration();
+    const speed = Number(config.get('myExtension.TerminalSpeed'));
+    const timing = Number(config.get('myExtension.ChipTiming'));
+    return {
+        speed: SPEEDS.includes(speed) ? speed : 460800,
+        timing: Number.isInteger(timing) && Math.abs(timing) < 50 ? timing : 0
+    };
+}
+
+// Menu of Test GA144. Returns 'auto', a speed, or undefined when it is closed.
+async function pickSpeed() {
+    const current = serialLink().speed;
+    const items = [{
+        label: 'Automatic', description: 'the highest speed that works, from 921600 down', value: 'auto'
+    }].concat(SPEEDS.map(speed => ({
+        label: speed + ' baud', description: speed === current ? 'current' : '', value: speed
+    })));
+    const picked = await vscode.window.showQuickPick(items, {
+        title: 'Test GA144', placeHolder: 'Speed of the serial link'
+    });
+    return picked && picked.value;
+}
+
+// Keep the speed and the chip timing checked by Test GA144 (last line of ga144_test.py).
+async function keepLink(message) {
+    const found = / at (\d+) baud, chip timing ([+-]\d+) %/.exec(message);
+    if (!found) {
+        return;
+    }
+    const link = serialLink();
+    if (Number(found[1]) !== link.speed) {
+        await saveSetting('myExtension.TerminalSpeed', Number(found[1]), 'Terminal speed');
+    }
+    if (Number(found[2]) !== link.timing) {
+        await saveSetting('myExtension.ChipTiming', Number(found[2]), 'Chip timing (%)');
+    }
+}
+
+// Save a user setting, and confirm it only once it is in effect.
+async function saveSetting(key, value, name) {
     try {
-        await vscode.workspace.getConfiguration().update(key, port, vscode.ConfigurationTarget.Global);
+        await vscode.workspace.getConfiguration().update(key, value, vscode.ConfigurationTarget.Global);
     } catch (err) {
         // e.g. VS Code refuses to write in a settings.json with a syntax error
         const openLabel = 'Open settings.json';
         const choice = await vscode.window.showErrorMessage(
-            'Serial port ' + port + ' not saved: ' + err.message, openLabel);
+            name + ' ' + value + ' not saved: ' + err.message, openLabel);
         if (choice === openLabel) {
             vscode.commands.executeCommand('workbench.action.openSettingsJson');
         }
@@ -574,11 +624,11 @@ async function saveSerialPort(port) {
     }
     // a value in the workspace settings has priority over the user settings
     const current = vscode.workspace.getConfiguration().get(key);
-    if (current !== port) {
-        vscode.window.showWarningMessage('Serial port ' + port + ' saved in the user settings, but the workspace settings (.vscode/settings.json) still impose ' + current + '.');
+    if (current !== value) {
+        vscode.window.showWarningMessage(name + ' ' + value + ' saved in the user settings, but the workspace settings (.vscode/settings.json) still impose ' + current + '.');
         return;
     }
-    vscode.window.showInformationMessage('Serial Port : ' + port);
+    vscode.window.showInformationMessage(name + ' : ' + value);
 }
 
 // On Linux/macOS the serial device (e.g. /dev/ttyUSB0) needs read/write access for the

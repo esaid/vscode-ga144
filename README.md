@@ -95,25 +95,31 @@ After that the latency is set automatically every time the board is plugged in.
 **Test GA144**, in the *Config serial* view (or **Ctrl+Shift+P**, *GA144 Test*), checks that
 the PC and the chip communicate:
 
-1. it opens the configured serial port at 460800 baud,
+1. it asks for the speed in a menu: **Automatic**, 921600, 460800, 230400 or 115200 baud,
+   and opens the configured serial port,
 2. it shows the settings of the FTDI driver,
 3. it resets the chip, boots a tiny program in node 708 and checks the values the program
-   sends back, which tests both directions of the link (up to 3 attempts).
+   sends back, which tests both directions of the link,
+4. with **Automatic** it starts at 921600 baud and goes down until a speed is reliable,
+5. it saves the speed and the chip timing it has checked, **Terminal** uses them.
 
 It only needs Python 3 and `pyserial` (no `ga_tools`, nothing to compile). The program
 running in RAM is lost, the SPI flash is not touched.
 
 When everything is right, the *GA144 Test* output shows:
 
-    1. Port COM12: open at 460800 baud
+    1. Port COM12: open
        USB receive size: 128 bytes  OK
        USB transmit size: 128 bytes  OK
        Latency timer: 1 ms  OK
        Set RTS on close + disable modem control at startup: checked  OK
-    2. Read from the GA144: correct
+    2. Read from the GA144
+       921600 baud
+          chip timing (%)     : -10:- -8:- -6:- -4:- -2:- +0:ok +2:ok +4:ok +6:ok +8:ok +10:- +12:- +14:-
           received  17 bytes: 00 90 00 00 00 39 30 00 00 55 55 01 00 aa aa fe 01
           expected  17 bytes: 00 90 00 00 00 39 30 00 00 55 55 01 00 aa aa fe 01
-    OK: the GA144 communicates on COM12
+          10 reads out of 10 correct with +4 %
+    OK: the GA144 communicates on COM12 at 921600 baud, chip timing +4 %
 
 **Reading the bytes.** The test shows the bytes received and the expected ones, whether it
 succeeds or not. Each value comes as 4 bytes: `00`, then the value, low byte first.
@@ -125,6 +131,22 @@ succeeds or not. Each value comes as 4 bytes: `00`, then the value, low byte fir
 | `00 55 55 01` | `0x15555` | alternating bits `0101...` |
 | `00 aa aa fe` | `0x2AAAA` | alternating bits `1010...` (`fe` and not `02`: the sign bit is extended) |
 | `01` | `exit` | end of the program |
+
+**Chip timing.** The GA144 has no crystal: node 708 times the bits it sends with a loop
+(`unext_baud`) made for a chip at its nominal speed. On some boards the chip is a little
+faster or slower and the PC reads wrong bytes, for example `80` instead of `00`, although
+the wiring is right (seen on an EVB002, about 5 % fast). Test GA144 tries loops from
+-10 % to +14 % and keeps the middle of the range that works. The best value changes a little
+with the speed, they are saved together:
+
+| Setting | Default | |
+|---|---|---|
+| `myExtension.TerminalSpeed` | 460800 | speed of **Terminal**, the program is compiled for it |
+| `myExtension.ChipTiming` | 0 | correction (%) of the duration of the bits sent by the chip |
+
+Run the test again after changing the board. The listening of **Send**, **Flash** and the
+Python scripts of the demonstrations (`ga144_fir.py`, `ga144_bmp280.py`, ...) do not use
+these settings: 460800 baud, no correction.
 
 **Driver settings.** A setting that differs is shown as `WARNING` with the expected value,
 it does not make the test fail. On Windows they are changed in the Device Manager, started
@@ -247,6 +269,7 @@ Requirements). Only one program can use the serial port at a time.
 
     python ga144_terminal.py COM12 examples/fibonacci_key_.ga
     python ga144_terminal.py COM12 examples/echo18_.ga --words
+    python ga144_terminal.py COM12 examples/echo18_.ga --words --speed 921600 --timing 4
 
 With `--words` (from a terminal only) you type numbers (decimal or `0x...`) and Enter, each
 one is sent as an 18-bit word, read with `recv18`.
