@@ -101,7 +101,7 @@ the PC and the chip communicate:
 3. it resets the chip, boots a tiny program in node 708 and checks the values the program
    sends back, which tests both directions of the link,
 4. with **Automatic** it starts at 921600 baud and goes down until a speed is reliable,
-5. it saves the speed and the chip timing it has checked, **Terminal** uses them.
+5. it saves the speed and the chip timing it has checked, **Send** and **Terminal** use them.
 
 It only needs Python 3 and `pyserial` (no `ga_tools`, nothing to compile). The program
 running in RAM is lost, the SPI flash is not touched.
@@ -141,11 +141,12 @@ with the speed, they are saved together:
 
 | Setting | Default | |
 |---|---|---|
-| `myExtension.TerminalSpeed` | 460800 | speed of **Terminal**, the program is compiled for it |
+| `myExtension.TerminalSpeed` | 460800 | speed of **Send** and **Terminal**, the program is compiled for it |
 | `myExtension.ChipTiming` | 0 | correction (%) of the duration of the bits sent by the chip |
 
-Run the test again after changing the board. The listening of **Send**, **Flash** and the
-Python scripts of the demonstrations (`ga144_fir.py`, `ga144_bmp280.py`, ...) do not use
+Run the test again after changing the board. **Send** needs `pyserial` to apply the
+correction, and does not apply it to programs for two chips. **Flash** and the Python
+scripts of the demonstrations (`ga144_fir.py`, `ga144_bmp280.py`, ...) do not use
 these settings: 460800 baud, no correction.
 
 **Driver settings.** A setting that differs is shown as `WARNING` with the expected value,

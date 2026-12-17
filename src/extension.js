@@ -241,12 +241,14 @@ function activate(context) {
         await releaseSerialPort();
         // le chemin absolu du script
         const scriptPath = path.join(extensionPath, 'launch_send_script.py');
+        const link = serialLink();
         const send_task = new vscode.Task(
             { type: 'shell' },
             vscode.TaskScope.Workspace,
             'GA144 Send Programming',
             'customTask',
-            new vscode.ShellExecution(python, [scriptPath, fileName_ga_path, '--port', port, extensionPath]),
+            new vscode.ShellExecution(python, [scriptPath, fileName_ga_path, '--port', port,
+                '--speed', String(link.speed), '--timing', String(link.timing), extensionPath]),
         ); // script to execute from extensionPath and file example from current folder
         vscode.tasks.executeTask(send_task);
         vscode.window.showInformationMessage('Send  all Done');
@@ -567,7 +569,7 @@ function activate(context) {
 
 }
 
-// Speed and chip timing (%) of the serial link used by Terminal, set by Test GA144.
+// Speed and chip timing (%) of the serial link used by Send and Terminal, set by Test GA144.
 const SPEEDS = [921600, 460800, 230400, 115200];
 function serialLink() {
     const config = vscode.workspace.getConfiguration();

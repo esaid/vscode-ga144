@@ -27,6 +27,7 @@ Quit with Ctrl+C.
 import os
 import sys
 import threading
+import time
 
 BAUD = 460800
 
@@ -124,6 +125,11 @@ def boot(port_name, ga_file, chips=None, speed=BAUD, timing=0):
         chips = compile_file(ga_file, speed, timing)
     import ga_tools
     ga = ga_tools.GA144Serial(chips, port_name, speed)
+    # stop the previous program, it may be sending, and forget what it has sent
+    ga.serial.setRTS(0)
+    ga.serial.setRTS(1)
+    time.sleep(0.05)
+    ga.serial.reset_input_buffer()
     ga.write_bootstream('708')
     ga.serial.timeout = 0.1
     return ga.serial

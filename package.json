@@ -3,7 +3,7 @@
 	"displayName": "ga144",
 	"description": "GA144  ( Forth ) programming language",
 	"icon": "images/colorforth.png",
-	"version": "1.17.0",
+	"version": "1.17.1",
 	"main": "./src/extension.js",
 	"publisher": "esaid",
 	"author": {
@@ -35,14 +35,14 @@
 						"type": "integer",
 						"enum": [921600, 460800, 230400, 115200],
 						"default": 460800,
-						"description": "Speed (baud) of GA144 Terminal. Test GA144 saves the speed it has checked."
+						"description": "Speed (baud) of GA144 Send and Terminal. Test GA144 saves the speed it has checked."
 					},
 					"myExtension.ChipTiming": {
 						"type": "integer",
 						"default": 0,
 						"minimum": -10,
 						"maximum": 14,
-						"description": "Correction (%) of the duration of the bits sent by the GA144 in GA144 Terminal, for a chip faster (+) or slower (-) than its nominal speed. Test GA144 measures and saves it."
+						"description": "Correction (%) of the duration of the bits sent by the GA144 in GA144 Send and Terminal, for a chip faster (+) or slower (-) than its nominal speed. Test GA144 measures and saves it."
 					}
 				}
 			}

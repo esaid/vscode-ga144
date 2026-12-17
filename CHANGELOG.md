@@ -2,6 +2,14 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.17.1] - 2026-12-17
+
+### Fixed
+- **Send** uses the speed and the chip timing saved by **Test GA144**. It listened at 460800
+  baud without correction and stopped with `unknown serial code: 128` on an EVB002.
+- **Send**, **Terminal** and **Test GA144** forget the bytes sent by the previous program. A
+  program that does not stop after `exit` (`fibonacci.ga`) spoiled the next answer.
+
 ## [1.17.0] - 2026-12-17
 
 ### Added

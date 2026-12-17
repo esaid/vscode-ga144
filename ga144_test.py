@@ -153,9 +153,10 @@ def read_chip(serial, name, speed, timing):
     want = expected()
     port = open_port(serial, name, speed)
     try:
-        port.reset_input_buffer()
         port.setRTS(0)
         port.setRTS(1)
+        time.sleep(0.05)  # the previous program may have been sending
+        port.reset_input_buffer()
         port.write(make_stream(speed, timing))
         port.flush()
         data = b''
