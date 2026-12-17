@@ -2,6 +2,14 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.16.3] - 2026-12-17
+
+### Fixed
+- **Configuration Serial Port**: the new port is confirmed only once it is really saved.
+  When VS Code cannot write the user settings (e.g. syntax error in `settings.json`), an
+  error is shown with a button to open the file; before, the old port was silently kept.
+  A warning is shown when the workspace settings impose another port.
+
 ## [1.16.2] - 2026-12-16
 
 ### Changed

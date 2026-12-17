@@ -544,11 +544,7 @@ function activate(context) {
             message => {
                 switch (message.command) {
                     case 'portInput':
-                        vscode.window.showInformationMessage(`Serial Port : ${message.port}`);
-                        setTimeout(() => {
-
-                        }, 1000)
-                        vscode.workspace.getConfiguration().update('myExtension.MyConfigurationSerialPort', message.port, vscode.ConfigurationTarget.Global);
+                        saveSerialPort(message.port);
                         break;
                 }
             },
@@ -559,6 +555,30 @@ function activate(context) {
 
     context.subscriptions.push(disposableHello, disposableConfigurationSerialPort, disposableSerialPort, disposableReadme, viewConfiguration, viewCompile, viewSend, disposableCompile, disposableSend, disposableTerminal, disposableCloseTerminal, disposableStream, disposableFlash, disposableFlashFile, disposableTest, testOutput);
 
+}
+
+// Save the serial port in the user settings, and confirm it only once it is in effect.
+async function saveSerialPort(port) {
+    const key = 'myExtension.MyConfigurationSerialPort';
+    try {
+        await vscode.workspace.getConfiguration().update(key, port, vscode.ConfigurationTarget.Global);
+    } catch (err) {
+        // e.g. VS Code refuses to write in a settings.json with a syntax error
+        const openLabel = 'Open settings.json';
+        const choice = await vscode.window.showErrorMessage(
+            'Serial port ' + port + ' not saved: ' + err.message, openLabel);
+        if (choice === openLabel) {
+            vscode.commands.executeCommand('workbench.action.openSettingsJson');
+        }
+        return;
+    }
+    // a value in the workspace settings has priority over the user settings
+    const current = vscode.workspace.getConfiguration().get(key);
+    if (current !== port) {
+        vscode.window.showWarningMessage('Serial port ' + port + ' saved in the user settings, but the workspace settings (.vscode/settings.json) still impose ' + current + '.');
+        return;
+    }
+    vscode.window.showInformationMessage('Serial Port : ' + port);
 }
 
 // On Linux/macOS the serial device (e.g. /dev/ttyUSB0) needs read/write access for the
