@@ -1,0 +1,68 @@
+chip host
+\ Transparent port bridge of AB006 (documentation/transparent_port_bridge_com_port_connecting_2_chip.pdf):
+\ nodes 300 of both chips (sync pins 300.17 = clock, 300.1 = data) make node 400 of the Host see its
+\ south port (= node 300) as a port of the Target's node 400, with an acknowledgement (flow control).
+\ Here: Host 400 writes 1 2 ... 10 to its south port, Target 400 reads them from its south port and the
+\ Target prints them on COM10 through 500, 600, 700, 701 .. 707 and 708.
+\ (`--lu` of the brief = the address 0x165, left + up: the pin wake-up port and node 400; ga-tools does not know the name.)
+\ Both nodes 300 run the same code (the block 1904 of the brief, `xor` of arrayForth = `or`, `inv` = `-`).
+\ The chips are loaded by the usual two-chip stream (the Target 300 is the root of the sync boot).
+\ LONG TEST of bridge.ga: Host 400 sends 1 .. 20000, Target 400 checks them and prints the error mask (0) and 20000
+\ (about 5 us per word measured with 60000 words). Run: python ga144_target.py COM8 COM10 examples/bridge_long_.ga --both
+\ "chip host" must be the first line of the file.
+node 300
+: ?lo begin @b - -until ;
+: dly 40 for unext !b ;
+: 1bt dup dly 0x10000 or dly ;
+: wpd 0x10001 !b ;
+: bit -if 0x30003 1bt 2* ; then 0x30002 1bt 2* ;
+: 18o 17 for bit next drop wpd ;
+: 18i dup or !b 17 for begin @b -until begin @b - -until - 2 and 2/ a 2* or a! next
+    a north a! ! 0x30001 1bt wpd
+: idl 0x165 a! @ @b -if drop 18i ; then drop 18o begin @b -until ?lo idl ;
+: main io b! wpd ?lo idl
+
+node 400
+: wait 500 for 262143 for unext next ;
+: main wait south a! 0 19999 for 1 + dup ! next drop halt
+: halt halt
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! 111 send drop exit halt
+: halt halt
+
+chip target
+node 300
+: ?lo begin @b - -until ;
+: dly 40 for unext !b ;
+: 1bt dup dly 0x10000 or dly ;
+: wpd 0x10001 !b ;
+: bit -if 0x30003 1bt 2* ; then 0x30002 1bt 2* ;
+: 18o 17 for bit next drop wpd ;
+: 18i dup or !b 17 for begin @b -until begin @b - -until - 2 and 2/ a 2* or a! next
+    a north a! ! 0x30001 1bt wpd
+: idl 0x165 a! @ @b -if drop 18i ; then drop 18o begin @b -until ?lo idl ;
+: main io b! wpd ?lo idl
+
+node 400
+: swap over push push drop pop pop ;
+: main south a! 0 0 19999 for 1 + @ over or push swap pop + swap next drop north b! !b 20000 !b halt
+: halt halt
+
+node 500
+wire south north
+node 600
+wire south north
+node 700
+wire south east
+node 701-707
+wire west east
+
+node 708
+include 708serial.ga
+: main io b! west a! 777 send drop 2 for @ send drop next exit halt
+: halt halt

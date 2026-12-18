@@ -72,6 +72,14 @@ def main():
         sys.exit('ga_tools missing: python -m pip install '
                  'https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip')
 
+    # The loader of ga_tools (nodes 608..600, 500, 400, 300 of the Host) ends in garbage, so those nodes
+    # never read the later frames of the Host program: a source that defines code in one of them (such as
+    # node 300 or 400 of examples/bridge.ga) left the Host silent. `warm` (ROM) makes them wait again.
+    from ga_tools import bootstream
+    if 'unext warm' not in bootstream.host_loader_code:
+        bootstream.host_loader_code = bootstream.host_loader_code.replace(
+            'for @ !b unext', 'for @ !b unext warm').replace(
+            'for @ send next', 'for @ send next warm')
     ga_tools.clear_chips()
     ga_tools.optimize_0(True)
     ga_tools.optimize_plus(True)
