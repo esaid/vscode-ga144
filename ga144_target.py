@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot the HOST chip of an EVB002 and read what the TARGET chip sends.
 
-  python ga144_target.py COM8 COM10 examples/target_sync_.ga [--listen N] [--timing P]
+  python ga144_target.py COM8 COM10 examples/target_sync_.ga [--listen N] [--timing P] [--time]
                          [--ga-tools DIR]
 
 COM8 is USB port A (Host, node 708), COM10 USB port C (Target, node 708). The source has
@@ -48,6 +48,9 @@ def main():
         del args[i:i + 2]
     listen = take(args, '--listen', 10.0, float)
     timing = take(args, '--timing', 0)
+    stamp = '--time' in args
+    if stamp:
+        args.remove('--time')
     if len(args) != 3:
         print(__doc__)
         sys.exit(1)
@@ -82,7 +85,12 @@ def main():
           % (host_port, target_port), flush=True)
     ga.write_bootstream('708-300')
 
-    end = time.time() + listen
+    t0 = time.time()
+    end = t0 + listen
+
+    def say(text):
+        print(('%6.2f s  ' % (time.time() - t0) if stamp else '') + text, flush=True)
+
     buf, words, raw = [], [], 0
     while time.time() < end:
         d = target.read(1)
@@ -90,15 +98,15 @@ def main():
             continue
         raw += 1
         if not buf and d[0] == 1:
-            print('[exit]')
+            say('[exit]')
         elif not buf and d[0] != 0:
-            print('unknown serial code', d[0])
+            say('unknown serial code %d' % d[0])
         else:
             buf.append(d[0])
             if len(buf) == 4:
                 w = buf[1] | (buf[2] << 8) | ((buf[3] & 3) << 16)
                 words.append(w)
-                print(w)
+                say(str(w))
                 buf = []
     if not raw:
         print('nothing received from the Target on %s in %g s' % (target_port, listen))

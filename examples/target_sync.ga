@@ -20,4 +20,7 @@ include 708serial.ga
     300 send drop
     400 send drop
     500 send drop
-    exit
+    exit halt
+
+\ without this loop the Target runs main again and again (6 MB in 30 s on COM10)
+: halt halt ;
