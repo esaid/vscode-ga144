@@ -101,6 +101,11 @@ def one_line(code):
 def transform(ga_file):
     with open(ga_file, encoding='utf-8', errors='replace') as f:
         text = f.read()
+    return transform_text(text, ga_file)
+
+
+def transform_text(text, ga_file):
+    """Same as transform, for a text (ga_file gives the folder of the include files)."""
     toks = tokens(text)
     low = [m.group().lower() for m in toks]
     if 'chip' in low:

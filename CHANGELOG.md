@@ -4,8 +4,18 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- `ga144_flash.py` (`id`, `dump`, `save`, `write`...) uses the bit time measured by the ROM of
+  node 708, like Send and Terminal, so it also works on a chip that is not at its nominal
+  speed (EVB002, about 5 % fast). Falls back to the fixed bit time if the writer cannot be
+  transformed.
+
+### Added
+- `polyforth.bin` (SST25WF080B, first 64 KB) and `polyforth_evb002.bin` (Winbond W25Q128FW,
+  16 MB) in the repository: backups of the flash of the two boards.
+
 ### Documentation
-- README: new section "Windows one-time setup" (Device Manager started as administrator
+- README: flash backups table, Winbond read test. New section "Windows one-time setup" (Device Manager started as administrator
   with PowerShell, USB transfer sizes 128/128, latency timer 1 ms, *Set RTS On Close*,
   *Disable Modem Ctrl At Startup*).
 

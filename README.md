@@ -516,11 +516,24 @@ starts it by itself at each reset and power-up.
 | board | flash memory | size | tested here |
 |-------|--------------|------|-------------|
 | kit version 1 | SST25WF080-75-4I-SAF | 8 Mbit (1 MB) | **yes**, all the flash tests |
-| kit version 2 | Winbond W25Q128FWSIG | 128 Mbit (16 MB) | no |
+| kit version 2 | Winbond W25Q128FWSIG | 128 Mbit (16 MB) | `id`, `dump` and `save` only (on an EVB002); no write |
 
-The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2). The scripts
-have not been tried with it: check with `id`, `write` (it verifies what it wrote) and a
-start with J26 OUT.
+The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2). Reading it
+was tried on an **EVB002** (`id` shows `0x6018`, `save` copied the 16 MB); writing was not:
+check with `id`, `write` (it verifies what it wrote) and a start with J26 OUT.
+
+**polyForth backups of the flash** (`save`, in the root of the repository):
+
+| File | Board | Flash | Content |
+|---|---|---|---|
+| `polyforth.bin` | homemade kit | **SST25WF080B** (1 MB) | first 64 KB, polyForth written with arrayForth |
+| `polyforth_evb002.bin` | EVB002 (Host chip) | **Winbond W25Q128FW** (16 MB) | the whole 16 MB, 15 minutes to read (about 18 KB/s); the data stop at 5 046 272, the rest is `0xFF` |
+
+`restore polyforth.bin` puts polyForth back on the SST25WF080B kit. **Do not restore
+`polyforth_evb002.bin` on another board** (other flash, other chip): it is a backup of that
+EVB002. On the EVB002 the chip is about 5 % fast, which is why `ga144_flash.py` no longer
+times its serial bits with a fixed loop but with the bit time measured by the ROM of node
+708 (same method as **Send** and **Terminal**), so `id`, `dump` and `save` work on any board.
 
 `ga144_flash.py` recognises the installed flash by its id and prints it (`flash:
 SST25WF080B, id 0x1614, 1 MB`), then limits `save`, `restore` and `erase` to its size.
@@ -592,7 +605,7 @@ stream saved earlier, or a flash backup. No source file is needed.
     python ga144_flash.py COM12 restore backup.bin        # write this file back
 
 `save` copies 64 KB by default (`save backup.bin 1048576` for the whole 1 MB flash,
-`16777216` for a 16 MB one, much longer).
+`16777216` for a 16 MB one, 15 minutes). `save` never overwrites an existing file.
 J26 must be IN for all these commands, except `reset` which is used with J26 OUT.
 Replace `COM12` by your port (`/dev/ttyUSB0` on Linux).
 

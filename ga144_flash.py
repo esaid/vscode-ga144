@@ -249,11 +249,39 @@ def load_stream(name):
 
 # ------------------------------------------------------------- flash bridge
 
+def auto_writer():
+    """Path of the writer to compile: the bit time measured by the ROM of node 708.
+
+    flashwriter.ga times its serial bits with a fixed loop (unext_baud), right only
+    for a chip at its nominal speed (the EVB002 is about 5 % fast). Its send is the
+    one of 708serial.ga: put the include in place of it and let ga144_autoserial
+    use the measured bit time. If that does not work, the writer is used as it is."""
+    try:
+        import re
+        sys.path.insert(0, HERE)
+        import ga144_autoserial
+        with open(WRITER, encoding='utf-8') as f:
+            text = f.read()
+        text, n = re.subn(r': send \( n - n \).*?unext_baud for unext ;\n',
+                          'include 708serial.ga\n', text, count=1, flags=re.S)
+        if n != 1:
+            return WRITER
+        text, reason = ga144_autoserial.transform_text(text, WRITER)
+        if text is None:
+            return WRITER
+        out = os.path.join(HERE, 'examples', 'flashwriter_auto_.ga')
+        with open(out, 'w', encoding='utf-8') as f:
+            f.write(text)
+        return out
+    except Exception:
+        return WRITER
+
+
 class Bridge:
     """Talks to examples/flashwriter.ga running on the chip."""
 
     def __init__(self, ga_tools, port_name):
-        chip = compile_file(ga_tools, WRITER)
+        chip = compile_file(ga_tools, WRITER if os.environ.get("GA_FIXED") else auto_writer())
         self.ga = ga_tools.GA144Serial([chip], port_name, BAUD)
         self.port = self.ga.serial
         self.port.timeout = 3
