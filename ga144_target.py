@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot the HOST chip of an EVB002 and read what the TARGET chip sends.
 
-  python ga144_target.py COM8 COM10 examples/target_sync_.ga [--listen N] [--timing P] [--time]
+  python ga144_target.py COM8 COM10 examples/target_sync_.ga [--listen N] [--timing P] [--time] [--both]
                          [--ga-tools DIR]
 
 COM8 is USB port A (Host, node 708), COM10 USB port C (Target, node 708). The source has
@@ -13,7 +13,8 @@ written to the flash, only the RAM of the two chips.
 
 The Target is not booted by the PC, so nobody measures its bit time: it keeps the fixed one
 (unext_baud, 460800 by default). --timing P (in %) lengthens the bits if the chip is fast.
-The words sent by node 708 of the Target (708serial.ga, 4 bytes each, 1 = exit) are
+--both also decodes what node 708 of the Host sends back on its own port (used by the
+SERDES test, where the result comes back to the Host). The words sent by node 708 of the Target (708serial.ga, 4 bytes each, 1 = exit) are
 printed.
 """
 import os
@@ -48,6 +49,9 @@ def main():
         del args[i:i + 2]
     listen = take(args, '--listen', 10.0, float)
     timing = take(args, '--timing', 0)
+    both = '--both' in args
+    if both:
+        args.remove('--both')
     stamp = '--time' in args
     if stamp:
         args.remove('--time')
@@ -87,29 +91,29 @@ def main():
 
     t0 = time.time()
     end = t0 + listen
-
-    def say(text):
-        print(('%6.2f s  ' % (time.time() - t0) if stamp else '') + text, flush=True)
-
-    buf, words, raw = [], [], 0
+    host = ga.serial
+    host.timeout = 0.01
+    link = {'Target': [target, []], 'Host': [host, []]} if both else {'Target': [target, []]}
+    raw = 0
     while time.time() < end:
-        d = target.read(1)
-        if not d:
-            continue
-        raw += 1
-        if not buf and d[0] == 1:
-            say('[exit]')
-        elif not buf and d[0] != 0:
-            say('unknown serial code %d' % d[0])
-        else:
-            buf.append(d[0])
-            if len(buf) == 4:
-                w = buf[1] | (buf[2] << 8) | ((buf[3] & 3) << 16)
-                words.append(w)
-                say(str(w))
-                buf = []
+        for name, (port, buf) in link.items():
+            d = port.read(1)
+            if not d:
+                continue
+            raw += 1
+            tag = (name + ': ') if both else ''
+            when = ('%6.2f s  ' % (time.time() - t0)) if stamp else ''
+            if not buf and d[0] == 1:
+                print(when + tag + '[exit]', flush=True)
+            elif not buf and d[0] != 0:
+                print(when + tag + 'unknown serial code %d' % d[0], flush=True)
+            else:
+                buf.append(d[0])
+                if len(buf) == 4:
+                    print(when + tag + str(buf[1] | (buf[2] << 8) | ((buf[3] & 3) << 16)), flush=True)
+                    del buf[:]
     if not raw:
-        print('nothing received from the Target on %s in %g s' % (target_port, listen))
+        print('nothing received on %s in %g s' % (' or '.join(link), listen))
     target.close()
     ga.serial.close()
 

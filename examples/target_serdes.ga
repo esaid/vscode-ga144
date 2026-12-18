@@ -1,0 +1,66 @@
+chip host
+\ SERDES test Host 701 (master) -> Target 001 (slave), adapted from the GreenArrays
+\ test of arrayForth (cf blocks 542 and 544). 701 sends a count n and n pseudo-random
+\ words through its "up" port (the SERDES), 001 checks them and sends back two copies of
+\ (errors xor 0x31416). 701 combines them and sends the result to 708, then the PC (COM8).
+\ "chip host" must be the first line of the file.
+\ Result: the PC prints (python ga144_target.py COM8 COM10 examples/target_serdes_.ga --both):
+\   Target: 777 / Host: 111 (alive), Target: 250000 (count received through the SERDES),
+\   Target: 888 (all words received), Host: 201..205 (steps of 701), then Host: 0 = no error.
+\   An altered sequence gives 131071 (0x1FFFF), so 0 is meaningful.
+\ The first word 701 sends is 0x1201E, a call to address 0x1E of the slave in the GreenArrays
+\ test (001 sits in its ROM "cold" loop, which executes the words it receives). Here 001 runs
+\ its own code, so main reads that word and drops it before "one".
+\ The markers 777, 888 and 111, 201..205 are only there to see how far each side goes.
+\ Route of the Target markers: 001 -> 002..007 -> 008 -> 108..608 -> 708 -> COM10.
+node 701
+: ran ( n - n ) -if 2* 0x2CD81 or ; then 2* ;
+: dly 12 for unext ;
+: lis io a! 0x15555 ! data a! 0x3FFFE dup ! ;
+: go ( n )
+    data a! io 0x1201E ! a! up 0x20000 ! a! 201 !b
+    dup ! 202 !b
+    dup for dly ran dup ! next drop 203 !b
+    lis dly dly lis 204 !b
+    up a! @ @ 205 !b
+    0x31416 or over 0x31416 or over - and or
+    dup 2/ over - and or 0x1FFFF and !b ;
+: main east b! 111 !b lis 250000 go loop
+: loop loop
+
+node 702-707
+wire west east
+
+node 708
+\ serial words of 708serial.ga with a fixed loop of 960 (904 = nominal 460800 baud): the Host chip is 6 % fast
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 8 for @ send drop next exit halt
+: halt halt
+
+chip target
+node 1
+: main east b! 777 !b lis up a! @ drop one
+: ran ( n - n ) -if 2* 0x2CD81 or ; then 2* ;
+: rcv ( - n ) 0x3FFFE @ over or or ;
+: dly 50 for unext ;
+: lis io a! 0x15555 ! data a! 0x3FFFE dup ! ;
+: one
+    up a! 0 rcv dup !b dup for
+    ran dup push rcv or over - and or pop next
+    888 !b drop dly
+    data a! 0x31416 or dup ! io a! 0x20000 !
+    up a! ! dly lis warm ;
+
+node 2-7
+wire west east
+node 8
+wire west north
+node 108-608
+wire south north
+node 708
+include 708serial.ga
+: main io b! south a! 4 for @ send drop next exit halt
+: halt halt
