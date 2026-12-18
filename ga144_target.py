@@ -81,37 +81,57 @@ def main():
         sys.exit('the source must define exactly the chips "host" and "target", got %s '
                  '(is "chip host" the first line?)' % [c.name for c in chips])
 
-    # listen on the Target port first: it must not miss the first words
-    target = serial.Serial(target_port, BAUD, timeout=0.1)
+    # Both ports are read by threads started BEFORE the boot, so that each byte gets the time
+    # at which it arrived (the program of the Host runs while write_bootstream still waits).
+    import threading
+    target = serial.Serial(target_port, BAUD, timeout=0)
     target.reset_input_buffer()
     ga = ga_tools.GA144Serial(chips, host_port, BAUD)
+    host = ga.serial
+    ports = {'Target': target, 'Host': host} if both else {'Target': target}
+    got = {name: [] for name in ports}
+    running = [True]
+
+    def reader(name, port):
+        while running[0]:
+            n = port.in_waiting
+            if n:
+                now = time.time()
+                got[name].extend((now, b) for b in port.read(n))
+            else:
+                time.sleep(0.0002)
+
+    t0 = time.time()
+    threads = []
+    for name, port in ports.items():
+        th = threading.Thread(target=reader, args=(name, port), daemon=True)
+        th.start()
+        threads.append(th)
     print('boot of the Host on %s, the Target is loaded by the Host, listening on %s'
           % (host_port, target_port), flush=True)
     ga.write_bootstream('708-300')
+    time.sleep(max(0.0, t0 + listen - time.time()))
+    running[0] = False
+    for th in threads:
+        th.join()
 
-    t0 = time.time()
-    end = t0 + listen
-    host = ga.serial
-    host.timeout = 0.01
-    link = {'Target': [target, []], 'Host': [host, []]} if both else {'Target': [target, []]}
-    raw = 0
-    while time.time() < end:
-        for name, (port, buf) in link.items():
-            d = port.read(1)
-            if not d:
-                continue
-            raw += 1
+    events = []
+    for name, data in got.items():
+        buf = []
+        for when, byte in data:
             tag = (name + ': ') if both else ''
-            when = ('%6.2f s  ' % (time.time() - t0)) if stamp else ''
-            if not buf and d[0] == 1:
-                print(when + tag + '[exit]', flush=True)
-            elif not buf and d[0] != 0:
-                print(when + tag + 'unknown serial code %d' % d[0], flush=True)
+            if not buf and byte == 1:
+                events.append((when, tag + '[exit]'))
+            elif not buf and byte != 0:
+                events.append((when, tag + 'unknown serial code %d' % byte))
             else:
-                buf.append(d[0])
+                buf.append(byte)
                 if len(buf) == 4:
-                    print(when + tag + str(buf[1] | (buf[2] << 8) | ((buf[3] & 3) << 16)), flush=True)
-                    del buf[:]
+                    events.append((when, tag + str(buf[1] | (buf[2] << 8) | ((buf[3] & 3) << 16))))
+                    buf = []
+    raw = sum(len(d) for d in got.values())
+    for when, text in sorted(events, key=lambda e: e[0]):
+        print((('%8.3f s  ' % (when - t0)) if stamp else '') + text, flush=True)
     if not raw:
         print('nothing received on %s in %g s' % (' or '.join(link), listen))
     target.close()
