@@ -2,6 +2,7 @@
 """Boot the HOST chip of an EVB002 and read what the TARGET chip sends.
 
   python ga144_target.py COM8 COM10 examples/target_sync_.ga [--listen N] [--timing P] [--time] [--both]
+                         [--reset-target]
                          [--ga-tools DIR]
 
 COM8 is USB port A (Host, node 708), COM10 USB port C (Target, node 708). The source has
@@ -13,6 +14,9 @@ written to the flash, only the RAM of the two chips.
 
 The Target is not booted by the PC, so nobody measures its bit time: it keeps the fixed one
 (unext_baud, 460800 by default). --timing P (in %) lengthens the bits if the chip is fast.
+With only "chip host" in the file the stream is the plain `708` one (the Host program then
+loads the Target itself, e.g. through the SERDES, see examples/target_serdes_boot.ga).
+--reset-target pulses RTS of the Target port before booting the Host (see below).
 --both also decodes what node 708 of the Host sends back on its own port (used by the
 SERDES test, where the result comes back to the Host). The words sent by node 708 of the Target (708serial.ga, 4 bytes each, 1 = exit) are
 printed.
@@ -52,6 +56,9 @@ def main():
     both = '--both' in args
     if both:
         args.remove('--both')
+    reset_target = '--reset-target' in args
+    if reset_target:
+        args.remove('--reset-target')
     stamp = '--time' in args
     if stamp:
         args.remove('--time')
@@ -77,14 +84,24 @@ def main():
     finally:
         os.chdir(cwd)
     chips = list(ga_tools.get_chips().values())
-    if sorted(c.name for c in chips) != ['host', 'target']:
-        sys.exit('the source must define exactly the chips "host" and "target", got %s '
-                 '(is "chip host" the first line?)' % [c.name for c in chips])
+    names = sorted(c.name for c in chips)
+    host_only = names == ['host']
+    if names != ['host', 'target'] and not host_only:
+        sys.exit('the source must define exactly the chips "host" and "target" (or only '
+                 '"host"), got %s (is "chip host" the first line?)' % [c.name for c in chips])
 
     # Both ports are read by threads started BEFORE the boot, so that each byte gets the time
     # at which it arrived (the program of the Host runs while write_bootstream still waits).
     import threading
     target = serial.Serial(target_port, BAUD, timeout=0)
+    if reset_target:
+        # RTS of USB port C resets the Target: needed before a new run when the previous
+        # program left the Target sending noise on the SERDES (node 701 of the Host would
+        # execute it while it boots).
+        target.dtr = False
+        for level in (False, True):   # RTS on = the chip runs, off = held in reset
+            target.rts = level
+            time.sleep(0.3)
     target.reset_input_buffer()
     ga = ga_tools.GA144Serial(chips, host_port, BAUD)
     host = ga.serial
@@ -107,9 +124,10 @@ def main():
         th = threading.Thread(target=reader, args=(name, port), daemon=True)
         th.start()
         threads.append(th)
-    print('boot of the Host on %s, the Target is loaded by the Host, listening on %s'
-          % (host_port, target_port), flush=True)
-    ga.write_bootstream('708-300')
+    print('boot of the Host on %s, %s, listening on %s'
+          % (host_port, 'only the Host chip is booted' if host_only
+             else 'the Target is loaded by the Host', target_port), flush=True)
+    ga.write_bootstream('708' if host_only else '708-300')
     time.sleep(max(0.0, t0 + listen - time.time()))
     running[0] = False
     for th in threads:
@@ -133,7 +151,7 @@ def main():
     for when, text in sorted(events, key=lambda e: e[0]):
         print((('%8.3f s  ' % (when - t0)) if stamp else '') + text, flush=True)
     if not raw:
-        print('nothing received on %s in %g s' % (' or '.join(link), listen))
+        print('nothing received on %s in %g s' % (' or '.join([host_port, target_port] if both else [target_port]), listen))
     target.close()
     ga.serial.close()
 

@@ -1,0 +1,49 @@
+chip host
+\ Boot of the Target THROUGH THE SERDES (no sync link, no USB port C needed to load it).
+\ Only the Host chip is booted by the PC:
+\   python ga144_target.py COM8 COM10 examples/target_serdes_boot_.ga --both [--reset-target]
+\ Node 500 resets the Target (jumper J22 pin 1). After a reset, node 001 of the Target runs its ROM
+\ word `cold` (cf block 1420): it puts the SERDES in listen mode and EXECUTES the words that arrive
+\ (the same ROM as a ga-tools boot frame uses on the other ports). Node 701 sends it, like a boot
+\ frame: a loader (`frame`, executed from the port, copies `prog` to RAM 5 with `@p !+ unext`),
+\ the program `prog`, then `call 5` (= `tail`) which starts it. `prog` waits (300 turns, so that the
+\ Host has turned its line around), then answers 11 22 33 as in target_serdes_rev.ga, and 708 prints
+\ 111 11 22 33 on COM8. Checked with 44 55 66 too.
+\ Rules found (the SERDES has no flow control, see README):
+\  - the Target reads the words as fast as they come but NOT during a delay: the delay is in `prog`,
+\    after the load (a `for unext` in the stream itself made it lose the next words);
+\  - T must be 0x3FFFE each time the Target fetches a word from the SERDES: every word of the
+\    loader must end with the stack as it started. `0 a!` is compiled as `dup dup or a!` (T = 0 at
+\    the end of a word) and `12 for 5 a!` packs `@p` last: hence `for .. 5 a! ..` (`..` ends a word)
+\    and the load address 5 instead of 0 (= the address of `prog` in 701, so `call` and `jump` inside
+\    `prog` would also be right);
+\  - `prog` ends with `stop`: otherwise the Target runs into garbage, noise on the SERDES makes
+\    the ROM of node 701 execute it when the Host boots again, and the Host does not answer any more;
+\  - 701 has 64 words: this program fills it (100 %). `--reset-target` (RTS of port C) clears a
+\    Target left in a bad state before a new run.
+\ "chip host" must be the first line of the file.
+node 701
+: frame 13 for .. 5 a! .. @p !+ unext
+: prog 300 for unext data a! 11 ! io a! 0x20000 ! up a! 22 ! 33 !
+: stop stop
+: tail prog
+: dly 12 for unext ;
+: lis io a! 0x15555 ! data a! 0x3FFFE dup ! ;
+: main east b! 111 !b 1000 for 262143 for unext next
+    0 a! data b! @+ !b io b! 0x20000 !b up b! dly dly dly 18 for @+ !b dly next
+    lis dly dly lis east b! up a! @ !b @ !b @ !b
+
+node 702-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 3 for @ send drop next exit halt
+: halt halt
+
+node 500
+: main io b! 0x20000 !b 10000 for . . next 0 !b halt
+: halt halt

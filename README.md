@@ -698,6 +698,7 @@ need the cable of port C to read the Target):
 | SERDES Host 701 to Target 001: `examples/target_serdes.ga` | 250001 pseudo-random words, 0 error (an altered sequence gives 131071) |
 | SERDES Target 001 to Host 701: `target_serdes_rev.ga`, `target_serdes_rev2.ga` | 11 22 33 44, then 250001 words, 0 error |
 | Throughput | the master loop reached about 25 million words per second (about 450 Mbit/s) without any sign of saturation; no error was proven above 14 million words per second (250 Mbit/s) |
+| Boot of the Target through the SERDES, nothing sent over the synchronous link: `examples/target_serdes_boot.ga` | the Host resets the Target (node 500), then node 701 sends it a boot frame; the Target answers and the Host prints `111 11 22 33` on COM8 (3 runs out of 3) |
 | A program that really uses both chips: `examples/target_calcule.ga` | the Target computes the squares 1 to 100, the Host adds them and prints `111 1 4 9 16 25 36 49 64 81 100 385` on COM8 |
 
 Run these programs with `ga144_target.py`. It builds the two-chip stream (`708-300`) of
@@ -707,7 +708,9 @@ Run these programs with `ga144_target.py`. It builds the two-chip stream (`708-3
     python ga144_target.py COM8 COM10 examples/target_sync_.ga          # words of the Target
     python ga144_target.py COM8 COM10 examples/target_calcule_.ga --both --timing 0   # and of the Host
 
-`--both` also prints what node 708 of the Host sends, `--time` adds the arrival time of each
+`--both` also prints what node 708 of the Host sends, `--reset-target` pulses RTS of the Target
+port first (use it when the previous program left the Target in a bad state), a file with only
+`chip host` boots just the Host (plain `708` stream), `--time` adds the arrival time of each
 word, `--listen N` sets the listening time (10 s by default). Only RAM is written, never
 the flash.
 
@@ -728,6 +731,13 @@ Things to know:
   its RAM first (`@b !+`) and forward them afterwards: forwarding each word to the slow serial
   chain, or pausing between words, gives garbage (262142, the idle line). The RAM of a node
   holds 64 words, so about 10 values.
+* To boot the Target through the SERDES (`target_serdes_boot.ga`): after a reset node 001 of the
+  Target executes the words that arrive on the SERDES, like the ga-tools boot frames. Send a
+  loader that copies the program to RAM, the program, then a call to it, and put the delay in the
+  program, not in the stream (a Target that does not read loses words). The stack top must be
+  0x3FFFE each time the Target fetches a word, so each word of the loader must leave the stack as
+  it found it; end the program with an endless loop. The RTS line of USB port C resets the Target
+  (RTS on = running, off = reset).
 * The protocol is the one of the GreenArrays SERDES test of arrayForth (blocks 542 and 544 of
   `documentation/cf.html`): the first word of the master, `0x1201E`, is a call to a word of
   the slave.
