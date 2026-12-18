@@ -703,6 +703,7 @@ need the cable of port C to read the Target):
 | SERDES buffer: `examples/serdes_buffer.ga` (the Target sends 150 words in one burst, Host node 701 pushes them into a delay line of nodes 702-704, node 705 checks them) | 150 words, 0 error at about 70 ns per word; at 8 turns of delay and below words are lost |
 | Transparent port bridge of AB006: `examples/bridge.ga` (10 words) and `bridge_long.ga` (20000 words checked) | nodes 300 of both chips make Host node 400 and Target node 400 talk through their south port with flow control; 0 error, about 5 µs per word |
 | Ganglia Mark 2 of AN017: `examples/ganglia.ga` (written by `source_python/gen_ganglia.py`) | a surface of 5 ganglion nodes (601-604, 502); node 701 sends 3 source-routed frames and prints the replies: read RAM of node 605 through 3 hops (333), read node 402 after a turn (222), write 777 then read back (777); 3 runs out of 3 |
+| Ganglia through the bridge: `examples/ganglia_bridge.ga` (written by `source_python/gen_ganglia_pont.py`) | the Host sends source-routed frames through the bridge AB006 to ganglia on the Target chip and gets the replies back (222, 777); the bridge works in both directions |
 | Delay line of AB005, a FIFO of 192 words in three nodes without code: `examples/delayline.ga` (Host only) | 250000 numbers come back 192 words later with 0 error (about 150 ns per word through the ring) |
 | A program that really uses both chips: `examples/target_calcule.ga` | the Target computes the squares 1 to 100, the Host adds them and prints `111 1 4 9 16 25 36 49 64 81 100 385` on COM8 |
 
@@ -851,6 +852,7 @@ template, see below). The results are printed by node 708 of the Host (COM8) or 
 | `serdes_buffer.ga` | the delay line as a SERDES receive buffer, a burst of 150 words | OK (serial) |
 | `bridge.ga` `bridge_long.ga` | transparent port bridge AB006: Host node 400 to Target node 400, 10 then 20000 words | OK (serial), about 5 µs per word |
 | `ganglia.ga` | Ganglia Mark 2 (AN017): source-routed frames through ganglion nodes 601..604, 502 to nodes with no code (605, 402): read, turn, write | OK (serial), 3 runs out of 3 |
+| `ganglia_bridge.ga` | Ganglia Mark 2 on the Target chip (400, 401, 501; data nodes 402, 502) driven by the Host through the AB006 bridge (Host 400 -> 300 -> pins -> Target 300 -> 400), replies come back the same way: read 502 after two turns (222), write then read 777 on 402 | OK (serial), 3 runs out of 3 |
 
 ### ga-tools examples
 

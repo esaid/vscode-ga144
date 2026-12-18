@@ -14,6 +14,7 @@ All notable changes to the "ga144" extension are documented in this file.
   - `examples/target_calcule.ga`: the Target computes squares, the Host adds and prints them.
   - `examples/bridge.ga`, `bridge_long.ga`: the transparent port bridge of AB006 between node 400 of the Host and node 400 of the Target.
   - `examples/ganglia.ga` + `source_python/gen_ganglia.py`: surface of Ganglia Mark 2 (AN017) on the Host chip, source-routed frames, read/turn/write on nodes without code.
+  - `examples/ganglia_bridge.ga` + `source_python/gen_ganglia_pont.py`: ganglia on the Target driven by the Host through the AB006 bridge (both directions).
   - `ga144_target.py` appends `warm` to the code of the ga_tools loader nodes (Host 608..600, 500, 400, 300), so a Host program may define code in 300 or 400.
   - `examples/serdes_buffer.ga`: the AB005 delay line used as a SERDES receive buffer (burst of 150 words).
   - `examples/delayline.ga`: delay line of AB005 (nodes 601, 600, 700 as a FIFO of 192 words, port execution only).
