@@ -1,0 +1,44 @@
+chip host
+\ SERDES Target 001 -> Host 701, 250001 pseudo-random words checked by the Host (same
+\ generator and checks as target_serdes.ga, roles swapped). The Host prints: 111 (alive),
+\ the count received, then the error mask: 0 = no error.
+\ "chip host" must be the first line of the file.
+node 701
+: ran ( n - n ) -if 2* 0x2CD81 or ; then 2* ;
+: rcv ( - n ) 0x3FFFE @ over or or ;
+: lis io a! 0x15555 ! data a! 0x3FFFE dup ! ;
+: main east b! 111 !b lis up a! @ drop up a! 0 rcv dup !b dup for
+    ran dup push rcv or over - and or pop next
+    drop !b
+
+node 702-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 3 for @ send drop next exit halt
+: halt halt
+
+chip target
+node 1
+: ran ( n - n ) -if 2* 0x2CD81 or ; then 2* ;
+: dly 12 for unext ;
+: gap 60 for unext ;
+: wait 3000 for 262143 for unext next ;
+: tx data a! 1 ! io a! 0x20000 ! up a! gap 250000 ! gap
+    250000 dup for dly ran dup ! next drop ;
+: main east b! 777 !b wait tx 888 !b
+
+node 2-7
+wire west east
+node 8
+wire west north
+node 108-608
+wire south north
+node 708
+include 708serial.ga
+: main io b! south a! 2 for @ send drop next exit halt
+: halt halt
