@@ -676,6 +676,64 @@ releases it. With the capacitor, a pulse `p` restarts the program.
 After the modification, check : the program starts at power-up (J26 OUT, USB charger),
 the reset button works, and `Flash` still works from the PC (J26 IN).
 
+## EVB002 : the Host and Target chips
+
+The GreenArrays EVB002 board carries two GA144 chips. The **Host** is booted through USB
+port A (for example COM8) and owns the 16 MB SPI flash, the SRAM and node 500, which drives
+the reset of the **Target**. The Target has no flash: it is loaded through USB port C (COM10
+in these tests, a second USB cable) or by the Host. The two chips are linked by two lines:
+
+| Link | Nodes | Jumpers | Note |
+|---|---|---|---|
+| Synchronous (2 wires) | Host 300 to Target 300 | J34, J35 | the Host boots the Target; reset of the Target by Host node 500 through J22 pin 1 |
+| SERDES | Host 701 to Target 001 | none (hard-wired) | the `up` port of both nodes |
+
+What was verified on a real EVB002 (the first three lines need no extra cable, the others
+need the cable of port C to read the Target):
+
+| Test | Result |
+|---|---|
+| Port C (`ga144_test.py COM10`, `ga` with `--port COM10`) | the Target answers at 460800 and 921600 baud, at its nominal speed (the Host chip is about 5 % fast) |
+| Host boots the Target over the synchronous link: `examples/target_sync.ga` | the Target prints 100 200 300 400 500 on COM10 |
+| SERDES Host 701 to Target 001: `examples/target_serdes.ga` | 250001 pseudo-random words, 0 error (an altered sequence gives 131071) |
+| SERDES Target 001 to Host 701: `target_serdes_rev.ga`, `target_serdes_rev2.ga` | 11 22 33 44, then 250001 words, 0 error |
+| Throughput | the master loop reached about 25 million words per second (about 450 Mbit/s) without any sign of saturation; no error was proven above 14 million words per second (250 Mbit/s) |
+| A program that really uses both chips: `examples/target_calcule.ga` | the Target computes the squares 1 to 100, the Host adds them and prints `111 1 4 9 16 25 36 49 64 81 100 385` on COM8 |
+
+Run these programs with `ga144_target.py`. It builds the two-chip stream (`708-300`) of
+`ga_tools`, boots the Host on the first port and reads the Target on the second one:
+
+    python gaparser2 -dl Libraries -d examples -f target_sync.ga        # make target_sync_.ga
+    python ga144_target.py COM8 COM10 examples/target_sync_.ga          # words of the Target
+    python ga144_target.py COM8 COM10 examples/target_calcule_.ga --both --timing 0   # and of the Host
+
+`--both` also prints what node 708 of the Host sends, `--time` adds the arrival time of each
+word, `--listen N` sets the listening time (10 s by default). Only RAM is written, never
+the flash.
+
+Things to know:
+
+* The file must start with `chip host`: a comment before it makes `ga_tools` create a third,
+  empty chip, and `ga` stops with "More than 2 chips". `ga --json` does not support two chips,
+  hence the script.
+* A Target program that ends without an endless loop is run again and again: finish it with
+  `exit halt` and `: halt halt ;`.
+* The Target is loaded by the Host, so nobody measures its bit time: its `708serial.ga` keeps
+  the fixed one (`--timing P` lengthens it, 0 for this chip). The serial words of the Host
+  node 708 in the examples are written out with a loop of 960 because the Host chip is
+  about 6 % fast.
+* The SERDES has no flow control. The sender must send its words in one burst (the first word
+  is written to the `data` register, then `io` = `0x20000`, then the words to the `up` port),
+  with a short delay after the first word and after the count. The receiver must store them in
+  its RAM first (`@b !+`) and forward them afterwards: forwarding each word to the slow serial
+  chain, or pausing between words, gives garbage (262142, the idle line). The RAM of a node
+  holds 64 words, so about 10 values.
+* The protocol is the one of the GreenArrays SERDES test of arrayForth (blocks 542 and 544 of
+  `documentation/cf.html`): the first word of the master, `0x1201E`, is a call to a word of
+  the slave.
+* Jumper J26 (no boot) of the EVB002 is the same as on the kit: IN to use the flash bridge,
+  OUT to start from the flash.
+
 ## Tests and programs
 
 State of the programs on the evaluation board. *user* : checked by eye or by hand on the kit,

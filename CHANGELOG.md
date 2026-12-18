@@ -2,6 +2,17 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [Unreleased]
+
+### Added
+- EVB002, Host and Target chips (new README section "EVB002 : the Host and Target chips"):
+  - `ga144_target.py COM8 COM10 foo_.ga [--both] [--time] [--listen N] [--timing P]` boots the
+    Host with a two-chip program (`chip host`, `chip target`) and reads the Target on USB port C.
+  - `examples/target_sync.ga`: the Host boots the Target over the synchronous link (nodes 300).
+  - `examples/target_serdes.ga`: SERDES Host 701 to Target 001, 250001 words checked.
+  - `examples/target_serdes_rev.ga`, `target_serdes_rev2.ga`: SERDES Target 001 to Host 701.
+  - `examples/target_calcule.ga`: the Target computes squares, the Host adds and prints them.
+
 ## [1.18.2] - 2026-12-18
 
 ### Fixed
