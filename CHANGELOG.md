@@ -12,6 +12,9 @@ All notable changes to the "ga144" extension are documented in this file.
   - `examples/target_serdes.ga`: SERDES Host 701 to Target 001, 250001 words checked.
   - `examples/target_serdes_rev.ga`, `target_serdes_rev2.ga`: SERDES Target 001 to Host 701.
   - `examples/target_calcule.ga`: the Target computes squares, the Host adds and prints them.
+  - `examples/target_big_host.ga`, `target_big_prog.ga` and `source_python/gen_serdes_boot.py`: a bigger
+    Target program (up to 64 words) sent through the SERDES, the frame is kept in the RAM of Host node 601
+    and read by node 701 with port execution.
   - `examples/target_serdes_boot.ga`: the Target is booted through the SERDES (reset by Host node 500,
     boot frame sent by node 701); `ga144_target.py` also accepts a file with only `chip host`
     (plain `708` stream) and has `--reset-target` (RTS of the Target port).

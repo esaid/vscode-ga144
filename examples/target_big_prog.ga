@@ -1,0 +1,12 @@
+chip target
+\ Program of node 001 of the Target, sent through the SERDES by examples/target_big.ga
+\ (assembled by source_python/gen_serdes_boot.py). It is the Target of target_calcule.ga:
+\ it computes the squares 1 to 100 and sends them back through the SERDES (37 words).
+node 1
+: dly 12 for unext ;
+: gap 60 for unext ;
+: wait 300 for unext ;
+: tx data a! 1 ! io a! 0x20000 ! up a! gap 9 ! gap
+    0 1 9 for dup push + dly dup ! pop 2 + next drop drop ;
+: main wait tx stop
+: stop stop

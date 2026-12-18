@@ -1,0 +1,38 @@
+chip host
+\ Boot of a BIGGER program of the Target through the SERDES (the program of target_big_prog.ga, 37+
+\ words instead of 14). The frame does not fit in node 701 (64 words): it is stored in the RAM of
+\ node 601, which has no code (`warm`), and node 701 reads it by PORT EXECUTION (AB004): it sends
+\ node 601 the instruction `@p a!` and an address, then for each word the instruction `@+ !p`,
+\ and reads the word that node 601 sends back. Then it sends the words to the Target like
+\ target_serdes_boot.ga, listens, stores the 10 squares and prints them.
+\ target_big_host.ga is a template: python source_python/gen_serdes_boot.py examples/target_big_prog.ga
+\   examples/target_big_host.ga examples/target_big.ga  (writes target_big.ga), then
+\ python ga144_target.py COM8 COM10 examples/target_big_.ga --both --reset-target
+\ "chip host" must be the first line of the file.
+node 601
+@FRAME@
+node 701
+: dly 12 for unext ;
+: lis io a! 0x15555 ! data a! 0x3FFFE dup ! ;
+: main east b! 111 !b 1000 for 262143 for unext next
+    south b! @SETA@ !b 0 !b @FETCH@ !b @b
+    data a! ! io a! 0x20000 ! up a! dly dly dly
+    @NW@ for @FETCH@ !b @b ! dly next
+    lis dly dly lis
+    up b! @b drop @b push 40 a! pop for @b !+ next
+    east b! 40 a! 0 9 for @+ dup !b + next !b
+
+node 702-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 11 for @ send drop next exit halt
+: halt halt
+
+node 500
+: main io b! 0x20000 !b 10000 for . . next 0 !b halt
+: halt halt
