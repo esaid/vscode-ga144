@@ -2,6 +2,16 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [1.18.2] - 2026-12-18
+
+### Fixed
+- **Flash** and **Stream** use the speed and the chip timing (`myExtension.TerminalSpeed`,
+  `myExtension.ChipTiming`) when they compile the program: a program started from the flash
+  has no PC to measure the bit time, so on a chip faster than nominal (EVB002, about +6 %)
+  its serial output was shifted. `ga144_flash.py` takes `--speed N` and `--timing P`
+  (stream, write, reset --listen). `fibonacci` started from the flash prints the right
+  numbers on an EVB002 (`--timing 6`, Winbond flash) and on the homemade kit (`--timing 0`).
+
 ## [1.18.1] - 2026-12-18
 
 ### Changed

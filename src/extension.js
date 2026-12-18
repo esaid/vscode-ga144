@@ -327,7 +327,9 @@ function activate(context) {
 
     // run ga144_flash.py as a task and report how it ended
     async function runFlashTool(taskName, args, success, failure) {
-        const taskArgs = [path.join(extensionPath, 'ga144_flash.py'), ...args];
+        const link = serialLink();
+        const taskArgs = [path.join(extensionPath, 'ga144_flash.py'), ...args,
+            '--speed', String(link.speed), '--timing', String(link.timing)];
         const gaToolsPath = path.join(extensionPath, 'ga144_script', 'ga_tools_src');
         if (fs.existsSync(path.join(gaToolsPath, 'ga_tools'))) {
             taskArgs.push('--ga-tools', gaToolsPath);

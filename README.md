@@ -18,7 +18,7 @@ homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
 
-## Version 1.18.1
+## Version 1.18.2
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -30,6 +30,11 @@ editor.
 
 ### What's new
 
+- **Flash and the chip timing (1.18.2).** A program started from the flash has no PC to
+  measure its bit time. **Flash** and **Stream** now use `myExtension.ChipTiming` (about
+  +6 for an EVB002), so the serial output is right on a chip that is not at its nominal
+  speed. In a terminal: `ga144_flash.py COM8 write foo_.ga --timing 6`, then
+  `ga144_flash.py COM8 reset --listen 10 --timing 6` with J26 OUT.
 - **Flash on any board (1.18.1).** `id`, `dump`, `save` and `write` of `ga144_flash.py` use the
   bit time measured by the ROM of node 708, so they work on the EVB002 (chip about 5 % fast)
   as on the homemade kit. Before, the flash bridge did not answer on the EVB002.
@@ -190,7 +195,7 @@ The bit time stays fixed (`unext_baud`, for the chosen speed) in these cases:
 | Setting | Default | |
 |---|---|---|
 | `myExtension.TerminalSpeed` | 460800 | speed of **Send** and **Terminal** |
-| `myExtension.ChipTiming` | 0 | only for a fixed bit time: correction (%) of the bits sent by a chip faster (+) or slower (-) than nominal |
+| `myExtension.ChipTiming` | 0 | for a program started from the flash (**Flash**, **Stream**) or with a fixed bit time: correction (%) of the bits sent by a chip faster (+) or slower (-) than nominal (about +6 for an EVB002) |
 
 **Driver settings.** A setting that differs is shown as `WARNING` with the expected value,
 it does not make the test fail. On Windows they are changed in the Device Manager, started
@@ -617,7 +622,9 @@ stream saved earlier, or a flash backup. No source file is needed.
 
 `save` copies 64 KB by default (`save backup.bin 1048576` for the whole 1 MB flash,
 `16777216` for a 16 MB one, 15 minutes). `save` never overwrites an existing file.
-J26 must be IN for all these commands, except `reset` which is used with J26 OUT.
+J26 must be IN for all these commands, except `reset` which is used with J26 OUT (the same on the EVB002).
+The program that starts from the flash keeps a fixed bit time: add `--timing P` to `write`,
+`stream` and `reset --listen` for a chip that is not at its nominal speed (`--speed N` for another speed than 460800).
 Replace `COM12` by your port (`/dev/ttyUSB0` on Linux).
 
 Example : `examples/flashblink.ga`, the LED of node 500 flashes forever.
@@ -790,6 +797,10 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.18.2
+**Flash** and **Stream** apply the chip timing (`myExtension.ChipTiming`) and the speed to the program;
+`ga144_flash.py --speed N --timing P`. Checked on an EVB002 (+6) and on the kit (0).
 
 ### 1.18.1
 **Flash**, `id`, `dump` and `save` work on any board (bit time measured by the ROM of node 708);

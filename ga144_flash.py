@@ -16,6 +16,10 @@
                             sent by node 708 (708serial.ga send)
            --delay MS       write: node 705 waits MS ms before loading the nodes
            --short          write (test): load only nodes 605..600 and 500
+           --speed N        speed of the link the program is compiled for (default 460800)
+           --timing P       % added to the bits sent by the program (chip faster than nominal,
+                            about +5 for an EVB002). A program started from the flash keeps a
+                            fixed bit time: Send and Terminal measure it, the flash cannot
 
 write: pre-compile first (gaparser2 foo.ga gives foo_.ga). The program is
 compiled by ga_tools into a bootstream for node 705 (SPI boot) instead of
@@ -59,6 +63,29 @@ except ImportError:
     sys.exit('pyserial missing: python -m pip install pyserial')
 
 
+# A program started from the flash has no PC to measure its bit time: it keeps the fixed one
+# (unext_baud). --speed N sets the speed it is compiled for and --timing P (%) lengthens its
+# bits for a chip faster than nominal (the EVB002 is about 5 % fast), as Send does.
+LINK = {'--speed': BAUD, '--timing': 0}
+
+
+def program_baud():
+    return LINK['--speed'] / (1 + LINK['--timing'] / 100)
+
+
+def take_link_options(args):
+    for option in LINK:
+        if option in args:
+            i = args.index(option)
+            try:
+                LINK[option] = int(args[i + 1])
+            except (IndexError, ValueError):
+                sys.exit(option + ' needs a number, for example --speed 460800 --timing 5')
+            del args[i:i + 2]
+    if LINK['--speed'] <= 0 or not -50 < LINK['--timing'] < 50:
+        sys.exit('--speed or --timing out of range')
+
+
 def load_ga_tools(args):
     if '--ga-tools' in args:
         i = args.index('--ga-tools')
@@ -72,12 +99,12 @@ def load_ga_tools(args):
     return ga_tools
 
 
-def compile_file(ga_tools, path):
-    """Compile a .ga file, return the chip."""
+def compile_file(ga_tools, path, baud=BAUD):
+    """Compile a .ga file, return the chip. baud sets unext_baud (bit time of 708serial.ga)."""
     ga_tools.clear_chips()
     ga_tools.optimize_0(True)
     ga_tools.optimize_plus(True)
-    ga_tools.set_baud(BAUD)
+    ga_tools.set_baud(baud)
     cwd = os.getcwd()
     os.chdir(os.path.dirname(os.path.abspath(path)))  # for include files
     try:
@@ -227,7 +254,7 @@ def stream_name(path):
 
 def build_stream(ga_tools, source, output=None, path=None, delay=0):
     """Compile source and save the flash image (the boot stream) in a file."""
-    image = make_image(ga_tools, compile_file(ga_tools, source), path, delay)
+    image = make_image(ga_tools, compile_file(ga_tools, source, program_baud()), path, delay)
     if len(image) > FLASH_SIZE:
         sys.exit('image too big')
     output = output or stream_name(source)
@@ -376,6 +403,7 @@ class Bridge:
 
     def listen(self, seconds):
         """Print the words sent by 708serial.ga send (4 bytes, 1 = exit)."""
+        self.port.baudrate = LINK['--speed']
         end = time.time() + seconds
         self.port.timeout = 0.1
         buf = []
@@ -404,6 +432,7 @@ class Bridge:
 def main():
     args = sys.argv[1:]
     ga_tools = load_ga_tools(args)
+    take_link_options(args)
     delay = 0
     if '--delay' in args:
         i = args.index('--delay')
@@ -429,7 +458,7 @@ def main():
     if cmd == 'reset':
         # no writer: only reset the chip and let it boot from the flash
         bridge = Bridge.__new__(Bridge)
-        bridge.port = serial.Serial(port_name, BAUD)
+        bridge.port = serial.Serial(port_name, LINK['--speed'])
         bridge.reset()
         bridge.listen(listen)
         bridge.port.close()
