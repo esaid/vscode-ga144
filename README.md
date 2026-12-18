@@ -94,6 +94,39 @@ udev rule (run once, effective after the next USB plug-in) :
 
 After that the latency is set automatically every time the board is plugged in.
 
+### Windows one-time setup
+
+The FTDI driver of the board has default settings (latency 16 ms, large transfer sizes) that
+make the Terminal sluggish, and RTS/modem control settings that can reset the chip when a
+program opens or closes the port. Set them once; **Test GA144** then shows `OK` for each line.
+
+1. Open a **Windows PowerShell** and start the Device Manager as administrator (accept the
+   UAC prompt):
+
+       Start-Process devmgmt.msc -Verb RunAs
+
+2. Expand **Ports (COM & LPT)**, double-click **USB Serial Port (COMx)** (the port set in
+   *Config serial*), then the **Port Settings** tab and the **Advanced...** button.
+3. Set:
+
+   | Setting | Value |
+   |---|---|
+   | USB Transfer Sizes, Receive (Bytes) | 128 |
+   | USB Transfer Sizes, Transmit (Bytes) | 128 |
+   | Latency Timer (msec) | 1 |
+   | Set RTS On Close | checked |
+   | Disable Modem Ctrl At Startup | checked |
+
+   Leave the other options as they are (no *Serial Enumerator* change needed).
+4. Click **OK** twice, then unplug and plug the USB cable again (or disable and enable the
+   port in the Device Manager) so the driver takes the new values.
+5. Check with **Test GA144** (next section): the lines *USB receive size*, *USB transmit
+   size*, *Latency timer* and *Set RTS on close + disable modem control at startup* must
+   end with `OK`.
+
+The settings are stored per USB port: if you plug the board into another USB socket, Windows
+creates a new COM port and you must repeat the steps for it.
+
 ### Test the connection
 
 **Test GA144**, in the *Config serial* view (or **Ctrl+Shift+P**, *GA144 Test*), checks that
@@ -159,7 +192,7 @@ The bit time stays fixed (`unext_baud`, for the chosen speed) in these cases:
 **Driver settings.** A setting that differs is shown as `WARNING` with the expected value,
 it does not make the test fail. On Windows they are changed in the Device Manager, started
 as administrator: *Ports (COM & LPT)*, *USB Serial Port*, *Properties*, *Port Settings*,
-*Advanced*:
+*Advanced* (step by step: [Windows one-time setup](#windows-one-time-setup)):
 
 | Setting | Expected |
 |---|---|
