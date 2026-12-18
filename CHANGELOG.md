@@ -2,7 +2,7 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
-## [Unreleased]
+## [1.18.1] - 2026-12-18
 
 ### Changed
 - `ga144_flash.py` (`id`, `dump`, `save`, `write`...) uses the bit time measured by the ROM of
@@ -12,7 +12,7 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ### Added
 - `polyforth.bin` (SST25WF080B, first 64 KB) and `polyforth_evb002.bin` (Winbond W25Q128FW,
-  16 MB) in the repository: backups of the flash of the two boards.
+  16 MB) in the repository: backups of the flash of the two boards. Writing to the Winbond W25Q128FW was tested on an EVB002 (144 KB rewritten and verified, polyForth restarts).
 
 ### Documentation
 - README: flash backups table, Winbond read test. New section "Windows one-time setup" (Device Manager started as administrator

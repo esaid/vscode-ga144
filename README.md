@@ -18,7 +18,7 @@ homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
 
-## Version 1.18.0
+## Version 1.18.1
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -30,6 +30,9 @@ editor.
 
 ### What's new
 
+- **Flash on any board (1.18.1).** `id`, `dump`, `save` and `write` of `ga144_flash.py` use the
+  bit time measured by the ROM of node 708, so they work on the EVB002 (chip about 5 % fast)
+  as on the homemade kit. Before, the flash bridge did not answer on the EVB002.
 - **A more complete library.** Write `require <lib>` in your source file and the
   pre-processor adds only the words you use. There are now 12 libraries: `delay`, `gpio`
   (pin wakeup included), `logic`, `maths`, `rom` (RAM copies of the math ROM), `async`
@@ -516,20 +519,28 @@ starts it by itself at each reset and power-up.
 | board | flash memory | size | tested here |
 |-------|--------------|------|-------------|
 | kit version 1 | SST25WF080-75-4I-SAF | 8 Mbit (1 MB) | **yes**, all the flash tests |
-| kit version 2 | Winbond W25Q128FWSIG | 128 Mbit (16 MB) | `id`, `dump` and `save` only (on an EVB002); no write |
+| kit version 2 | Winbond W25Q128FWSIG | 128 Mbit (16 MB) | **yes**, on an EVB002: `id`, `save`, `restore` (144 KB) and a write test |
 
 The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2). Reading it
-was tried on an **EVB002** (`id` shows `0x6018`, `save` copied the 16 MB); writing was not:
-check with `id`, `write` (it verifies what it wrote) and a start with J26 OUT.
+was tried on an **EVB002** (`id` shows `0x6018`, `save` copied the 16 MB). Writing was tried
+there too (2026-12-18): `restore` rewrote the first 144 KB (`0x24000` bytes: boot stream and
+nucleus) of `polyforth_evb002.bin` and verified them, a different pattern written in a free
+sector was read back exactly and erased again, and polyForth restarted normally from the
+flash. With another board, check with `id`, `write` (it verifies what it wrote) and a start
+with J26 OUT.
 
 **polyForth backups of the flash** (`save`, in the root of the repository):
 
 | File | Board | Flash | Content |
 |---|---|---|---|
-| `polyforth.bin` | homemade kit | **SST25WF080B** (1 MB) | first 64 KB, polyForth written with arrayForth |
-| `polyforth_evb002.bin` | EVB002 (Host chip) | **Winbond W25Q128FW** (16 MB) | the whole 16 MB, 15 minutes to read (about 18 KB/s); the data stop at 5 046 272, the rest is `0xFF` |
+| `polyforth.bin` | homemade kit | **SST25WF080B** (1 MB) | the whole 1 MB (1 minute), polyForth written with arrayForth: boot stream at 0 (24 KB), nucleus at `0x20000` (10 KB) |
+| `polyforth_evb002.bin` | EVB002 (Host chip) | **Winbond W25Q128FW** (16 MB) | the whole 16 MB, 15 minutes to read (about 18 KB/s): boot stream at 0, the same nucleus at `0x20000`, then the polyForth source text from `0x24000` to 5 046 272 (4.7 MB, it does not fit in the 1 MB of the kit); the rest is `0xFF` |
 
-`restore polyforth.bin` puts polyForth back on the SST25WF080B kit. **Do not restore
+`restore polyforth.bin` puts polyForth back on the SST25WF080B kit (1 minute to read, about as long to write).
+`write` refuses a `.bin` larger than 1 MB (it only takes boot streams): use `restore` for a
+full image, from a terminal. A partial restore is possible: `restore` erases and writes only
+the length of the file, so a file cut at `0x24000` bytes rewrites the boot stream and the
+nucleus only. **Do not restore
 `polyforth_evb002.bin` on another board** (other flash, other chip): it is a backup of that
 EVB002. On the EVB002 the chip is about 5 % fast, which is why `ga144_flash.py` no longer
 times its serial bits with a fixed loop but with the bit time measured by the ROM of node
@@ -553,8 +564,8 @@ Reading and writing are the same on both chips (from their datasheets):
 The difference is the write protection: the SST has one status register, the Winbond three.
 `01h 00` clears only the first one, and the `CMP` bit of the second one *inverts* the
 protection (the whole memory is protected when `CMP` = 1 and the first register is 0). It is
-0 on a new chip. For the Winbond the script also sends `31h 00` before writing (not tried
-on a real W25Q128FW). The third register (`WPS`, factory 0) is not touched.
+0 on a new chip. For the Winbond the script also sends `31h 00` before writing (used on a
+real W25Q128FW, see above). The third register (`WPS`, factory 0) is not touched.
 
 * SST25WF080-75-4I-SAF is the reference of the bill of materials of kit version 1. The tested
   chip identifies itself as an **SST25WF080B** (JEDEC id `62 16 14`, `id` shows `0x1614`).
@@ -779,6 +790,10 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.18.1
+**Flash**, `id`, `dump` and `save` work on any board (bit time measured by the ROM of node 708);
+flash backups `polyforth.bin` and `polyforth_evb002.bin`; Windows serial port setup in the README.
 
 ### 1.18.0
 **Send** and **Terminal** work on any board and at any speed: the serial words use the bit
