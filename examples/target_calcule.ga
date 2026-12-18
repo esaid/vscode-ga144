@@ -1,0 +1,36 @@
+chip host
+\ Two chips working together on an EVB002 (Host on COM8, jumpers J34/J35/J22 as for target_sync.ga):
+\   Target node 001 COMPUTES the squares 1, 4, 9 ... 100 (sum of odd numbers) and sends them
+\   through the SERDES to Host node 701, which adds them up and passes them on to node 708,
+\   which PRINTS them on COM8: 111 (alive), the 10 squares, then their sum 385.
+\ Run: python ga144_target.py COM8 COM10 examples/target_calcule_.ga --both --timing 0
+\ The SERDES has no flow control and must be fed in one burst: 001 sends the 10 words back to back
+\ (dly 12) and 701 stores them in its RAM (@b !+, buffer at address 40) BEFORE forwarding anything:
+\ forwarding each word to 708 while they arrive (slow chain), or pausing 110 us between words,
+\ gave garbage (262142 = 0x3FFFE = idle line).
+\ "chip host" must be the first line of the file.
+node 701
+: lis io a! 0x15555 ! data a! 0x3FFFE dup ! ;
+: main east b! 111 !b lis
+    up b! @b drop @b push 40 a! pop for @b !+ next
+    east b! 40 a! 0 9 for @+ dup !b + next !b
+
+node 702-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 11 for @ send drop next exit halt
+: halt halt
+
+chip target
+node 1
+: dly 12 for unext ;
+: gap 60 for unext ;
+: wait 3000 for 262143 for unext next ;
+: tx data a! 1 ! io a! 0x20000 ! up a! gap 9 ! gap
+    0 1 9 for dup push + dly dup ! pop 2 + next drop drop ;
+: main wait tx
