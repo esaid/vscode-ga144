@@ -4,6 +4,8 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-19
+
 ### Added
 - EVB002, Host and Target chips (new README section "EVB002 : the Host and Target chips"):
   - `ga144_target.py COM8 COM10 foo_.ga [--both] [--time] [--listen N] [--timing P]` boots the

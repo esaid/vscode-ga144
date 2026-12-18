@@ -18,7 +18,7 @@ homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
 
-## Version 1.18.2
+## Version 1.19.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -30,6 +30,10 @@ editor.
 
 ### What's new
 
+- **EVB002, two chips (1.19.0).** `ga144_target.py` boots a Host + Target program, reads both
+  USB ports and can reset the Target; new examples for the sync link, the SERDES (both directions,
+  boot of the Target), delay lines (AB005), port execution (AB004), the transparent bridge (AB006)
+  and Ganglia Mark 2 (AN017), also on the Target through the bridge. See "EVB002 : the Host and Target chips".
 - **Flash and the chip timing (1.18.2).** A program started from the flash has no PC to
   measure its bit time. **Flash** and **Stream** now use `myExtension.ChipTiming` (about
   +6 for an EVB002), so the serial output is right on a chip that is not at its nominal
@@ -911,6 +915,9 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.19.0
+EVB002 Host and Target: `ga144_target.py`, SERDES, delay line, bridge and Ganglia examples (see CHANGELOG).
 
 ### 1.18.2
 **Flash** and **Stream** apply the chip timing (`myExtension.ChipTiming`) and the speed to the program;
