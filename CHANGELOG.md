@@ -12,6 +12,7 @@ All notable changes to the "ga144" extension are documented in this file.
   - `examples/target_serdes.ga`: SERDES Host 701 to Target 001, 250001 words checked.
   - `examples/target_serdes_rev.ga`, `target_serdes_rev2.ga`: SERDES Target 001 to Host 701.
   - `examples/target_calcule.ga`: the Target computes squares, the Host adds and prints them.
+  - `examples/delayline.ga`: delay line of AB005 (nodes 601, 600, 700 as a FIFO of 192 words, port execution only).
   - `examples/target_big_host.ga`, `target_big_prog.ga` and `source_python/gen_serdes_boot.py`: a bigger
     Target program (up to 64 words) sent through the SERDES, the frame is kept in the RAM of Host node 601
     and read by node 701 with port execution.

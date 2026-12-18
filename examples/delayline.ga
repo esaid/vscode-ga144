@@ -1,0 +1,39 @@
+chip host
+\ Delay line of AB005 (documentation/delay_lines_using_more_nodes_as_64_word_storage.pdf):
+\ nodes 601, 600, 700 hold 3 x 64 = 192 words without any code in use. Ring: 701 -> 601 -> 600 -> 700 -> 701.
+\ Each node starts with B = next node, A = 0, ten stack cells W1 W2 W1 W2 ... and P = the port of the
+\ previous node (`north push ... ;` puts the port on the return stack, `;` jumps to it). To insert a
+\ word, 701 writes W1 n W2 to node 601 and reads back W1 (dropped), the oldest word, W2 (dropped).
+\   W1 = x9D0A = !b @p @ .     sends W1, takes the new word from the port, reads the oldest from RAM
+\   W2 = x9822 = !b !+ !b .    sends the oldest, stores the new word, sends W2
+\ Test: 701 sends the numbers i = 0, 1, 2 ...; the output must be i - 192 (192 words later).
+\ 192 words are sent first (the output is the old content of the RAM), then M words are checked.
+\ Prints 111, marker 201, marker 202, number of errors (0). Run:
+\   python ga144_target.py COM8 COM10 examples/delayline_.ga --both --time
+\ "chip host" must be the first line of the file.
+node 601
+: main west b! 0 a! north push 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A ;
+node 600
+: main north b! 0 a! east push 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A ;
+node 700
+: main east b! 0 a! south push 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A ;
+node 701
+: >dly ( n ) 0x9D0A !b !b 0x9822 !b ;
+: swap over push push drop pop pop ;
+: <dly ( - n ) @ drop @ @ drop ;
+: main east b! 111 !b 500 for 262143 for unext next
+    south b! west a! 0 191 for dup >dly <dly drop 1 + next drop
+    east b! 201 !b south b!
+    0 0 49999 for dup 192 + >dly <dly over or push swap pop + swap 1 + next drop
+    east b! 202 !b !b
+
+node 702-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 3 for @ send drop next exit halt
+: halt halt
