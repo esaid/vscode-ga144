@@ -2,6 +2,13 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [Unreleased]
+
+### Documentation
+- README: new section "Windows one-time setup" (Device Manager started as administrator
+  with PowerShell, USB transfer sizes 128/128, latency timer 1 ms, *Set RTS On Close*,
+  *Disable Modem Ctrl At Startup*).
+
 ## [1.18.0] - 2026-12-17
 
 ### Changed
