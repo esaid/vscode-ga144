@@ -700,6 +700,7 @@ need the cable of port C to read the Target):
 | Throughput | the master loop reached about 25 million words per second (about 450 Mbit/s) without any sign of saturation; no error was proven above 14 million words per second (250 Mbit/s) |
 | Boot of the Target through the SERDES, nothing sent over the synchronous link: `examples/target_serdes_boot.ga` | the Host resets the Target (node 500), then node 701 sends it a boot frame; the Target answers and the Host prints `111 11 22 33` on COM8 (3 runs out of 3) |
 | Bigger Target program through the SERDES: `examples/target_big_host.ga` + `target_big_prog.ga`, frame made by `source_python/gen_serdes_boot.py` | the program of node 001 (35 words, up to 64) is assembled by ga-tools, stored in the RAM of Host node 601 and read by node 701 with port execution; the Host prints `111 1 4 9 ... 100 385` (3 runs out of 3) |
+| SERDES buffer: `examples/serdes_buffer.ga` (the Target sends 150 words in one burst, Host node 701 pushes them into a delay line of nodes 702-704, node 705 checks them) | 150 words, 0 error at about 70 ns per word; at 8 turns of delay and below words are lost |
 | Delay line of AB005, a FIFO of 192 words in three nodes without code: `examples/delayline.ga` (Host only) | 250000 numbers come back 192 words later with 0 error (about 150 ns per word through the ring) |
 | A program that really uses both chips: `examples/target_calcule.ga` | the Target computes the squares 1 to 100, the Host adds them and prints `111 1 4 9 16 25 36 49 64 81 100 385` on COM8 |
 

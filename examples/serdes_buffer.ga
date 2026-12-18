@@ -1,0 +1,52 @@
+chip host
+\ SERDES receive buffer = delay line of AB005 (see delayline.ga). Before, node 701 could keep only ~10
+\ words (64 words of RAM) because the SERDES has no flow control and must be read at once. Here the
+\ Target 001 sends a burst of 150 pseudo-random words and 701 pushes each one into a delay line made of
+\ nodes 702, 703, 704 (3 x 64 = 192 words, no code in use) as soon as it arrives. Node 705 reads what
+\ comes out of the line, drops the 192 first words (old RAM content: 150 words in, then 192 dummy words
+\ pushed to flush the line), then compares the next 150 with the same generator and prints the error
+\ mask (0 = no error) and 150 on COM8 through 706, 707, 708.
+\ Run: python ga144_target.py COM8 COM10 examples/serdes_buffer_.ga --both
+\ (the Target is loaded by the Host over the synchronous link, as target_calcule.ga).
+\ The pace of the Target is its `dly` (D turns of unext, ~2.3 ns each, plus the loop): D = 12 (~70 ns per word) and 10
+\ work, D = 8 and less hang (words lost). 701 must listen BEFORE the Target sends (no wait in 701).
+\ Altering the generator of the Target (0x2CD80) gives a non-zero mask.
+\ "chip host" must be the first line of the file.
+node 701
+: rcv ( - n ) 0x3FFFE @ over or or ;
+: lis io a! 0x15555 ! data a! 0x3FFFE dup ! ;
+: >dly ( n ) 0x9D0A !b !b 0x9822 !b ;
+: main east b! lis up a! @ drop 149 for rcv >dly next
+    191 for 0 >dly next
+
+node 702-704
+: main east b! 0 a! west push 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A 0x9822 0x9D0A ;
+
+node 705
+: ran ( n - n ) -if 2* 0x2CD81 or ; then 2* ;
+: swap over push push drop pop pop ;
+: <dly ( - n ) @ drop @ @ drop ;
+: main west a! east b! 200 !b 191 for <dly drop next 201 !b
+    0 12345 149 for ran <dly over or push swap pop + swap next drop
+    !b 150 !b
+
+node 706-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 3 for @ send drop next exit halt
+: halt halt
+
+chip target
+node 1
+: ran ( n - n ) -if 2* 0x2CD81 or ; then 2* ;
+: dly 12 for unext ;   \ pace of the Target: 12 and 10 work, 8 and below lose words (701 cannot follow)
+: gap 60 for unext ;
+: wait 3000 for 262143 for unext next ;
+: tx data a! 1 ! io a! 0x20000 ! up a! gap 12345 149 for dly ran dup ! next drop ;
+: main wait tx stop
+: stop stop

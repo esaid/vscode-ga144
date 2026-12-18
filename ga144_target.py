@@ -148,6 +148,9 @@ def main():
                     events.append((when, tag + str(buf[1] | (buf[2] << 8) | ((buf[3] & 3) << 16))))
                     buf = []
     raw = sum(len(d) for d in got.values())
+    if os.environ.get('GA_DEBUG'):
+        for name, data in got.items():
+            print(name, len(data), 'bytes', bytes(b for _, b in data[:24]).hex())
     for when, text in sorted(events, key=lambda e: e[0]):
         print((('%8.3f s  ' % (when - t0)) if stamp else '') + text, flush=True)
     if not raw:
