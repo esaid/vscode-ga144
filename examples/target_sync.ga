@@ -1,0 +1,23 @@
+chip host
+\ Host -> Target link test on the EVB002 (two chips). "chip host" must be the FIRST line of
+\ the file: a comment before it makes ga_tools create a third, empty chip.
+\ Boot the HOST through USB port A (COM8): node 708 of the host forwards the stream to its
+\ node 300, node 500 resets the TARGET, node 300 sends the Target its program over the
+\ synchronous link (jumpers J34 and J35, J22 pin 1 for the reset).
+\ The TARGET runs the program below and sends its numbers from its node 708 to USB port C
+\ (COM10): 100 200 300 400 500, not the Fibonacci numbers of the flash.
+node 708
+: main io b! ;
+
+chip target
+node 708
+include 708serial.ga
+
+: main
+    io b!
+    100 send drop
+    200 send drop
+    300 send drop
+    400 send drop
+    500 send drop
+    exit
