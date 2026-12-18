@@ -812,6 +812,44 @@ holds the pin low (pressed = 1).
 | `portpoll.ga` | reads the status bits of `io` to work while the neighbour is not writing | OK (serial) |
 | `multiport.ga` | sleeps on two ports at once | OK (serial), wrong values with three ports, cause unknown |
 
+### Delay, ROM maths and serial helpers
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `ledpulse.ga` `ledpulse2.ga` `ledpulse500.ga` | LED pulses with the `delay` and `gpio` libraries | OK (user) |
+| `square_waves.ga` | square waves on a pin (nodes 517 and others) | not checked here |
+| `fir708.ga` `interp708.ga` | RAM copies of the ROM words `taps` and `interp` in node 708 (`Libraries/rom.ga`) | OK (serial) |
+| `test708serial.ga` `708serial.ga` `708serial-ASM.ga` `708recv.ga` `600serial.ga` | serial send and receive words included by the other programs (708 transmit, 708 receive, node 600 variant) | `708serial` and `708recv` OK (serial) |
+| `flashblink.ga` | flash boot test, the LED on node 500 flashes | OK (user) |
+
+### Include files (not run alone)
+
+| file | used by |
+|------|---------|
+| `i2cnodes.ga` | `i2cscan.ga` `i2cid.ga` `i2ctemp.ga` `i2cpress.ga` |
+| `i2snodes.ga` `iirnodes.ga` | `i2smic.ga` `i2srec.ga` `i2sfilt.ga` `i2sled.ga` `spectre.ga` |
+| `sram.ga` `sram-minimal-master.ga` | `sram-demo.ga` `sramtest.ga` |
+| `flashwriter.ga` | `ga144_flash.py` (flash writer and reader on node 705) |
+
+### EVB002: Host and Target chips
+
+These programs need the EVB002 board with its jumpers (see the section "EVB002 : the Host and Target chips").
+Run them with `python ga144_target.py COM8 COM10 examples/<name>_.ga --both` after the pre-compilation
+(`--reset-target` first if the previous run left the Target in a bad state; the file `target_big_host.ga` is a
+template, see below). The results are printed by node 708 of the Host (COM8) or of the Target (COM10).
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `target_sync.ga` | the Host boots the Target over the synchronous link, the Target prints 100 200 300 400 500 | OK (serial) |
+| `target_serdes.ga` | SERDES Host 701 to Target 001, 250001 words checked, with a timing marker | OK (serial) |
+| `target_serdes_rev.ga` `target_serdes_rev2.ga` | SERDES Target 001 to Host 701, 4 words then 250001 words checked | OK (serial) |
+| `target_calcule.ga` | the Target computes the squares 1 to 100, the Host adds and prints them (385) | OK (serial) |
+| `target_serdes_boot.ga` | the Target is booted through the SERDES, nothing sent over the synchronous link (Host file alone) | OK (serial) |
+| `target_big_host.ga` `target_big_prog.ga` | a bigger Target program (35 words) sent through the SERDES, kept in node 601 and read by port execution; `source_python/gen_serdes_boot.py` writes `target_big.ga` | OK (serial) |
+| `delayline.ga` | delay line AB005: nodes 601, 600, 700 as a FIFO of 192 words (Host file alone) | OK (serial), 250000 words |
+| `serdes_buffer.ga` | the delay line as a SERDES receive buffer, a burst of 150 words | OK (serial) |
+| `bridge.ga` `bridge_long.ga` | transparent port bridge AB006: Host node 400 to Target node 400, 10 then 20000 words | OK (serial), about 5 µs per word |
+
 ### ga-tools examples
 
 | program | state |
