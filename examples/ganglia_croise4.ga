@@ -1,0 +1,115 @@
+chip host
+\ Three Ganglia paths arriving together at node 503 by the west (A), north (C) and east (B) ports, written by
+\ source_python/gen_ganglia_croise4.py (X waits 0 x 262143 turns before warm). With 0 it prints 111 333 222 (A C B); with a wait the frames
+\ blocked together at X corrupt (A and B: 222 222) or deadlock (see the generator).
+\ Run: python ga144_target.py COM8 COM10 examples/ganglia_croise4_.ga --both
+\ "chip host" must be the first line of the file.
+node 601
+: tbl , 74101 , 74197 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 501
+: tbl , 74101 , 74197 , 74053 , 74005
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 502
+: tbl , 74197 , 74101 , 74053 , 74005
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 503
+: tbl , 74101 , 74197 , 74053 , 74005
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 603
+: tbl , 74101 , 74197 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 604
+: tbl , 74197 , 74101 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 504
+: tbl , 74197 , 74101 , 74053 , 74005
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 403
+: dat , 100 , 111 , 222 , 333
+: main warm
+
+node 701
+: fr , 74005 , 73762 , 0 , 2 , 7 , 8 , 131075 , 19122 , 1 , 31154
+: main 500 for 262143 for unext next south b! 0 a! 9 for @+ !b next south a! @ push
+     pop east b! !b
+
+node 702
+wire west east
+
+node 703
+: fr , 74005 , 73762 , 0 , 2 , 7 , 131075 , 19122 , 3 , 31154
+: main 500 for 262143 for unext next south b! 0 a! 8 for @+ !b next south a! @ push
+    west a! @ east b! !b pop east b! !b
+
+node 704
+: fr , 74005 , 73762 , 0 , 2 , 7 , 5 , 131075 , 19122 , 2 , 31154
+: main 500 for 262143 for unext next south b! 0 a! 9 for @+ !b next south a! @ push
+    west a! @ east b! !b @ east b! !b pop east b! !b
+
+node 705-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 2 for @ send drop next exit halt
+: halt halt
