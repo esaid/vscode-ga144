@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Write examples/ganglia.ga: a surface of Ganglia Mark 2 (AN017) on the Host chip of an EVB002.
 
-  python source_python/gen_ganglia.py > examples/ganglia.ga
+  python source_python/gen_ganglia.py [--poll] > examples/ganglia.ga
+
+--poll: every ganglion has its own idle loop (polls io, reads ONE port) instead of the ROM `warm` (examples/ganglia_poll.ga).
 
 The ganglion program is written here in ga-tools (same frame format as the application note: focusing
 call, call to `pump`, reply count - 1, payload count - 1, path words e- ---- nnnn nnnn nndd, payload).
@@ -16,6 +18,7 @@ from ga_tools.assembler import compile_string
 GANGLIA = [601, 602, 603, 604, 502]
 TARGETS = [605, 402]
 SOURCE = 701
+POLL = '--poll' in sys.argv
 
 CODE = """\
 : aim dup 3 and b! @b dup b! !b @CALLPUMP@ ;
@@ -27,6 +30,23 @@ CODE = """\
 : pump pop a! @ dup push @ dup push push push turn ;
 : main warm
 """
+
+
+MASK = {0x145: 0x200, 0x175: 0x800, 0x115: 0x2000, 0x1D5: 0x8000}   # port address -> bit of io (neighbour writing)
+
+
+def poll_code(code, coord, senders):
+    """ganglion code with its own idle loop instead of the ROM `warm` (multiport read hazard, see
+    gen_ganglia_croise4.py --poll): reads io, finds the neighbour that is writing and jumps into that ONE port.
+    `pump` drops the return address of the focus call so that the end of a frame returns into the loop."""
+    body = (': go push ;\n: try push over and if drop drop pop go idle ; then drop pop drop ;\n: idle io b! @b')
+    north, east, south, west = defs.node_ports(coord)
+    # only the neighbours that can send a frame (the source or another ganglion) are polled: 4 ports do not fit in 64 words
+    for nb, pa in ((coord + 100, north), (coord + 1, east), (coord - 100, south), (coord - 1, west)):
+        if nb in senders:
+            body += ' 0x%X 0x%X try' % (MASK[pa], pa)
+    body += ' drop idle ;\n: main idle\n'
+    return code.replace(': pump pop a!', ': pump pop a! pop drop').replace(': main warm\n', body)
 
 
 def port_call(coord, d):
@@ -70,7 +90,8 @@ def main():
            '\\ "chip host" must be the first line of the file.']
     for c in GANGLIA:
         out.append('node %d' % c)
-        out.append(table(c) + CODE.replace('@CALLPUMP@', '0x%X' % callpump))
+        code = poll_code(CODE, c, set(GANGLIA) | {SOURCE}) if POLL else CODE
+        out.append(table(c) + code.replace('@CALLPUMP@', '0x%X' % callpump))
     for c in TARGETS:
         out.append('node %d\n: dat , 111 , 222 , 333 , 444\n: main warm\n' % c)
     # source

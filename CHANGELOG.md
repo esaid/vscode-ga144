@@ -17,6 +17,9 @@ All notable changes to the "ga144" extension are documented in this file.
 - Ganglia: a node idle loop that polls `io` and reads one port (`examples/ganglia_croise4_poll.ga`,
   `gen_ganglia_croise4.py --poll`) removes that corruption and those deadlocks: all combinations of the three
   frames are correct with the node held while the frames wait together.
+- Ganglia: `examples/ganglia_poll.ga` (`gen_ganglia.py --poll`), all the ganglia of `ganglia.ga` with the polling idle loop.
+- `examples/relay_conflit.ga` (`gen_relay_conflit.py`): the ROM `relay` chains have the same multiport hazard as Ganglia
+  (two packets waiting together at one node give a garbage value); documented why the polling loop cannot be reused as is.
 
 ## [1.19.1] - 2026-12-20
 

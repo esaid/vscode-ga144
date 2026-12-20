@@ -1,0 +1,34 @@
+chip host
+\ Do two relay packets that wait together at the same node corrupt each other like Ganglia frames do?
+\ Written by source_python/gen_relay_conflit.py (R = 704 held 1500 x 262143 turns, ROM warm). Sources 703 (111) and 604 (222).
+\ "chip host" must be the first line of the file.
+
+node 704
+: main east b! 1500 for 262143 for unext next warm
+
+node 703
+: >relay @p ! ;
+    .. a relay ..
+: >store ( v - ) @p ! ! ;
+    .. @p !b ..
+: main 500 for 262143 for unext next east a! >relay 0 ! 1 ! 111 >store halt
+: halt halt
+
+node 604
+: >relay @p ! ;
+    .. a relay ..
+: >store ( v - ) @p ! ! ;
+    .. @p !b ..
+: main 500 for 262143 for unext next north a! >relay 0 ! 1 ! 222 >store halt
+: halt halt
+
+node 705-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 1 for @ send drop next exit halt
+: halt halt

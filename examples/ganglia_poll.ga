@@ -1,0 +1,132 @@
+chip host
+\ Surface of Ganglia Mark 2 (AN017), written by source_python/gen_ganglia.py. Host chip, one chip
+\ only (python ga144_target.py COM8 COM10 examples/ganglia_.ga --both).
+\ Node 701 sends 3 Ganglion frames to node 601 and prints the replies through 702..707 and 708:
+\   1. path E3 (601 602 603 604), delivery to node 605: read RAM[2]            -> 333
+\   2. path E1, S1 (601 602 502), delivery to node 402 (a turn): read RAM[1]   -> 222
+\   3. same path as 1: write 777 at RAM[10] of 605 then read it back         -> 777
+\ The nodes 605 and 402 have no code but `warm` and a table of values at address 0.
+\ "chip host" must be the first line of the file.
+node 601
+: tbl , 74101 , 74197 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! pop drop @ dup push @ dup push push push turn ;
+: go push ;
+: try push over and if drop drop pop go idle ; then drop pop drop ;
+: idle io b! @b 0x2000 0x115 try 0x800 0x175 try drop idle ;
+: main idle
+
+node 602
+: tbl , 74197 , 74101 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! pop drop @ dup push @ dup push push push turn ;
+: go push ;
+: try push over and if drop drop pop go idle ; then drop pop drop ;
+: idle io b! @b 0x8000 0x1D5 try 0x200 0x145 try 0x800 0x175 try drop idle ;
+: main idle
+
+node 603
+: tbl , 74101 , 74197 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! pop drop @ dup push @ dup push push push turn ;
+: go push ;
+: try push over and if drop drop pop go idle ; then drop pop drop ;
+: idle io b! @b 0x800 0x175 try 0x8000 0x1D5 try drop idle ;
+: main idle
+
+node 604
+: tbl , 74197 , 74101 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! pop drop @ dup push @ dup push push push turn ;
+: go push ;
+: try push over and if drop drop pop go idle ; then drop pop drop ;
+: idle io b! @b 0x800 0x175 try drop idle ;
+: main idle
+
+node 502
+: tbl , 74197 , 74101 , 74053 , 74005
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! pop drop @ dup push @ dup push push push turn ;
+: go push ;
+: try push over and if drop drop pop go idle ; then drop pop drop ;
+: idle io b! @b 0x200 0x145 try drop idle ;
+: main idle
+
+node 605
+: dat , 111 , 222 , 333 , 444
+: main warm
+
+node 402
+: dat , 111 , 222 , 333 , 444
+: main warm
+
+node 701
+: fr , 74005
+    , 73762
+    , 0
+    , 2
+    , 131084
+    , 19122
+    , 2
+    , 31154
+    , 74005
+    , 73762
+    , 0
+    , 2
+    , 4
+    , 131079
+    , 19122
+    , 1
+    , 31154
+    , 74005
+    , 73762
+    , 0
+    , 6
+    , 131084
+    , 19122
+    , 10
+    , 22706
+    , 777
+    , 19122
+    , 10
+    , 31154
+: rx south a! @ east b! !b south b! ;
+: main east b! 111 !b south b! 0 a! 7 for @+ !b next east b! 150 !b south b! rx
+    8 a! 8 for @+ !b next rx
+    17 a! 11 for @+ !b next rx
+
+node 702-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 4 for @ send drop next exit halt
+: halt halt
