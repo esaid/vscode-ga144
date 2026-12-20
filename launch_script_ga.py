@@ -26,6 +26,9 @@ if os.name == 'nt':  # Windows
 if os.name == 'posix':  # Linux ou autre
     ga_script = os.path.join(pathExtension,'ga144_script','linux', './ga').replace("\\", os.sep)
     args = [arg.replace('\\', os.sep) for arg in args]   # Remplacer \ par / pour Linux
+    # a vsix built on Windows loses the exec bit of the Linux binaries
+    if not os.access(ga_script, os.X_OK):
+        os.chmod(ga_script, os.stat(ga_script).st_mode | 0o111)
 commande = [ga_script] + args
 
 # Afficher le script et les arguments (pour le débogage)

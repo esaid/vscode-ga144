@@ -32,6 +32,9 @@ if os.name == 'nt':  # Windows
 if os.name == 'posix':  # Linux ou autre
     script = os.path.join( ga_script,'linux', './gaparser2')
     args = [arg.replace('\\', '/') for arg in args]   # Remplacer \ par / pour Linux
+    # a vsix built on Windows loses the exec bit of the Linux binaries
+    if not os.access(script, os.X_OK):
+        os.chmod(script, os.stat(script).st_mode | 0o111)
 
 # Afficher le script et les arguments (pour le débogage)
 # print(f"\nExécution de : {script} avec les arguments : {args}\n")

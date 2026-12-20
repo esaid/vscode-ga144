@@ -23,7 +23,11 @@ import ga144_autoserial
 def ga_path(extension):
     if os.name == 'nt':
         return os.path.join(extension, 'ga144_script', 'windows', 'ga.exe')
-    return os.path.join(extension, 'ga144_script', 'linux', 'ga')
+    ga = os.path.join(extension, 'ga144_script', 'linux', 'ga')
+    # a vsix built on Windows loses the exec bit of the Linux binaries
+    if not os.access(ga, os.X_OK):
+        os.chmod(ga, os.stat(ga).st_mode | 0o111)
+    return ga
 
 
 def run_ga(ga, ga_file, baud, quiet):
