@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write examples/ganglia_croise4.ga: THREE Ganglia paths that meet at one node X = 503 (Host chip).
 
-  python source_python/gen_ganglia_croise4.py [--attente W] [--seul ACB] [--decale D] [--depart W] > examples/ganglia_croise4.ga
+  python source_python/gen_ganglia_croise4.py [--attente W] [--seul ACB] [--decale D] [--depart W] [--poll] > examples/ganglia_croise4.ga
 
 X has 4 links, so at most two paths can use it with disjoint links; here three frames ARRIVE at X by three different
 ports (west, north, east) and all leave by the south port to the data node 403, which they read at RAM[1], [2], [3]:
@@ -16,6 +16,10 @@ The sources 701, 703, 704 are on the print chain and push the replies east in th
   writing their first word to X: X then sees several writers waiting at once. RESULT (EVB002): any such pair or trio
   corrupts (A+B prints 222 222) or deadlocks (A+C, C+B, A+C+B); a single frame is fine. This is the multiport read hazard
   of multiport.ga (`warm` = ROM `await` reads all the ports of the node in one read).
+--poll: node X does NOT use the ROM `warm` but its own idle loop: it reads `io`, looks at which neighbour is writing
+  (bits 15/13/11/9 = right/down/left/up = ports 0x1D5/0x115/0x175/0x145) and jumps into that ONE port (`push ;` with the port
+  address in T: P becomes the port, the frame executes from it exactly as after a `call` from warm), then starts again. `pump` also drops the return address of the focus call (with warm it points back to the multiport
+  idle, with a single port it would leave X listening to that one port only).
 --seul ACB: keep only the listed frames.  --decale D: C starts D turns after A and B 2 D turns after A.
 """
 import sys, os
@@ -29,6 +33,7 @@ GANGLIA = [601, 501, 502, 503, 603, 604, 504]
 
 def main():
     wait = int(sys.argv[sys.argv.index('--attente') + 1]) if '--attente' in sys.argv else 0
+    poll = '--poll' in sys.argv
     text = 'chip x\nnode 601\n%s%s\n' % (table(601), CODE.replace('@CALLPUMP@', '0x12000'))
     node = compile_string(text)['x'].node(601)
     callpump = 0x12000 | node.symbols['pump'].word_addr
@@ -46,17 +51,34 @@ def main():
     fb = frame(704, [seg(1, S), seg(1, W), seg(0, S, True)], 2)
     out = ['chip host',
            '\\ Three Ganglia paths arriving together at node 503 by the west (A), north (C) and east (B) ports, written by',
-           '\\ source_python/gen_ganglia_croise4.py (X waits %d x 262143 turns before warm). With 0 it prints 111 333 222 (A C B); with a wait the frames' % wait,
-           '\\ blocked together at X corrupt (A and B: 222 222) or deadlock (see the generator).',
+           *(('\\ source_python/gen_ganglia_croise4.py --poll: node 503 has its own idle loop (polls io, reads ONE port) instead of the ROM warm,',
+            '\\ and is held %d x 262143 turns by node 403 so that the 3 frames wait together: all pass, prints 111 333 222.' % wait) if poll else
+           ('\\ source_python/gen_ganglia_croise4.py (X waits %d x 262143 turns before warm). With 0 it prints 111 333 222 (A C B); with a wait the frames' % wait,
+            '\\ blocked together at X corrupt (A and B: 222 222) or deadlock (see the generator).')),
            '\\ Run: python ga144_target.py COM8 COM10 examples/ganglia_croise4_.ga --both',
            '\\ "chip host" must be the first line of the file.']
     for c in GANGLIA:
         code = CODE.replace('@CALLPUMP@', '0x%X' % callpump)
-        if c == 503 and wait > 0:
-            code = code.replace(': main warm', ': wait %d for 262143 for unext next ;\n: main wait warm' % wait)
+        if c == 503:
+            pre = (': wait %d for 262143 for unext next ;\n' % wait) if wait > 0 and not poll else ''
+            call = ('south a! @ drop ' if poll else 'wait ') if wait > 0 else ''   # poll: 403 releases X (X has no room for a delay loop)
+            if poll:
+                mask = {0x145: 0x200, 0x175: 0x800, 0x115: 0x2000, 0x1D5: 0x8000}
+                north, east, south, west = defs.node_ports(503)
+                body = (': go push ;\n'
+                        ': try push over and if drop drop pop go idle ; then drop pop drop ;\n'
+                        ': idle io b! @b')
+                for pa in (west, north, east):
+                    body += ' 0x%X 0x%X try' % (mask[pa], pa)
+                body += ' drop idle ;\n'
+                code = code.replace(': pump pop a!', ': pump pop a! pop drop')   # drop the return address of the focus call: the end `;` then returns into idle
+                code = code.replace(': main warm', pre + body + ': main %sidle' % call)
+            elif wait > 0:
+                code = code.replace(': main warm', pre + ': main wait warm')
         out.append('node %d' % c)
         out.append(table(c) + code)
-    out.append('node 403\n: dat , 100 , 111 , 222 , 333\n: main warm\n')
+    rel = (': main %d for 262143 for unext next north b! 0 !b warm\n' % wait) if (poll and wait > 0) else ': main warm\n'
+    out.append('node 403\n: dat , 100 , 111 , 222 , 333\n' + rel)
     fr = lambda f: ': fr ' + ' '.join(', %d' % x for x in f)
     dec = int(sys.argv[sys.argv.index('--decale') + 1]) if '--decale' in sys.argv else 0
     depart = int(sys.argv[sys.argv.index('--depart') + 1]) if '--depart' in sys.argv else 500
