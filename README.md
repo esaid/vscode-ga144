@@ -35,7 +35,8 @@ editor.
 - **EVB002, two chips (1.19.0).** `ga144_target.py` boots a Host + Target program, reads both
   USB ports and can reset the Target; new examples for the sync link, the SERDES (both directions,
   boot of the Target), delay lines (AB005), port execution (AB004), the transparent bridge (AB006)
-  and Ganglia Mark 2 (AN017), also on the Target through the bridge. See "EVB002 : the Host and Target chips".
+  and Ganglia Mark 2 (AN017), also on the Target through the bridge. See "EVB002 : the Host and Target chips"
+  and "Ganglia Mark 2 (AN017)".
 - **Flash and the chip timing (1.18.2).** A program started from the flash has no PC to
   measure its bit time. **Flash** and **Stream** now use `myExtension.ChipTiming` (about
   +6 for an EVB002), so the serial output is right on a chip that is not at its nominal
@@ -756,6 +757,75 @@ Things to know:
 * Jumper J26 (no boot) of the EVB002 is the same as on the kit: IN to use the flash bridge,
   OUT to start from the flash.
 
+## Ganglia Mark 2 (AN017) : source-routed messages
+
+Ganglia is a small routing protocol of GreenArrays (application note AN017,
+`documentation/ganglia2_mark_a_dynamic_message_routing_surface.pdf`). A frame carries its own route: each
+**ganglion** node reads the first words, forwards the rest to the next node, and the last ganglion hands the
+**payload** (ordinary instructions) to a **data node** with no program of its own, which executes it by port
+execution (AB004). The answer travels back along the same route. The code of the ganglion (cf block 2292) is
+written in ga-tools in `source_python/gen_ganglia.py`, and the other `gen_ganglia_*.py` scripts write the examples
+below. All of them were run on the Host chip of an EVB002 (Target through the bridge for two of them).
+
+### Frame format
+
+`[focus call] [call pump] [reply count - 1] [payload count - 1] [path words] [payload]`
+
+* The **focus** is a `call` to the port of the source, so that the answer finds its way back.
+* A **path word** is `(0x20000 if last) | n << 2 | direction` with E = 0, W = 1, N = 2, S = 3 (N is the
+  increasing row). A segment (n, d) adds n ganglia, so a path has 1 + sum(n) ganglia. The direction of the **last**
+  segment is the delivery direction: to deliver another way, end with a zero-length segment (`n = 0`).
+* The payload for a read is `@p a!`, an address, then `@+ !p` (read one word and send it back).
+
+### Running the examples
+
+Pre-compile, then run on the Host (the programs print through nodes 702..707 and 708 of the Host, COM8):
+
+    python ga144_target.py COM8 COM10 examples/ganglia_poll_.ga --both
+
+Add `--reset-target` for the files that use the Target, `--time` to see when each word arrives. The `*_.ga` files
+and the generators (`python source_python/gen_ganglia_croise2.py --hold 100000 > examples/ganglia_croise2.ga`)
+are described in the header comment of each file.
+
+| program | what it shows | result |
+|---|---|---|
+| `ganglia.ga` | 3 frames from node 701: 3 hops east (333), a turn east then south (222), write then read back (777) | `111 150 333 222 777`, 10 runs out of 10 |
+| `ganglia_bridge.ga` | the same kind of frames from Host node 400 to ganglia on the **Target**, through the bridge AB006 (the answer comes back through it) | `111 222 777`, 10 runs out of 10 |
+| `ganglia_croise.ga` | two paths that **cross** at node 502 (one going south, one going east), sent one after the other | `111 333 555` |
+| `ganglia_croise2.ga` | the same with **two sources** (701 and 705), the frames really in flight together, crossing at 505; delay and hold parameters, and a control where the answer is never read | `111 333 555` for every delay (up to 3000 turns) and hold (up to 250000 turns) tried, only `111` for the control |
+| `ganglia_multi.ga` | an answer of K words (1 to 38 tested) | exact |
+| `ganglia_long.ga` | a long frame: the data words (40 in the file, 45 tested, i.e. a frame of 61 words) are made by a loop in the source, stored in the data node and read back | exact |
+| `ganglia_croise3.ga` | a crossing on the **Target** chip: one path comes through the bridge, the other starts in a Target node; the frame of the Host waits, and is answered exactly when the Target frame releases the shared node | Host `111 222`, Target `888` |
+| `ganglia_croise4.ga` | **three** paths that arrive at node 503 by three different ports | `111 333 222`, 5 runs out of 5 |
+| `ganglia_croise4_conflit.ga` | the same node held for 0.9 s, two frames waiting together | `222 222` (wrong) |
+| `ganglia_croise4_poll.ga` | the same, with the idle loop described below | `111 333 222`, 6 runs out of 6 |
+| `ganglia_poll.ga` | `ganglia.ga` with the idle loop in every ganglion | `111 150 333 222 777`, 10 runs out of 10 |
+| `relay_conflit.ga` | the same problem with the ROM `relay` chains | `238` (wrong) |
+
+### What was learned
+
+* **One frame in flight per source.** The first ganglion waits for the answer, and the answer needs the source to
+  read: a source that writes a second frame meanwhile blocks. Several frames at once need several sources.
+* **Several answer words.** Make the payload a loop on one instruction word (`@p push`, `@+ !p unext`). Several
+  `@+ !p` words in a row block, because the answers come back while the source is still writing. A long frame is made by a loop
+  in the source (node 701 has 64 words).
+* **Crossing.** Paths cross a node on separate links. A link cannot carry two frames in opposite directions at the
+  same time. A node has four links, so at most two frames cross it; the others wait for the busy ganglion.
+* **The ROM `warm` is not safe when two frames wait together.** `warm` reads all the ports of the node at once.
+  If two writers are already waiting when the node starts to listen, the word read is garbage (`222 222`) or the
+  program stops. One frame at a time, or one frame waiting while one runs, is fine. The `relay` chains of the ROM
+  have the same defect (`relay_conflit.ga`).
+* **An idle loop that reads one port fixes Ganglia.** It reads `io`, looks at which neighbour is writing (bits 15, 13, 11, 9
+  for the ports `right`, `down`, `left`, `up`) and jumps into that single port. `pump` has to drop the return address of
+  the focus call so that the end of a frame comes back to the loop. It costs about 25 words, so each node only polls the
+  neighbours that can send it a frame. The same loop cannot be used for `relay`: the ROM `relay` goes on executing
+  from the port that fed it, so a node would serve only that port afterwards. Use a relay chain with one upstream
+  neighbour only (as `relayled.ga` does).
+* **Load order.** A source node that already runs makes the nodes loaded after it silent. Start every source with a
+  long wait (`500 for 262143 for unext next`, about 0.3 s).
+* **Good tests.** Run one frame alone before the pairs, add a control that must stay stuck, use `--time` and repeat
+  the reference files ten times.
+
 ## Tests and programs
 
 State of the programs on the evaluation board. *user* : checked by eye or by hand on the kit,
@@ -859,6 +929,10 @@ template, see below). The results are printed by node 708 of the Host (COM8) or 
 | `bridge.ga` `bridge_long.ga` | transparent port bridge AB006: Host node 400 to Target node 400, 10 then 20000 words | OK (serial), about 5 µs per word |
 | `ganglia.ga` | Ganglia Mark 2 (AN017): source-routed frames through ganglion nodes 601..604, 502 to nodes with no code (605, 402): read, turn, write | OK (serial), 3 runs out of 3 |
 | `ganglia_bridge.ga` | Ganglia Mark 2 on the Target chip (400, 401, 501; data nodes 402, 502) driven by the Host through the AB006 bridge (Host 400 -> 300 -> pins -> Target 300 -> 400), replies come back the same way: read 502 after two turns (222), write then read 777 on 402 | OK (serial), 3 runs out of 3 |
+| `ganglia_croise.ga` `ganglia_croise2.ga` `ganglia_croise3.ga` | two Ganglia paths that cross: one source, two sources (with a control), and on the Target chip with one path through the bridge | OK (serial) |
+| `ganglia_multi.ga` `ganglia_long.ga` | an answer of K words, and a frame of 61 words made by a loop | OK (serial) |
+| `ganglia_croise4.ga` `ganglia_croise4_conflit.ga` `ganglia_croise4_poll.ga` `ganglia_poll.ga` | three paths at one node: works, fails when two frames wait together, and works again with the idle loop that reads one port | OK (serial) |
+| `relay_conflit.ga` | two `relay` packets waiting together at one node give a wrong value (same defect of `warm`) | shows the defect (serial) |
 
 ### ga-tools examples
 

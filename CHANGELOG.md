@@ -21,6 +21,10 @@ All notable changes to the "ga144" extension are documented in this file.
 - `examples/relay_conflit.ga` (`gen_relay_conflit.py`): the ROM `relay` chains have the same multiport hazard as Ganglia
   (two packets waiting together at one node give a garbage value); documented why the polling loop cannot be reused as is.
 
+### Documentation
+- README: new section "Ganglia Mark 2 (AN017)" (frame format, how to run the examples, results, the multiport
+  defect of `warm`, the idle loop that reads one port) and the new examples in the EVB002 test table.
+
 ## [1.19.1] - 2026-12-20
 
 ### Fixed
