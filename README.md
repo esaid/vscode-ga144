@@ -18,7 +18,7 @@ homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
 
-## Version 1.19.0
+## Version 1.19.1
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -30,6 +30,8 @@ editor.
 
 ### What's new
 
+- **Linux fix (1.19.1).** Compile and Send make the bundled Linux binaries executable when needed
+  (a vsix packaged on Windows installed them without the exec bit).
 - **EVB002, two chips (1.19.0).** `ga144_target.py` boots a Host + Target program, reads both
   USB ports and can reset the Target; new examples for the sync link, the SERDES (both directions,
   boot of the Target), delay lines (AB005), port execution (AB004), the transparent bridge (AB006)
@@ -915,6 +917,9 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.19.1
+Linux: the launcher scripts restore the exec bit of `ga144_script/linux/ga` and `gaparser2`.
 
 ### 1.19.0
 EVB002 Host and Target: `ga144_target.py`, SERDES, delay line, bridge and Ganglia examples (see CHANGELOG).

@@ -4,6 +4,8 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-20
+
 ### Fixed
 - Linux: the launcher scripts make `ga144_script/linux/ga` and `gaparser2` executable when needed
   (a vsix packaged on Windows installs them without the exec bit, Compile and Send then failed).
