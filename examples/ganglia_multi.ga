@@ -1,0 +1,57 @@
+chip host
+\ Ganglia Mark 2: a reply of 8 words, written by source_python/gen_ganglia_multi.py. 701 sends one frame
+\ (E1 S1, ganglia 601 602 502, delivery to 402) whose payload loops on `@+ !p unext`; prints 111 then RAM[2..9] of 402 = 100..107.
+\ Run: python ga144_target.py COM8 COM10 examples/ganglia_multi_.ga --both
+\ "chip host" must be the first line of the file.
+node 601
+: tbl , 74101 , 74197 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 602
+: tbl , 74197 , 74101 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 502
+: tbl , 74197 , 74101 , 74053 , 74005
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 402
+: dat , 0 , 1 , 100 , 101 , 102 , 103 , 104 , 105 , 106 , 107 , 108 , 109 , 110 , 111 , 112 , 113 , 114 , 115 , 116 , 117 , 118 , 119 , 120 , 121 , 122 , 123 , 124 , 125 , 126 , 127 , 128 , 129 , 130 , 131 , 132 , 133 , 134 , 135 , 136 , 137 , 138 , 139
+: main warm
+
+node 701
+: fr , 74005 , 73762 , 7 , 4 , 4 , 131079 , 19122 , 2 , 18610 , 7 , 31090
+: main east b! 111 !b south b! 0 a! 10 for @+ !b next
+    south a! east b! 7 for @ !b next
+
+node 702-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 8 for @ send drop next exit halt
+: halt halt

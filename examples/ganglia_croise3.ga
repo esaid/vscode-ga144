@@ -1,0 +1,132 @@
+chip host
+\ Two Ganglia paths that cross at Target node 401 (A through the bridge from the Host, B from Target node 402),
+\ written by source_python/gen_ganglia_croise3.py (hold 1500). Host prints 111 222 (COM8), Target prints 888 (COM10).
+\ Run: python ga144_target.py COM8 COM10 examples/ganglia_croise3_.ga --both
+\ "chip host" must be the first line of the file.
+node 300
+: ?lo begin @b - -until ;
+: dly 40 for unext !b ;
+: 1bt dup dly 0x10000 or dly ;
+: wpd 0x10001 !b ;
+: bit -if 0x30003 1bt 2* ; then 0x30002 1bt 2* ;
+: 18o 17 for bit next drop wpd ;
+: 18i dup or !b 17 for begin @b -until begin @b - -until - 2 and 2/ a 2* or a! next
+    a north a! ! 0x30001 1bt wpd
+: idl 0x165 a! @ @b -if drop 18i ; then drop 18o begin @b -until ?lo idl ;
+: main io b! wpd ?lo idl
+
+node 400
+: fr , 74053
+    , 73762
+    , 0
+    , 2
+    , 4
+    , 6
+    , 131072
+    , 19122
+    , 1
+    , 31154
+: wait 500 for 262143 for unext next ;
+: rx south a! @ north b! !b south b! ;
+: main wait north b! 111 !b south b! 0 a! 9 for @+ !b next rx halt
+: halt halt
+
+node 500
+wire south north
+node 600
+wire south north
+node 700
+wire south east
+node 701-707
+wire west east
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 960 for unext ;
+: exit 1 _send8 ;
+: main io b! west a! 1 for @ send drop next exit halt
+: halt halt
+
+chip target
+node 300
+: ?lo begin @b - -until ;
+: dly 40 for unext !b ;
+: 1bt dup dly 0x10000 or dly ;
+: wpd 0x10001 !b ;
+: bit -if 0x30003 1bt 2* ; then 0x30002 1bt 2* ;
+: 18o 17 for bit next drop wpd ;
+: 18i dup or !b 17 for begin @b -until begin @b - -until - 2 and 2/ a 2* or a! next
+    a north a! ! 0x30001 1bt wpd
+: idl 0x165 a! @ @b -if drop 18i ; then drop 18o begin @b -until ?lo idl ;
+: main io b! wpd ?lo idl
+
+node 400
+: tbl , 74197 , 74101 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 401
+: tbl , 74101 , 74197 , 74005 , 74053
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 501
+: tbl , 74101 , 74197 , 74053 , 74005
+: aim dup 3 and b! @b dup b! !b 0x12022 ;
+: path dup !b -if drop ; then drop @ path ;
+: payload pop for @ !b unext pop for @b ! unext ;
+: whither 0x3FFFC + aim !b pop !b pop !b path payload ;
+: deliver aim drop pop drop pop drop payload ;
+: turn @ dup 0xFFC and if drop whither ; then drop -if deliver ; then drop turn ;
+: pump pop a! @ dup push @ dup push push push turn ;
+: main warm
+
+node 502
+: dat , 111 , 222 , 444
+: main warm
+
+node 301
+: dat , 111 , 222 , 888
+: main warm
+
+node 402
+: fr , 74101
+    , 73762
+    , 0
+    , 2
+    , 131075
+    , 19122
+    , 2
+    , 31154
+: main west b! 0 a! 7 for @+ !b next 1500 for 262143 for unext next west a! @ east b! !b
+: halt halt
+
+node 403-407
+wire west east
+node 408
+wire west north
+node 508
+wire south north
+node 608
+wire south north
+
+node 708
+: send 0 _send8 drop _send8 _send8
+: _send8 0 _send1 7 for dup _send1 2/ next 1
+: _send1 1 and 3 or !b 904 for unext ;
+: exit 1 _send8 ;
+: main io b! south a! @ send drop exit halt
+: halt halt

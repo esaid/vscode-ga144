@@ -51,8 +51,8 @@ def main():
     frames = [f2, f3]
     o = ['chip host',
          '\\ Ganglia Mark 2 (AN017) on the Target chip, driven by the Host through the bridge AB006, written by',
-         '\\ source_python/gen_ganglia_pont.py. Host 400 sends 3 frames to its south port (node 300, bridge), Target 400',
-         '\\ Target 400, 401 and 501 are ganglia, 402 and 502 hold data only. Replies: 333 (read 402), 222 (read 502 after two turns),',
+         '\\ source_python/gen_ganglia_pont.py. Host 400 sends 2 frames to its south port (node 300, bridge), Target 400',
+         '\\ Target 400, 401 and 501 are ganglia, 402 and 502 hold data only. Prints 111, then the replies: 222 (read 502 after two turns),',
          '\\ 777 (write then read back on 402). Run: python ga144_target.py COM8 COM10 examples/ganglia_bridge_.ga --both',
          '\\ "chip host" must be the first line of the file.',
          BRIDGE]
