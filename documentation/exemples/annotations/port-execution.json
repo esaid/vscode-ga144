@@ -1,0 +1,33 @@
+{
+ "titre": "port-execution.ga : un voisin comme mémoire de 64 mots",
+ "categorie": "Premiers pas",
+ "resume": "Exécution par port (note GreenArrays AB004). Un nœud qui **exécute ce qui arrive sur un port** devient un esclave : on lui envoie des mots d'instructions, il les exécute un par un. Ici le nœud 708 s'en sert comme d'une mémoire de 64 mots en accès libre : il y range 2·i à l'index i (i = 0 … 10), puis relit les 11 valeurs et les envoie au PC.\n\nTrois mots suffisent côté maître : `set` (fixe l'adresse A de l'esclave), `!next` (écrit un mot et avance), `@next` (lit un mot et avance).",
+ "lancement": "Compile puis Send.",
+ "resultat": "`0 2 4 6 8 10 12 14 16 18 20`.",
+ "noeuds": {
+  "608": {
+   "role": "prévu comme esclave (voir la remarque : c'est en fait 709 qui sert)",
+   "code": {
+    "main": "`r---` est l'adresse « multiport » qui ne contient que le port `right`. Sauter dans un port, c'est exécuter les mots qui y arrivent. Ici `main` y saute et y reste.\n\n**Remarque** : pour le nœud 608, `right` est le port **est** (vers 609). Il n'est donc pas relié à 708, qui est au **nord**. Voir « À retenir »."
+   }
+  },
+  "708": {
+   "role": "maître : écrit puis relit le tableau, envoie au PC",
+   "code": {
+    "set": "**`set ( a - )`** : `@p ! ! ;` tient dans un seul mot d'instructions. `@p` empile le mot suivant en mémoire, qui est le mot d'instructions **`@p a!`** (encadré par `..` pour qu'il soit seul dans son mot). Le premier `!` l'envoie à l'esclave, le second envoie l'adresse `a`.\n\nL'esclave exécute `@p a!` : son `@p` lit le mot suivant **sur le port** (l'adresse) et `a!` la met dans son registre A.\n\nLe `;` revient avant que P n'atteigne le mot de données : il n'est jamais exécuté par 708.",
+    "@next": "**`@next ( - n )`** envoie l'instruction **`@+ !p`** puis lit la réponse avec `@`. L'esclave lit sa RAM à l'adresse A et avance A (`@+`), puis écrit la valeur sur P (`!p`). Comme il exécute depuis le port, P **est** ce port : la valeur repart donc vers 708.",
+    "!next": "**`!next ( n - )`** envoie l'instruction **`@p !+`** puis la valeur. L'esclave lit la valeur sur le port (`@p`) et la range à l'adresse A, puis avance A (`!+`).",
+    "fetch": "`fetch ( a - n )` : lecture à une adresse quelconque (`set` puis `@next`). Non utilisé par le test.",
+    "store": "`store ( n a - )` : écriture à une adresse quelconque (`set` puis `!next`).",
+    "set-array": "Index 0 sur la pile, puis 11 tours (`10 for`). `dup dup . +` calcule 2·i (le `.` est le nop exigé avant `+`), `over` recopie i, `store` range 2·i à l'adresse i, `1 . +` incrémente l'index.",
+    "print-array": "`0 set` remet A de l'esclave à 0, puis 11 fois `@next send` : lit le mot suivant et l'envoie au PC. `send` laisse un mot sur la pile, sans gêne.",
+    "main": "`right a!` : A = le port `right` de 708, qui est son port **est** (0x1D5, vers 709). Puis on remplit le tableau, on le relit, et `exit`."
+   }
+  }
+ },
+ "a_retenir": [
+  "**Deux nœuds non reliés ?** `right` désigne le port est de 708 (vers 709), et `r---` dans 608 écoute aussi l'est (vers 609). 708 et 608 ne sont donc pas voisins par ce port. L'exemple fonctionne quand même (vérifié sur la carte, sortie 0 … 20) : très probablement parce que **709**, qui n'est pas programmé, attend dans `warm` après le reset, et `warm` exécute ce qui arrive sur n'importe lequel de ses ports. C'est 709 qui sert de tableau, et le `main` de 608 n'est pas utilisé. À confirmer sur la carte en retirant le nœud 608 du fichier, ou en écrivant `south a!` dans 708 et `: main up ;` dans 608 (pour 608, le nord est le port `down`).",
+  "Tout nœud au repos (`warm`) est un esclave par port : sans y charger de code, on peut l'utiliser comme mémoire, comme relais ou comme calculateur.",
+  "Le motif `@p ! ;` suivi de `.. instruction ..` sert à **envoyer un mot d'instructions comme une donnée**. Il revient dans `relayled.ga`, `ganglia.ga` et les exemples à deux puces."
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "titre": "i2srec.ga : enregistrer 4 secondes de son dans la SRAM",
+ "categorie": "Audio I2S (micro INMP441)",
+ "resume": "Enregistre 65 536 échantillons du micro (environ 4 s) dans la SRAM externe de la carte, puis les envoie au PC, qui en fait un fichier WAV (`ga144_wav.py`). Le port série serait trop lent pour suivre le micro en direct, d'où le passage par la SRAM. Celle-ci a des mots de 16 bits : on garde les 16 bits de poids fort de chaque échantillon.\n\nInclut le récepteur I2S (`i2snodes.ga`) et le pilote de SRAM (`sram.ga`, `sram-minimal-master.ga`, nœuds 7, 8, 9 et 107). Le nœud 106 enregistre puis relit.\n\nÉchantillons : 317 → 217 → 216 … 207 → 206 → 106. Résultats : 106 → 105 → 205 … 605 → 606 → 607 → 608 → 708.",
+ "materiel": "Micro INMP441 câblé comme dans `i2snodes.ga`.",
+ "lancement": "`python ga144_wav.py COMx examples/i2srec_.ga`.",
+ "resultat": "174762 (début de l'enregistrement), 87381 (les données suivent), puis 65 536 mots ; le script écrit un fichier WAV.",
+ "noeuds": {
+  "106": {
+   "role": "enregistreur : micro → SRAM → PC",
+   "code": {
+    "_debut": "`/b east` : B = vers le nœud 107, qui reçoit les requêtes SRAM : écriture = `-p -a w` (page et adresse inversées, puis le mot), lecture = `p a` puis le mot lu.",
+    "skip": "Jette 16 000 échantillons (environ 1 s) : le micro a besoin de ce temps au démarrage.",
+    "rec": "65 536 fois : page 0 inversée (`0x3FFFF`), adresse inversée (`dup -`), échantillon lu au nord divisé par 4 (`2/ 2/` : les 16 bits forts), envoyés à 107. Puis adresse + 1.",
+    "play": "65 536 fois : page 0, adresse, lit le mot (`@b`) et l'envoie vers 708 (`!`, A = ouest).",
+    "main": "`north a! skip`. `west a! 0x2AAAA !` : repère 174762 vers le PC. `north a! rec`. `west a! 0x15555 !` : repère 87381, puis `play`, et le nœud s'endort (`warm`)."
+   }
+  },
+  "708": {"role": "envoie au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`.", "loop": "`@ send drop` en boucle."}},
+  "217": {"role": "fil nord → ouest", "code": {"_debut": "`wire north west`."}},
+  "207-216": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "206": {"role": "fil est → sud (vers 106)", "code": {"_debut": "`wire east south`."}},
+  "105": {"role": "fil est → nord", "code": {"_debut": "`wire east north` : de 106 vers 205."}},
+  "205-505": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "605": {"role": "fil sud → est", "code": {"_debut": "`wire south east`."}},
+  "606-607": {"role": "fils ouest → est", "code": {"_debut": "`wire west east`."}},
+  "608": {"role": "fil ouest → nord", "code": {"_debut": "`wire west north` : vers 708."}}
+ },
+ "a_retenir": ["Pendant l'enregistrement, rien ne va au PC : le micro dicte le rythme, et seule la SRAM suit ce débit."]
+}

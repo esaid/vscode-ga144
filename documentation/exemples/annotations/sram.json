@@ -1,0 +1,37 @@
+{
+ "titre": "sram.ga : pilote de la SRAM externe (note GreenArrays AP003)",
+ "categorie": "Mémoire flash et SRAM",
+ "resume": "Fichier à inclure, repris de la note AP003 de GreenArrays : trois nœuds du bas de la puce pilotent la SRAM externe de la carte (mots de 16 bits, adresses sur 20 bits : une page de 4 bits et une adresse de 16 bits).\n- Le nœud 9 sort l'**adresse** sur ses broches.\n- Le nœud 8 pilote les **broches de commande** (/CE, /WE, deux bits d'adresse hauts).\n- Le nœud 7 tient le **bus de données** et la temporisation.\n\nIl se complète d'un nœud 107 qui reçoit les requêtes (`sram-minimal-master.ga`). Exemples : `sram-demo.ga`, `sramtest.ga`, `i2srec.ga`.",
+ "noeuds": {
+  "9": {
+   "role": "bus d'adresse",
+   "code": {
+    "_debut": "`node 9` (bus d'adresse), code placé à l'adresse 0x20 (`org 0x20`).",
+    "main": "Point d'entrée, il continue dans `start`.",
+    "start": "B = ouest (le nœud 8), A = `data` (les broches d'adresse), masque 3 sur la pile.",
+    "cmd": "Attend une adresse de 16 bits (a16) venant de 8, la décale de 2, lit la page (inversée si c'est une écriture), en garde les 2 bits bas et sort l'adresse de 18 bits sur les broches. Le code est écrit pour que les deux cas (lecture, écriture) prennent le même temps : l'adresse doit être stable quand le nœud 8 lance l'accès."
+   }
+  },
+  "8": {
+   "role": "broches de commande",
+   "code": {
+    "_debut": "`org 0` puis la table des 8 commandes de démarrage, indexée par les bits 4..2 de la page et par le sens (lecture/écriture) : chaque valeur règle a19, a18, /WE et /CE. Le code suit à 0x20.",
+    "main": "Point d'entrée.",
+    "start": "B = `0x1F5` (adresse multiport droite + gauche : les nœuds 7 et 9), A = `io`.",
+    "cmd": "Lit la commande d'arrêt et l'écrit sur les broches (accès terminé). Puis lit a16 et le fait passer au nœud 9, lit la page et la fait passer, en tire l'index dans la table, lit la commande correspondante et l'écrit dans `io` : l'accès commence."
+   }
+  },
+  "7": {
+   "role": "bus de données et temporisation",
+   "code": {
+    "_debut": "`org 29` : ga-tools ne sait pas replier le code au-delà de 64 mots comme arrayForth, d'où cette adresse.",
+    "main": "Point d'entrée.",
+    "start": "B = est (le nœud 8). Charge sur la pile les valeurs utilisées à chaque écriture (sortie, `io`, `data`, arrêt), met les broches de données en entrée, A = nord (le nœud 107) et envoie une première commande d'arrêt.",
+    "cmd": "Lit a16 chez 107 et le passe à 8, puis lit la page. Négative : c'est une écriture (`w16`) ; sinon une lecture (`r16`).",
+    "w16": "**Écriture** : passe la page à 8, lit le mot chez 107, le met sur les broches `data`, passe les broches en sortie, attend environ 40 ns, envoie l'arrêt à 8, remet les broches en entrée.",
+    "r16": "**Lecture** : passe la page à 8, attend environ 50 ns (temps d'accès de la SRAM), envoie l'arrêt, lit les broches `data` et renvoie le mot à 107."
+   }
+  }
+ },
+ "a_retenir": ["Une page « inversée » distingue une écriture d'une lecture sans mot de plus : c'est le même procédé que les adresses inversées de `fast-ram-node.ga`."]
+}

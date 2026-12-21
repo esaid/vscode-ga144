@@ -1,0 +1,18 @@
+{
+ "titre": "ledcos.ga : LED qui « respire » (cosinus et PWM)",
+ "categorie": "LED, bouton et broches",
+ "resume": "La luminosité de la LED (500.17) suit un cosinus : elle monte et descend doucement, environ 2,7 s par cycle. Chaque période PWM fait 258 unités d'environ 10 µs (2,6 ms, 390 Hz), dont b+1 allumées.\n\nLe cosinus vient de `Libraries/maths.ga` (`cos`) et utilise les mots de la ROM du nœud 500 (`triangle`, `poly`, `*.`) : c'est pour cela que le calcul est fait dans 500 et pas dans 708, dont la ROM n'a pas ces mots. `rsh` vient de `logic.ga`.",
+ "lancement": "Compile puis Send.",
+ "resultat": "La LED s'allume et s'éteint progressivement, sans fin.",
+ "noeuds": {
+  "500": {
+   "role": "calcule la luminosité et fait la PWM",
+   "code": {
+    "main": "`io b!` puis l'angle de départ 0. On continue dans `loop`.",
+    "loop": "**`loop ( angle - )`** : `dup cos` donne un cosinus de -0x10000 à 0x10000 (1,0 = 0x10000). `2/ 0x8000 . +` le ramène entre 0 et 0x10000 : on divise par 2 d'abord, car 0x10000 + 0x10000 = 0x20000 serait le bit de signe d'un mot de 18 bits. `-if drop 0 then` remplace par 0 une valeur négative éventuelle. `8 rsh` divise par 256 : la luminosité b va de 0 à 256. `pwm` fait une période. `0x40 . +` avance l'angle : 1024 périodes par tour (0x10000 = un tour).",
+    "pwm": "**`pwm ( b - )`** : `0x30000 !b`, LED allumée pendant b+1 unités (`dup for 4259 for unext next`, 4260 tours de `unext` ≈ 10 µs). Puis `0x20000 !b`, éteinte pendant 257 - b unités (`- 257 . +` calcule 256 - b, et la boucle `for` en fait un de plus)."
+   }
+  }
+ },
+ "a_retenir": ["Un angle sur 16 bits où 0x10000 = 1 tour : il suffit d'additionner, le débordement fait le tour tout seul (le cosinus ne regarde que les bits utiles).", "`-` en ga-tools est le complément à 1 (inversion des bits) : `- 257 . +` = 256 - b."]
+}

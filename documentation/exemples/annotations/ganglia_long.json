@@ -1,0 +1,63 @@
+{
+ "titre": "ganglia_long.ga : une longue trame produite par une boucle",
+ "categorie": "Ganglia (AN017)",
+ "resume": "701 écrit 40 mots (7 + 3i) dans le nœud 402 par le chemin E1 S1 (601 → 602 → 502, remise au sud) et les relit : la charge fait 50 mots. 701 n'a que 64 mots de RAM : il garde une tête de 11 mots et une queue de 5, et **produit** les 40 mots de données avec une boucle.\n\nLa charge : `@p a!` 10, `@p push` 39, `@p !+ unext` (les mots de données viennent du port, puisque P pointe dessus), les 40 mots, puis la relecture `@p a!` 10, `@p push` 39, `@+ !p unext`.\n\nÉcrit par `source_python/gen_ganglia_long.py --n N` (essayé avec N = 3, 10, 40, 45 ; la limite est la RAM du destinataire).",
+ "materiel": "Carte EVB002 : Host seul (COM8).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/ganglia_long_.ga --both`",
+ "resultat": "`111` puis les 40 mots 7, 10, 13 … 124.",
+ "noeuds": {
+  "601": {
+   "role": "ganglion d'entrée",
+   "code": {
+    "tbl": "Table des 4 mots `call <port>` (E, W, N, S) propres à ce nœud, à l'adresse 0. Ces mots focalisent le voisin visé et donnent l'adresse de son port. Voir `ganglia.ga` pour le détail de chaque mot du ganglion.",
+    "aim": "**`aim ( w - w c )`** vise le voisin indiqué par les 2 bits bas du mot de chemin `w`. `dup 3 and b!` : B = l'index dans la table (0 à 3). `@b` lit le mot `call <port>`. `dup b!` : B = ce port (seuls les 9 bits bas comptent). `!b` envoie le `call` au voisin, qui est maintenant focalisé sur nous. `0x12022` empile `call 0x22`, c'est-à-dire **`call pump`** (`pump` est à l'adresse 0x22 dans tous les ganglions), à envoyer ensuite.",
+    "path": "**`path`** recopie le reste du chemin vers le voisin : `dup !b` envoie le mot de chemin courant. S'il a le bit 17 (négatif = dernier), `-if drop ;` termine. Sinon `drop @`, on lit le mot suivant sur le port A d'arrivée et on recommence.",
+    "payload": "**`payload`** : `pop for @ !b unext` recopie les mots de la charge (compteur pris sur la pile de retour) de l'arrivée (A) vers le voisin (B). `pop for @b ! unext` fait passer les mots de **réponse** dans l'autre sens, du voisin vers l'arrivée. Le ganglion reste là tant que la réponse n'est pas revenue.",
+    "whither": "**`whither`** : la trame continue plus loin. `0x3FFFC +` retire 4 au mot de chemin, soit n - 1 : un ganglion de moins à parcourir. `aim` focalise le voisin, puis `!b` lui envoie `call pump`, `pop !b pop !b` lui envoient les deux compteurs (une copie de chacun), `path` recopie le chemin, `payload` la charge et la réponse.",
+    "deliver": "**`deliver`** : on est le dernier ganglion, et le voisin visé est le **destinataire**. `aim` le focalise, mais `drop` jette le `call pump` : le destinataire n'est pas un ganglion, il va exécuter la charge directement. `pop drop pop drop` jette les copies des compteurs qui servaient à l'en-tête suivant, puis `payload`.",
+    "turn": "**`turn`** lit un mot de chemin. S'il reste des ganglions à parcourir (`0xFFC and` non nul) : `whither`. Sinon, si c'est le dernier mot (négatif) : `deliver`. Sinon (n = 0 et pas dernier) : on le jette et on lit le suivant ; c'est ainsi qu'on tourne sur place. `if` et `-if` ne retirent pas T : d'où les `dup` et `drop`.",
+    "pump": "**`pump`**, appelé par le `call pump` qui arrive sur le port. `pop a!` : l'adresse de retour de cet appel **est** le port d'arrivée, qui devient A. `@ dup push` et `@ dup push` lisent les deux compteurs (réponses, charge) et en gardent une copie, puis `push push` les range. La pile de retour contient alors : réponses, charge (pour `payload`), charge, réponses (pour l'en-tête suivant). Puis `turn`.\n\nPiège : `turn` doit être **le dernier mot** de `pump` (un saut). Un appel ajouterait une adresse de retour au-dessus des compteurs, et `pop !b` enverrait cette adresse au lieu d'un compteur.",
+    "main": "`warm` : attendre sur tous les ports. Une trame commence par un `call <port>` que ce nœud exécute."
+   }
+  },
+  "602": {
+   "comme": "601",
+   "role": "ganglion"
+  },
+  "502": {
+   "comme": "601",
+   "role": "ganglion : remet au sud (402)"
+  },
+  "402": {
+   "role": "destinataire, sans code ni données",
+   "code": {
+    "main": "`warm` : les 40 mots sont rangés à partir de RAM[10], puis relus."
+   }
+  },
+  "701": {
+   "role": "source",
+   "code": {
+    "hd": "Tête de la trame : `call` vers 601, `call pump`, 39 (40 réponses), 49 (50 mots de charge), chemin E1 et S1 (dernier), puis `@p a!` 10, `@p push` 39, `@p !+ unext` (22642).",
+    "tl": "Queue : `@p a!` 10, `@p push` 39, `@+ !p unext` (31090), qui relit les 40 mots.",
+    "main": "Repère 111. Envoie la tête (11 mots), produit les 40 mots (`7 39 for dup !b 3 + next`), envoie la queue (5 mots). Puis lit les 40 réponses et les fait suivre à l'est."
+   }
+  },
+  "702-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "708": {
+   "role": "envoie 41 mots au PC (COM8)",
+   "code": {
+    "send": "`send` avec un délai fixe de 960 tours par bit (la puce Host de l'EVB002 est 6 % trop rapide).",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur la broche 708.1.",
+    "exit": "Code de fin pour le PC.",
+    "main": "111 puis les 40 mots, `exit`, `halt`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

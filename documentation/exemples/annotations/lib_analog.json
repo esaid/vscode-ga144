@@ -1,0 +1,18 @@
+{
+ "titre": "analog.ga : CAN et CNA des nœuds analogiques",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Convertisseurs des nœuds analogiques 117, 617 (côté droit) et 709, 713, 717 (haut), d'après les cf blocs 1432, 1434, 546 et 630. Dans le nœud : B = `io` ; A = `ldata` pour 117 et 617, `data` pour 709, 713, 717.\n\nLe CAN est un compteur dont la fréquence **baisse** quand la tension monte : une mesure est un nombre de coups, grand près de 0 V et petit près de 1,8 V. Le CNA à rapport cyclique `-dac` est dans la ROM des nœuds analogiques. Exemples : `adc617.ga`, `dac617.ga`.\n\nS'utilise avec `require analog` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "convertisseurs",
+   "code": {
+    "dac!": "**`dac! ( n - )`** : règle le CNA, n = 0 (aucun courant) à 511 (maximum) ; la valeur est écrite xorée avec 0x155, comme le demande le circuit.",
+    "adc.sam": "**`adc.sam ( mode - k )`** : nombre de coups du CAN pendant 1000 tours de `unext`. mode 0 = la broche, 0x2000 = étalonnage VDD, 0x6000 = étalonnage VSS ; une valeur de CNA dans les 9 bits bas le règle en même temps.",
+    "adc.pin": "Mesure de la broche d'entrée.",
+    "adc.vdd": "Mesure de VDD (1,8 V).",
+    "adc.vss": "Mesure de VSS (0 V).",
+    "adc.mv": "**`adc.mv ( - mv )`** : tension approchée en mV, par interpolation entre VSS et VDD, sans linéarisation. Demande `require maths` (`muldiv`) ; environ 50 mots dans le nœud."
+   }
+  }
+ }
+}

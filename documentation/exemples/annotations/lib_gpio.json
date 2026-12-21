@@ -1,0 +1,29 @@
+{
+ "titre": "gpio.ga : broches et LED",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Mots pour la broche 17 d'un nœud de bord (la LED de 500.17, un bouton sur 600.17…), avec **B = `io`**. Dans `io`, chaque broche prend 2 bits : `10` = basse, `11` = haute, `01` = tirage faible vers le bas, `00` = haute impédance. Ainsi 0x30000 met la broche 17 haute et 0x20000 basse. En lecture, le bit 17 de `io` donne le niveau de la broche.\n\nS'utilise avec `require gpio` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "broche 17",
+   "code": {
+    "io.h": "Broche 17 haute (`0x30000 !b`).",
+    "io.l": "Broche 17 basse (`0x20000 !b`).",
+    "?pin": "Lit `io` puis empile 1 (mot incomplet, peu utile).",
+    "io.tog": "**`io.tog ( v - v )`** : inverse la broche ; v (0x20000 ou 0x30000) reste sur la pile pour la fois suivante.",
+    "wait.h": "Attend que la broche soit haute (bit 17 de `io`, testé par `-until`).",
+    "wait.l": "Attend que la broche soit basse.",
+    "blink": "**`blink ( n - )`** : n éclats de 250 ms allumée, 250 ms éteinte (`examples/blink500.ga`).",
+    "pwm": "**`pwm ( b - )`** : une période de MLI d'environ 2,6 ms : haute pendant b + 1 pas de 10 µs, basse pendant 257 - b (`ledcos.ga`, `candle.ga`).",
+    "wake.h": "Endort le nœud jusqu'à ce que la broche 17 monte : écrit `io` (tirage faible vers le bas) puis lit le port sans voisin (A = `left` ou `up`). Le nœud ne consomme presque rien en attendant.",
+    "wake.l": "Même chose jusqu'à ce que la broche descende (bit WD 0x800 : réveil sur niveau bas).",
+    "wake.db": "Anti-rebond : 30 ms.",
+    "wake.press": "Dort jusqu'à l'appui du bouton (entre la broche et 1,8 V), puis vérifie 30 ms plus tard ; une impulsion plus courte est ignorée (`wakeup600.ga`).",
+    "wake.release": "Dort jusqu'au relâchement du bouton, avec la même vérification.",
+    "end": "Repère de fin de bibliothèque."
+   }
+  }
+ },
+ "a_retenir": [
+  "Les mots `wake.*` écrivent tout le registre `io` : les autres broches du nœud passent en haute impédance."
+ ]
+}

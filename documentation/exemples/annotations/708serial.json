@@ -1,0 +1,22 @@
+{
+ "titre": "708serial.ga : envoyer des mots au PC",
+ "categorie": "Bibliothèques",
+ "resume": "Bibliothèque incluse par la plupart des exemples (`include 708serial.ga` dans le nœud 708). Le mot `send` transmet un mot de 18 bits au PC par la broche 708.1, en série asynchrone 8N1, sous forme de 4 octets : un code (0 = « un mot suit »), puis les bits 0-7, 8-15 et 16-17 du mot. `exit` envoie le code 1, qui dit au PC (`ga --port`, l'extension) que le programme a fini.\n\nLa ligne est **inversée** comme celle de la ROM de démarrage : au repos elle est basse, un bit de départ est haut, un bit de donnée à 1 est bas.",
+ "materiel": "Broche 708.1 = TX vers l'adaptateur USB-série. Le registre B du nœud doit pointer sur `io` (`io b!`) avant d'appeler `send`.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "mots à inclure dans le nœud 708",
+   "code": {
+    "send": "**`send ( n - n )`** : `0 _send8 drop` envoie d'abord l'octet 0 (le code « mot de données ») puis jette ce qui reste de ce 0. Viennent ensuite `_send8 _send8`, et comme `send` n'a pas de `;`, l'exécution **continue dans** `_send8` : trois octets en tout, chacun pris dans les bits bas du mot, que chaque `_send8` décale de 8 vers la droite.\n\nIl reste sur la pile le mot décalé de 24 bits : c'est pour cela qu'on écrit presque toujours `send drop`.",
+    "_send8": "**`_send8 ( n - n )`** envoie un octet : `0 _send1` est le bit de départ ; la boucle `7 for dup _send1 2/ next` envoie les 8 bits de poids faible, le bit 0 d'abord, en décalant le mot (`2/`) à chaque tour ; enfin `1`, et l'exécution continue dans `_send1` : c'est le bit de stop. Le mot reste sur la pile, décalé de 8 bits.",
+    "_send1": "**`_send1 ( b - )`** pose la broche pendant la durée d'un bit. `1 and` garde le bit 0, puis `3 or` : dans ga-tools `or` est un **ou exclusif**, donc un bit 0 donne 3 (broche 1 tirée **haut**) et un bit 1 donne 2 (broche tirée **bas**) : c'est l'inversion de la ligne. `!b` écrit dans `io`.\n\n`unext_baud for unext` attend un temps de bit : `unext_baud` est une constante calculée par ga-tools à partir de la vitesse (460 800 bauds par défaut). L'extension la remplace par la valeur mesurée sur la puce (Test GA144).",
+    "exit": "**`exit`** envoie l'octet 1 : le PC sait que le programme a fini d'envoyer et arrête d'écouter."
+   }
+  }
+ },
+ "a_retenir": [
+  "Un mot de 18 bits = 4 octets sur la ligne ; à 460 800 bauds cela fait environ 87 µs par mot.",
+  "`send` doit avoir B = `io` ; il garde A libre, donc le nœud 708 peut lire un voisin avec `@` tout en écrivant au PC.",
+  "Pas de `;` à la fin de `send` et de `_send8` : un mot qui finit sans `;` continue dans le mot suivant. C'est une astuce courante en arrayForth pour gagner de la place."
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "titre": "fir617_loop.ga : filtre FIR, étape 1, la boucle DAC → ADC sans filtre",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Première étape d'un filtre sur des signaux réels. Le nœud 516 fabrique un signal (256 + 150 cos, période 64 échantillons, + 60 cos, période 8). Le nœud 617 le sort par son DAC et le relit par son ADC (cavalier et résistance). Le nœud 616 orchestre : il passe chaque valeur du générateur à 617 et envoie au PC la valeur et la mesure. Le script `ga144_fir.py` trace le résultat.",
+ "materiel": "Cavalier J21.1-J21.2 et 75 Ω vers la masse, J26 en place.",
+ "lancement": "`python ga144_fir.py COMx examples/fir617_loop_.ga`.",
+ "resultat": "VSS, VDD, puis 256 paires (valeur du DAC, mesure de l'ADC).",
+ "noeuds": {
+  "708": {"role": "envoie 514 mots au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "514 fois `@ send drop` (2 + 256 × 2), puis `exit`.", "halt": "Boucle sans fin."}},
+  "608": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "609-615": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "516": {
+   "role": "générateur du signal",
+   "code": {
+    "cs": "**`cs ( a - c )`** : cosinus, copie de `cos` de `maths.ga` (mots ROM `triangle`, `poly`, `*.` du nœud 516). L'angle est sur 16 bits (0x10000 = un tour), le résultat va de -0x10000 à 0x10000.",
+    "amp": "**`amp ( c n - s )`** : s = c × n / 65536 (`*.` puis nettoyage de la pile).",
+    "main": "`north b!` (vers 616), les deux phases à 0. On continue dans `gen`.",
+    "gen": "**`gen ( p1 p2 - )`** : 150 cos(p1) + 60 cos(p2) + 256, écrit vers 616 (attente tant que 616 ne lit pas). Puis p1 += 0x400 (64 échantillons par période) et p2 += 0x2000 (8 échantillons), et on recommence."
+   }
+  },
+  "616": {
+   "role": "chef d'orchestre",
+   "code": {
+    "un": "**`un`** : lit une valeur du générateur (sud), l'envoie au PC (`!b`, B = ouest), la passe à 617 (est), lit la mesure, l'envoie au PC.",
+    "main": "`west b! east a!`. Fait suivre VSS et VDD envoyés par 617 au démarrage. 256 × `un`. Puis `0` à 617 : le DAC est coupé.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "617": {
+   "role": "DAC puis ADC",
+   "code": {
+    "out": "Envoie une mesure à l'ouest, A revient sur `ldata`.",
+    "main": "`io b! ldata a!`, envoie les étalonnages VSS et VDD, puis `boucle`.",
+    "boucle": "Lit la valeur du DAC à l'ouest, `adc.sam` règle le DAC à cette valeur (9 bits bas du mode) et mesure la broche, `out` renvoie la mesure."
+   }
+  }
+ }
+}

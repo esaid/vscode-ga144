@@ -1,0 +1,18 @@
+{
+ "titre": "flashblink.ga : LED qui clignote, à démarrer depuis la flash",
+ "categorie": "Premiers pas",
+ "resume": "Le plus petit programme pour essayer le démarrage depuis la mémoire flash SPI. La LED de la broche 500.17 clignote sans fin, 250 ms allumée puis 250 ms éteinte. Comme seul le nœud 500 a du code, le flux de démarrage est court (`--short`).",
+ "lancement": "Compile, puis Flash (cavalier J26 en place, flash effacée) ou `python ga144_flash.py COMx write examples/flashblink_.ga`. Le programme repart à chaque mise sous tension.",
+ "resultat": "La LED clignote, sans rien envoyer au PC.",
+ "noeuds": {
+  "500": {
+   "role": "fait clignoter la LED de la broche 500.17",
+   "code": {
+    "wait": "Attente d'environ 250 ms : trois boucles imbriquées de 250 × 1000 × 417 tours. Une boucle `unext` de 417 tours dure à peu près 1 µs.",
+    "main": "`io b!` : B = `io`, le registre des broches. Pas de `;` : l'exécution continue dans `blink`.",
+    "blink": "`0x30000 !b` : broche 17 tirée haut (bits 17-16 = `11`), la LED s'allume. `wait`. `0x20000 !b` : broche tirée bas (`10`), la LED s'éteint. `wait`, puis `blink` recommence."
+   }
+  }
+ },
+ "a_retenir": ["Dans `io`, chaque broche a 2 bits de commande : `00` haute impédance, `01` tirage faible vers le bas, `10` tirée bas, `11` tirée haut. Pour la broche 17 ce sont les bits 17-16."]
+}

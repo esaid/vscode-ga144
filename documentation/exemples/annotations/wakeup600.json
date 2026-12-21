@@ -1,0 +1,35 @@
+{
+ "titre": "wakeup600.ga : un nœud qui dort jusqu'à l'appui du bouton",
+ "categorie": "LED, bouton et broches",
+ "resume": "Même montage que `bouton600.ga` (bouton entre 600.17 et 1,8 V), mais le nœud 600 **dort** pendant l'attente et ne consomme presque rien. Il lit le port gauche, qui n'a pas de voisin du côté de la broche : sur un nœud du bord, cette lecture suspend le nœud jusqu'à ce que la broche 17 prenne le niveau attendu (« réveil par broche »).\n\nLes mots `wake.press` et `wake.release` viennent de `Libraries/gpio.ga`. 1 est envoyé à chaque appui, 0 à chaque relâchement ; la LED 500.17 bascule à chaque appui.",
+ "materiel": "Bouton entre la broche 600.17 et le 1,8 V.",
+ "lancement": "Compile puis Send (ou Terminal).",
+ "resultat": "`1` à l'appui, `0` au relâchement ; la LED change d'état à chaque appui.",
+ "noeuds": {
+  "708": {
+   "role": "envoie au PC ce qui arrive de 608",
+   "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b!`, `south a!`.", "loop": "`@ send drop` en boucle."}
+  },
+  "608": {"role": "fil ouest → nord", "code": {"_debut": "`wire west north`."}},
+  "601-607": {"role": "fils ouest → est", "code": {"_debut": "`wire west east`."}},
+  "500": {
+   "role": "bascule la LED à chaque 1 reçu",
+   "code": {
+    "main": "`io b!`, `north a!`, `0x20000` (LED éteinte).",
+    "led": "Lit un état ; s'il vaut 1, bascule le bit 16 de `io` (la LED) ; sinon ne fait rien."
+   }
+  },
+  "600": {
+   "role": "dort jusqu'à l'appui, puis jusqu'au relâchement",
+   "code": {
+    "tell": "**`tell ( v - )`** : écrit v au sud (500) et à l'est (601), puis remet A sur `left`, le port sans voisin dont la lecture sert au réveil.",
+    "main": "`io b!` (B = `io`), `left a!` (A = le port de réveil). On continue dans `button`.",
+    "button": "`wake.press` : `0x10000 !b` (tirage faible vers le bas, réveil sur niveau haut) puis `@ drop` : le nœud dort. Au réveil, il attend 30 ms et vérifie que la broche est toujours haute, sinon il se rendort. `1 tell`. `wake.release` : même chose avec `0x10800` (bit WD : réveil sur niveau bas). `0 tell`, puis on recommence."
+   }
+  }
+ },
+ "a_retenir": [
+  "Lire un port sans voisin, du côté de la broche, est la façon d'attendre une broche **sans consommer** : le nœud est suspendu comme sur un port de communication.",
+  "Le nœud 600 doit rester le **dernier** du fichier : `require` ajoute les mots de la bibliothèque au dernier nœud."
+ ]
+}

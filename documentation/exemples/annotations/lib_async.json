@@ -1,0 +1,27 @@
+{
+ "titre": "async.ga : réception série de mots de 18 bits, vitesse automatique",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Reçoit des mots de 18 bits sur la broche .17, chacun en 3 octets 8N1, comme le flux de démarrage série (cf blocs 1424 et 1426). La vitesse est mesurée sur le début du premier octet. Côté PC : `python ga144_terminal.py COMx fichier_.ga --words`. B doit pointer sur `io`.\n\n`recv18` et `recvn` utilisent la ROM du nœud 708. Les mots `r.…` sont des copies en RAM pour les autres nœuds qui ont une broche .17 (environ 46 mots, vérifiés de 19 200 à 921 600 bauds).\n\nS'utilise avec `require async` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "réception série",
+   "code": {
+    "recv18": "**`recv18 ( - w )`** : un mot, par la ROM `18ibits` de 708.",
+    "recvn": "**`recvn ( n - )`** : n + 1 mots en RAM à l'adresse A, par la ROM `ser-copy`.",
+    "r.wait": "Attend que la broche .17 monte.",
+    "r.sync": "**`r.sync ( x - d )`** : mesure d, la moitié de la durée à l'état haut, soit un temps de bit quand la broche reste haute 2 bits. Après environ 3 ms à l'état haut, part dans `warm`.",
+    "r.delay": "Attend un temps de bit (le compteur est déjà sur la pile de retour : on y entre par un saut) et lit `io`.",
+    "r.start": "Attend le bit de départ, puis 1,5 bit, et lit la broche : on échantillonne au milieu des bits.",
+    "r.1bit": "Range le bit lu, attend un bit, lit le suivant.",
+    "r.2bits": "Deux bits.",
+    "r.4bits": "Quatre bits.",
+    "r.byte": "Fin de l'octet précédent, puis 8 bits.",
+    "r.18ibits": "Les 18 bits : synchronisation, puis 2 + 8 + 8 bits. Même rôle que `18ibits` de la ROM.",
+    "r.recv18": "**`r.recv18 ( - w )`** : un mot, avec les copies en RAM."
+   }
+  }
+ },
+ "a_retenir": [
+  "Les octets qui arrivent pendant que le nœud fait autre chose (par exemple émettre) sont perdus."
+ ]
+}

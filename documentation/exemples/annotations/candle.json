@@ -1,0 +1,16 @@
+{
+ "titre": "candle.ga : une LED qui vacille comme une bougie",
+ "categorie": "LED, bouton et broches",
+ "resume": "La luminosité de la LED (500.17) est réglée par **modulation de largeur d'impulsion** (PWM, mot `pwm` de gpio : une période d'environ 2,6 ms, allumée b+1 unités sur 258). Toutes les 20 périodes (environ 52 ms), une nouvelle luminosité entre 128 et 255 est tirée par le générateur pseudo-aléatoire `rnd` (maths).",
+ "lancement": "Compile puis Send.",
+ "resultat": "La LED scintille irrégulièrement.",
+ "noeuds": {
+  "500": {
+   "role": "nœud de la LED",
+   "code": {
+    "main": "`io b!` puis `12345`, la graine du générateur (elle ne doit jamais valoir 0). On continue dans `loop`.",
+    "loop": "**`loop ( graine - )`** : `rnd` calcule le nombre suivant (un registre à décalage à rétroaction de 18 bits : décaler à gauche, et si le bit de signe était à 1, faire un ou exclusif avec 0x2CD81). `dup 0x7F and 128 . +` en tire une luminosité de 128 à 255, en gardant le nombre pour le tour suivant. `19 for dup pwm next` : 20 périodes à cette luminosité. `drop` jette la luminosité, `loop` recommence avec le nouveau nombre."
+   }
+  }
+ }
+}

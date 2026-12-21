@@ -1,0 +1,74 @@
+{
+ "titre": "3-node-ram-ASM.ga : la mémoire de 3 nœuds, en assembleur",
+ "categorie": "Premiers pas",
+ "resume": "Le même programme que `3-node-ram.ga` (voir ses explications), écrit dans la syntaxe assembleur de ga-tools (`node … ASM`) pour les nœuds mémoire et le contrôleur : chaque mot d'instructions et chaque littéral apparaît tel qu'il est assemblé. Les banques sont réglées par un saut vers leur port (`jump east`) au lieu de la directive `/p`.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`382 380 … 2 0` puis la fin, comme `3-node-ram.ga`.",
+ "noeuds": {
+  "505": {
+   "role": "banque 0 (adresses 0 à 63)",
+   "code": {
+    "_debut": "`jump east` : saute dans le port est et y exécute ce qu'envoie 506."
+   }
+  },
+  "507": {
+   "role": "banque 2 (adresses 128 à 191)",
+   "code": {
+    "_debut": "`jump west`."
+   }
+  },
+  "406": {
+   "role": "banque 1 (adresses 64 à 127)",
+   "code": {
+    "_debut": "`jump north`."
+   }
+  },
+  "506": {
+   "role": "contrôleur (syntaxe asm)",
+   "code": {
+    "_debut": "`boot @p b! north` : code de chargement, B = nord (606).",
+    "main": "`jump north` : exécute ce qui vient de 606.",
+    "addr": "Numéro de banque (six `2/`), puis `call tab` suivi de la table ouest, sud, est.",
+    "tab": "`pop + a!` : adresse de la table + banque ; `@ a!` : A = port de la banque ; `@p 63 and` : adresse dans la banque.",
+    "read": "`@p ! !` envoie le mot `@p a! @ !p` (écrit sur la ligne suivante) puis l'adresse ; `@ !b` fait suivre la valeur.",
+    "write": "Envoie `@p a! . .` + adresse, puis `@p ! . .` + la valeur lue sur B.",
+    "read_byte": "Variante octet (voir `3-node-ram.ga`).",
+    "lo8": "`@p and !b` avec le littéral 255.",
+    "hibyte": "`2/ unext` puis `jump lo8`.",
+    "write_byte": "Variante octet.",
+    "erase": "Lit a et n.",
+    "loop": "Boucle de `erase` : envoie `@p a! dup` + adresse puis `or !` (écrit 0), `1 +`, `next loop`."
+   }
+  },
+  "606": {
+   "role": "client de test (même code que dans 3-node-ram.ga)",
+   "code": {
+    "_debut": "`/a south /b north`.",
+    "write": "Appelle `write` de 506 avec `{ write@506 }`.",
+    "read": "Appelle `read` de 506.",
+    "erase": "Appelle `erase` de 506.",
+    "out": "Envoie vers 706.",
+    "main": "192 écritures de 2a, puis 192 lectures envoyées à 708."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "`/a west` et la bibliothèque série.",
+    "main": "192 × `@ send`, puis `exit`."
+   }
+  },
+  "706": {
+   "role": "fil",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "707": {
+   "role": "fil",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  }
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "titre": "i2sfilt.ga : enregistrement avec le filtre calculé dans le GA144",
+ "categorie": "Audio I2S (micro INMP441)",
+ "resume": "Comme `i2srec.ga`, avec en plus le filtre passe-haut à 200 Hz de `iirnodes.ga` (nœuds 216 et 215) sur le chemin des échantillons. Le PC enregistre alors le son déjà filtré (`--brut` : pas de filtre côté PC).\n\nÉchantillons : 317 → 217 → 216 (filtre) → 215 (filtre) → 214 … 206 → 106. Résultats : 106 → 105 → 205 … 605 → 606 → 607 → 608 → 708.",
+ "materiel": "Micro INMP441 câblé comme dans `i2snodes.ga`.",
+ "lancement": "`python ga144_wav.py COMx examples/i2sfilt_.ga --brut --normalise`.",
+ "resultat": "174762, 87381, puis 65 536 mots ; le script écrit un fichier WAV.",
+ "noeuds": {
+  "106": {
+   "role": "enregistreur (même code que i2srec.ga)",
+   "code": {
+    "_debut": "`/b east` : vers le nœud 107 de la SRAM.",
+    "skip": "Jette environ 1 s d'échantillons (démarrage du micro).",
+    "rec": "65 536 écritures en SRAM (`-p -a w`) des 16 bits forts de chaque échantillon.",
+    "play": "65 536 lectures (`p a`, puis le mot) envoyées vers 708.",
+    "main": "Repère 174762, enregistrement, repère 87381, relecture, puis `warm`."
+   }
+  },
+  "708": {"role": "envoie au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`.", "loop": "`@ send drop` en boucle."}},
+  "217": {"role": "fil nord → ouest (vers le filtre 216)", "code": {"_debut": "`wire north west`."}},
+  "207-214": {"role": "fils est → ouest (après le filtre)", "code": {"_debut": "`wire east west`."}},
+  "206": {"role": "fil est → sud", "code": {"_debut": "`wire east south`."}},
+  "105": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "205-505": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "605": {"role": "fil sud → est", "code": {"_debut": "`wire south east`."}},
+  "606-607": {"role": "fils ouest → est", "code": {"_debut": "`wire west east`."}},
+  "608": {"role": "fil ouest → nord", "code": {"_debut": "`wire west north`."}}
+ }
+}

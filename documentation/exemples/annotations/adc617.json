@@ -1,0 +1,22 @@
+{
+ "titre": "adc617.ga : mesurer une tension avec le convertisseur du nœud 617",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Le nœud analogique 617 a un convertisseur analogique-numérique (ADC) et un convertisseur numérique-analogique (DAC). L'ADC du GA144 est un **compteur** dont la fréquence baisse quand la tension monte : une mesure est un nombre de coups, grand près de 0 V et petit près de 1,8 V. On l'étalonne en mesurant deux références internes, VSS (0 V) et VDD (1,8 V).\n\nLe programme envoie les deux étalonnages, puis la mesure de la broche 617.ai avec le DAC réglé à 0, 127, 254, 381 et 508. Les mots `adc.sam`, `adc.vss`, `adc.vdd` viennent de `Libraries/analog.ga`.",
+ "materiel": "J26 en place. Sans câblage, la broche flotte. Avec un cavalier J21.1-J21.2 (sortie 617.ao vers entrée 617.ai), le DAC, qui est une source de courant, monte la broche à VDD dès 127 ; pour des tensions intermédiaires, ajouter 75 Ω vers la masse (voir `dac617.ga`).",
+ "lancement": "Compile puis Send.",
+ "resultat": "7 nombres : VSS, VDD, puis les 5 mesures.",
+ "noeuds": {
+  "708": {"role": "envoie 7 mesures au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`, 7 fois `@ send drop`, puis `exit`.", "halt": "Boucle sans fin."}},
+  "608": {"role": "fil est → nord", "code": {"_debut": "`wire east north` : de 609 vers 708."}},
+  "609-616": {"role": "fils est → ouest", "code": {"_debut": "`wire east west` : les mesures longent la ligne 6 de 617 vers 608."}},
+  "617": {
+   "role": "nœud analogique : mesure",
+   "code": {
+    "out": "**`out ( k - )`** : A = ouest, envoie la mesure, puis A revient sur `ldata`, le registre du compteur de l'ADC.",
+    "main": "`io b!` (B = `io`, qui commande le mode et le DAC), `ldata a!`. `adc.vss out` et `adc.vdd out` : les deux étalonnages. Puis 5 mesures : `dup adc.sam out` avec le DAC à 0, 127, 254, 381, 508. `adc.sam ( mode - k )` écrit le mode (0 = la broche, avec la valeur du DAC dans les 9 bits bas) dans `io`, lit le compteur, attend 1000 tours de `unext`, relit le compteur : la différence est la mesure.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": ["Tension en mV ≈ (VSS - k) × 1800 / (VSS - VDD) : la relation n'est pas tout à fait linéaire.", "Le nœud analogique doit être le **dernier** du fichier : `require` y ajoute les mots de la bibliothèque."]
+}

@@ -1,0 +1,34 @@
+{
+ "titre": "fast-ram-node.ga : un nœud mémoire de 60 mots",
+ "categorie": "Premiers pas",
+ "resume": "Exemple de ga-tools : le nœud 508 devient une mémoire de 60 mots. Son code tient dans les 4 derniers mots de RAM (`org 60`), et le client n'a besoin que de 2 mots pour lire ou écrire. Le protocole tient au signe du premier mot : une adresse positive demande une lecture, une adresse inversée (négative) annonce une écriture.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`2222 1111` puis la fin.",
+ "noeuds": {
+  "508": {
+   "role": "mémoire : sert les lectures et les écritures de 608",
+   "code": {
+    "_debut": "`/b north` : B = vers 608. `org 60` : le code qui suit est placé à l'adresse 60 ; les adresses 0 à 59 restent pour les données.",
+    "read": "**Lecture** : `a!` (A = l'adresse reçue), `@` lit la RAM, `!b` renvoie la valeur. Puis on continue dans `main`.",
+    "main": "`@b` lit un mot de 608. `-if: read` : s'il est positif, c'est une adresse de lecture, on saute à `read`. Sinon c'est une écriture : `-` remet l'adresse à l'endroit, `a!`, `@b` lit la valeur, `!` la range, puis `main` recommence."
+   }
+  },
+  "608": {
+   "role": "client de test",
+   "code": {
+    "_debut": "`/b south` (vers 508), `/a north` (vers 708).",
+    "write": "**`write ( x a - )`** : `-` inverse l'adresse (elle devient négative), `!b !b` envoie l'adresse inversée puis la valeur.",
+    "read": "**`read ( a - x )`** : envoie l'adresse et lit la réponse.",
+    "main": "Écrit 1111 à l'adresse 5 et 2222 à l'adresse 3, relit l'adresse 3 puis 5 et envoie chaque valeur à 708 (`!`), puis 0 pour dire « fini »."
+   }
+  },
+  "708": {
+   "role": "envoie au PC jusqu'au 0",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "main": "`south a! @` lit un mot de 608 ; s'il n'est pas nul, `send` puis `main` recommence ; sinon `exit`. B n'est pas mis à `io` ici : le programme compte sur la valeur de B après un reset."
+   }
+  }
+ },
+ "a_retenir": ["`-` (inversion) est réversible et change le signe d'une petite adresse : un seul mot porte à la fois l'adresse et le type de requête.", "`org n` place le code à l'adresse voulue."]
+}

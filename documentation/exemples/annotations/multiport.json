@@ -1,0 +1,33 @@
+{
+ "titre": "multiport.ga : dormir sur deux ports à la fois",
+ "categorie": "Premiers pas",
+ "resume": "Une adresse « multiport » désigne plusieurs ports à la fois : `0x1F5` = `r-l-` = right et left. Une lecture à cette adresse endort le nœud 608 jusqu'à ce que **l'un** de ses voisins 607 ou 609 écrive.\n\n**1re partie** : 608 donne à chaque voisin un délai en ms ; chacun attend son délai puis répond 100 × émetteur + délai (1 = 607, 2 = 609). Les réponses arrivent dans l'ordre des délais : `201 102 101 202 201 102 101 202`.\n\n**2e partie** : on casse la règle « un seul voisin écrit à la fois ». 607 écrit 255 et 609 écrit 3840 avant que 608 ne lise une seule fois. 608 envoie ce qu'il a lu, puis les demandes d'écriture encore en attente (0 = les deux écritures ont été prises, et l'une est perdue).",
+ "lancement": "Compile puis Send.",
+ "resultat": "`201 102 101 202 201 102 101 202`, puis la valeur mélangée et l'état des écritures en attente.",
+ "noeuds": {
+  "708": {"role": "envoie au PC ce qui vient de 608", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b!`, `south a!`.", "loop": "`@ send drop` en boucle."}},
+  "607": {
+   "role": "voisin gauche : répond après un délai",
+   "code": {
+    "_debut": "`/a east` : A = vers 608.",
+    "ans": "**`ans`** : lit un délai d, attend d ms (`d-1 for 200 × 2080 unext`), écrit 100 + d.",
+    "main": "Quatre réponses, puis `@ drop` attend le signal de la 2e partie, écrit 255 et s'endort (`warm`)."
+   }
+  },
+  "609": {
+   "role": "voisin droit : même chose, 200 + d, puis 3840",
+   "code": {"_debut": "`/a west` : A = vers 608.", "ans": "Comme dans 607, avec 200 + d.", "main": "Quatre réponses, puis 3840 dans la 2e partie."}
+  },
+  "608": {
+   "role": "écoute les deux ports avec une seule lecture",
+   "code": {
+    "_debut": "`/b io` : B = `io`.",
+    "out": "Envoie un mot au nord (708).",
+    "rd": "`0x1F5 a! @` : lecture multiport, le nœud dort jusqu'à ce que 607 **ou** 609 écrive. Le mot lu est envoyé à 708.",
+    "round": "**`round ( gauche droite - )`** : envoie un délai à 609 (est) et un à 607 (ouest), puis lit deux fois les deux ports.",
+    "main": "Quatre tours avec des délais 1 et 2 inversés. Puis le signal de la 2e partie (0 aux deux voisins), 1 ms d'attente pour que les deux écrivent, une seule lecture `rd`, et l'état des bits Rw et Lw de `io` (`@b 0x8800 and`)."
+   }
+  }
+ },
+ "a_retenir": ["Une lecture multiport n'est sûre que si **un seul** voisin écrit à la fois : deux écrivains simultanés donnent un mot mélangé et une écriture perdue. C'est le défaut de `warm` vu dans `relay_conflit.ga` et `ganglia_croise4_conflit.ga`.", "Avec trois ports (`r-lu` = 0x1E5), les valeurs lues étaient fausses sur cette carte, sans cause connue."]
+}

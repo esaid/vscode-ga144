@@ -1,0 +1,16 @@
+{
+ "titre": "ledpulse500.ga : LED clignotante avec les bibliothèques delay et gpio",
+ "categorie": "LED, bouton et broches",
+ "resume": "La LED de la broche 500.17 clignote sans fin. Les mots viennent de deux bibliothèques : `io.h` et `io.l` (gpio) allument et éteignent, `pause` (delay) attend.\n\nLe nœud 708 n'a volontairement pas de code : `708serial.ga` sans mot `main` ferait exécuter `send` au démarrage (le nœud démarre à l'adresse 0).",
+ "lancement": "Compile puis Send.",
+ "resultat": "La LED clignote, environ 0,25 s allumée et 0,25 s éteinte.",
+ "noeuds": {
+  "500": {
+   "role": "nœud de la LED",
+   "code": {
+    "main": "`io b!` : B = `io`, utilisé par `io.h`/`io.l`. On continue dans `blink`.",
+    "blink": "`io.h` (`0x30000 !b`) allume, `pause` (`5000 for 10000 for next …`, une boucle de `next` imbriquée, de l'ordre de 0,25 s), `io.l` (`0x20000 !b`) éteint, `pause`, puis `blink` recommence."
+   }
+  }
+ }
+}

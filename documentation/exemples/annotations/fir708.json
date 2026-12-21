@@ -1,0 +1,19 @@
+{
+ "titre": "fir708.ga : un filtre FIR avec la copie en RAM de taps",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Un filtre à réponse impulsionnelle finie (FIR) de 2 coefficients de 0,5 : la moyenne des deux derniers échantillons. L'entrée alterne 100, 300, 100, 300 … et le filtre supprime l'oscillation. Le mot `taps` de la ROM n'existe pas dans 708 : `require rom` ajoute sa copie en RAM, `r.taps`.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`50 200 200 200 200 200 200 200`.",
+ "noeuds": {
+  "708": {
+   "role": "filtre et envoie 8 sorties",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "fir": "**`fir ( y x - y' x' )`** : `1 r.taps` (nombre de coefficients - 1), puis les paires coefficient, mémoire : `0x10000` (0,5, avec 0x20000 = 1,0) et la case où le filtre garde l'échantillon précédent. `r.taps` lit ces paires juste après l'appel et revient ensuite à l'**appelant** de `fir` : rien ne doit suivre la table.",
+    "main": "`io b!`, première entrée 100. 8 fois : `0 over fir` (y = 0, x = l'entrée), `drop` jette x', `send drop` envoie y. Puis `0x148 or` : 100 ou exclusif 0x148 = 300, et inversement, ce qui fait alterner l'entrée. Le premier résultat est 50, car l'échantillon précédent valait 0.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": ["`or` est un **ou exclusif** sur le F18A : `x 0x148 or` fait alterner deux valeurs dont le ou exclusif vaut 0x148."]
+}

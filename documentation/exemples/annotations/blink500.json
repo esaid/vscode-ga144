@@ -1,0 +1,19 @@
+{
+ "titre": "blink500.ga : 5 clignotements avec la bibliothèque gpio",
+ "categorie": "LED, bouton et broches",
+ "resume": "Le premier exemple conseillé. La LED de la broche 500.17 clignote 5 fois, puis le nœud se rendort. `require gpio` demande au préprocesseur (`gaparser2`) d'ajouter à la fin du nœud les mots de `Libraries/gpio.ga` dont le programme se sert, ici `blink`.",
+ "lancement": "Compile puis Send : aucune touche à taper.",
+ "resultat": "5 clignotements de 250 ms.",
+ "noeuds": {
+  "500": {
+   "role": "nœud de la LED (broche 500.17)",
+   "code": {
+    "main": "`io b!` : B = `io`, comme le demande `blink`. `5 blink` : 5 fois allumée 250 ms (`0x30000 !b`), éteinte 250 ms (`0x20000 !b`). `warm` (ROM) : le nœud attend sur ses ports, sans consommer, comme après un reset. Le code de `blink` ajouté par `require` se voit dans « Code assemblé »."
+   }
+  }
+ },
+ "a_retenir": [
+  "`require <bibliothèque>` ajoute seulement les mots utilisés, à la fin du nœud : la RAM de 64 mots n'est pas encombrée par le reste.",
+  "Terminer par `warm` est une façon propre d'arrêter un nœud : il dort et peut encore recevoir du code par ses ports."
+ ]
+}

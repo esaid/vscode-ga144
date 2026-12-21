@@ -1,0 +1,46 @@
+{
+ "titre": "target_serdes_boot.ga : charger la Target par le SERDES",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Seul le Host est chargé par le PC. Son nœud 500 remet la Target à zéro. Après la remise à zéro, le nœud 001 de la Target exécute `cold` de sa ROM : il écoute le SERDES et **exécute** les mots qui arrivent. 701 lui envoie donc, comme une trame de démarrage :\n- un chargeur exécuté depuis le port (`frame`) : il copie la suite en RAM à l'adresse 5 avec `@p !+ unext` ;\n- le programme `prog` ;\n- `call 5` (le mot `tail`), qui le lance.\n\n`prog` attend un peu, puis répond 11 22 33 par le SERDES, et le Host les affiche.\n\nRègles trouvées :\n- la Target lit les mots dès qu'ils arrivent, mais pas pendant une attente : l'attente doit être dans `prog`, après le chargement ;\n- T doit valoir 0x3FFFE à chaque lecture depuis le SERDES : chaque mot du chargeur doit laisser la pile comme il l'a trouvée (d'où `..` et le chargement à 5 plutôt qu'à 0) ;\n- `prog` finit par `stop`, sinon la Target exécute n'importe quoi.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_boot_.ga --both [--reset-target]`.",
+ "resultat": "`Host: 111 11 22 33`.",
+ "noeuds": {
+  "701": {
+   "role": "envoie la trame de démarrage, puis écoute",
+   "code": {
+    "frame": "Ces mots ne sont pas appelés : ce sont des **données** que `main` envoie et que la Target exécute depuis son port. `13 for` (14 mots), `5 a!` (adresse de chargement), `@p !+ unext` (copie les 14 mots suivants).",
+    "prog": "Le programme de la Target : attend 300 tours (le temps que le Host se mette à l'écoute), puis envoie 11 (dans `data`), lance l'émission, puis 22 et 33 sur `up`.",
+    "stop": "Boucle sans fin, à la fin de `prog`.",
+    "tail": "`prog` compilé ici devient un `call 5` : le dernier mot envoyé, qui lance le programme.",
+    "dly": "Courte attente entre deux mots.",
+    "lis": "**`lis`** : met le SERDES en écoute : `io` = 0x15555, puis 0x3FFFE écrit dans `data` (la ligne au repos).",
+    "main": "Repère 111, attente de 0,6 s (la Target sort de sa remise à zéro). Puis envoie la RAM de 701 depuis l'adresse 0 : premier mot par `data`, émission, et 19 autres par `up`. Ensuite `lis`, et affiche les trois mots reçus."
+   }
+  },
+  "702-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "708": {
+   "role": "envoie 4 mots au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur 708.1.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "`io b! west a!`, puis les mots reçus de 707 sont envoyés au PC, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "500": {
+   "role": "remet la Target à zéro",
+   "code": {
+    "main": "`io b! 0x20000 !b` : broche 500.17 basse (reset de la Target, J22 broche 1), un temps, puis `0 !b` relâche la broche.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

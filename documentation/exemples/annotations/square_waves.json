@@ -1,0 +1,24 @@
+{
+ "titre": "square_waves.ga : signaux carrés, du lent au plus rapide",
+ "categorie": "Premiers pas",
+ "resume": "Exemple de ga-tools : plusieurs façons de faire basculer la broche 517.17 (J36.2), de 307 Hz à plus de 100 MHz. Les fréquences notées dans le source sont celles mesurées par l'auteur de ga-tools ; on choisit la variante dans `main`. Il montre ce que coûte chaque construction : un littéral, une boucle `next`, un `unext`, une pile préchargée.",
+ "lancement": "Compile puis Send ; observer 517.17 à l'oscilloscope.",
+ "resultat": "Un signal carré sur 517.17 (307 Hz avec la variante choisie par défaut).",
+ "noeuds": {
+  "517": {
+   "role": "génère le signal sur la broche 517.17",
+   "code": {
+    "_debut": "`boot io b!` : code exécuté **une fois, au chargement** (directive `boot` de ga-tools) : B = `io` avant même `main`.",
+    "delay": "Attente : 262 144 tours de `. . . unext`.",
+    "setup": "Remplit la pile de données avec `0x30000 0x20000` répétés (10 cases). La pile étant circulaire, `!b` écrit ensuite alternativement haut et bas sans rien recalculer.",
+    "3_2ms": "`setup`, puis la boucle `loop` : `!b delay`. Une demi-période ≈ 1,6 ms, soit 307 Hz.",
+    "27ns": "Deux littéraux écrits à la suite, puis on recommence : 37,2 MHz. Chaque littéral coûte un mot lu en mémoire.",
+    "17ns": "Pile préchargée et boucle `!b` + saut : 58,8 MHz.",
+    "12ns": "`for !b unext` : `!b` répété par `unext` dans un seul mot d'instructions, sans lecture mémoire : 82,7 MHz.",
+    "best": "La pile de retour est remplie de compteurs `0x3ffff` (9 `push`). Le mot d'instructions `!b unext unext` (écrit à la main avec `unext,`) enchaîne les boucles sans quitter le mot : 82,7 MHz avec moins de gigue, 104 MHz avec un double `!b` (mais rapport cyclique inégal).",
+    "main": "Choix de la variante : enlever le `\\` devant celle qu'on veut et le mettre devant les autres."
+   }
+  }
+ },
+ "a_retenir": ["Ce qui coûte, c'est d'aller chercher un mot en mémoire. Une boucle `unext` ré-exécute le mot d'instructions déjà chargé : c'est la boucle la plus rapide (environ 2,4 ns par tour).", "`boot` : code de chargement, exécuté avant `main`, qui n'occupe pas la RAM."]
+}

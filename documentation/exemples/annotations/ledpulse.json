@@ -1,0 +1,16 @@
+{
+ "titre": "ledpulse.ga : impulsions sur la broche 600.17",
+ "categorie": "LED, bouton et broches",
+ "resume": "Impulsions sur la broche **600.17** (broche 6 du kit), avec les attentes de `Libraries/delay.ga`. La LED du kit est sur 500.17 : pour voir quelque chose, brancher une LED ou une sonde sur 600.17. Le nœud n'a pas de `main` : il démarre à l'adresse 0, sur `ledpulse`. Il n'y a pas non plus de `io b!` : le programme compte sur la valeur de B après un reset, qui est l'adresse de `io`.",
+ "lancement": "Compile puis Send.",
+ "resultat": "La broche 600.17 alterne entre haut et bas, avec des attentes d'environ 0,25 s.",
+ "noeuds": {
+  "600": {
+   "role": "génère les impulsions",
+   "code": {
+    "ledpulse": "`0x30000 !b` : broche tirée haut. `pause` (environ 0,25 s), puis `1us`. `0x20000 !b` : broche tirée bas. `pause` puis `5ms`. `ledpulse` recommence. Les `. .` (nops) après `!b` sont sans effet ici ; ils viennent de `io.h`/`io.l`."
+   }
+  }
+ },
+ "a_retenir": ["Après un reset, B pointe sur `io` : `!b` commande les broches sans `io b!`. Mieux vaut quand même l'écrire, car un nœud chargé après un autre programme peut avoir un autre B."]
+}

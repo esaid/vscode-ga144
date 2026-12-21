@@ -1,0 +1,73 @@
+{
+ "titre": "target_serdes_rev2.ga : 250 001 mots de la Target vérifiés par le Host",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Le test de `target_serdes.ga` avec les rôles échangés : la Target envoie le nombre puis 250 000 mots pseudo-aléatoires, et le Host les vérifie avec le même générateur. Le transfert dure environ 20 ms.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_rev2_.ga --both`.",
+ "resultat": "`Host: 111 250000 0` (0 = aucune erreur ; une suite altérée donne 262143).",
+ "noeuds": {
+  "host:701": {
+   "role": "vérifie les mots",
+   "code": {
+    "ran": "**`ran ( n - n )`** : générateur pseudo-aléatoire (registre à décalage, polynôme 0x2CD81), le même des deux côtés.",
+    "rcv": "**`rcv ( - n )`** : lit un mot sur le port `up` (le SERDES) ; `0x3FFFE … or or` retire le niveau de repos de la ligne pour retrouver le mot envoyé.",
+    "lis": "**`lis`** : met le SERDES en écoute : `io` = 0x15555, puis 0x3FFFE écrit dans `data` (la ligne au repos).",
+    "main": "Repère 111, écoute, jette le premier mot, lit le nombre et l'affiche. Puis, pour chaque mot reçu, le compare au générateur et accumule les bits faux. Envoie le masque."
+   }
+  },
+  "host:702-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "envoie 3 mots au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur 708.1.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "`io b! west a!`, puis les mots reçus de 707 sont envoyés au PC, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "target:1": {
+   "role": "envoie 250 001 mots",
+   "code": {
+    "ran": "**`ran ( n - n )`** : générateur pseudo-aléatoire (registre à décalage, polynôme 0x2CD81), le même des deux côtés.",
+    "dly": "Rythme d'envoi (12 tours de `unext`).",
+    "gap": "Attente plus longue (environ 150 ns) après le premier mot et après le nombre, le temps que le Host se prépare.",
+    "wait": "Environ 1,8 s : le temps que le Host soit chargé et à l'écoute.",
+    "tx": "Premier mot (1) dans `data`, `io` = 0x20000, puis sur `up` : le nombre 250 000, puis les mots du générateur.",
+    "main": "Repère 777, attente, envoi, repère 888."
+   }
+  },
+  "target:2-7": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east` : de 001 vers 008."
+   }
+  },
+  "target:8": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "target:108-608": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north` : vers 708."
+   }
+  },
+  "target:708": {
+   "role": "envoie 2 repères au PC (COM10)",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série (la Target tourne à la vitesse nominale).",
+    "main": "Lit les mots qui arrivent et les envoie, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

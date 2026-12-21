@@ -1,0 +1,63 @@
+{
+ "titre": "serdes_buffer.ga : une ligne à retard comme tampon du SERDES",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Le SERDES n'a pas de contrôle de flux : chaque mot doit être lu tout de suite. 701 n'a que 64 mots de RAM et ne pouvait garder qu'une dizaine de mots. Ici, la Target envoie une rafale de 150 mots pseudo-aléatoires, et 701 pousse chacun dès son arrivée dans une **ligne à retard** (note AB005, voir `delayline.ga`) faite des nœuds 702, 703 et 704 : 3 × 64 = 192 mots.\n\n191 mots factices poussés ensuite vident la ligne. Le nœud 705 lit la sortie, jette les 192 premiers mots (l'ancien contenu des RAM), compare les 150 suivants au générateur et affiche le masque d'erreurs et 150.\n\nRythme de la Target : `dly` 12 (environ 70 ns par mot) et 10 marchent, 8 et moins bloquent (701 ne suit plus).",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10). La Target est chargée par la liaison synchrone.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/serdes_buffer_.ga --both`.",
+ "resultat": "`Host: 200 201 0 150` (0 = aucune erreur).",
+ "noeuds": {
+  "host:701": {
+   "role": "reçoit le SERDES, remplit la ligne",
+   "code": {
+    "rcv": "**`rcv ( - n )`** : lit un mot sur le port `up` (le SERDES) ; `0x3FFFE … or or` retire le niveau de repos de la ligne pour retrouver le mot envoyé.",
+    "lis": "**`lis`** : met le SERDES en écoute : `io` = 0x15555, puis 0x3FFFE écrit dans `data` (la ligne au repos).",
+    ">dly": "**`>dly ( n )`** : pousse n dans la ligne (B = 702) : le mot d'instruction W1 (0x9D0A), n, puis W2 (0x9822).",
+    "main": "Écoute tout de suite (avant que la Target n'envoie), jette le premier mot, pousse les 150 mots reçus, puis 192 zéros pour vider la ligne."
+   }
+  },
+  "host:702-704": {
+   "role": "ligne à retard (3 × 64 mots)",
+   "code": {
+    "main": "B = est, A = 0, le port ouest sur la pile de retour, puis 10 mots W2 W1 … : `;` saute dans le port ouest, et le nœud ne fait plus qu'exécuter ce qui arrive (voir `delayline.ga`)."
+   }
+  },
+  "host:705": {
+   "role": "lit la sortie et vérifie",
+   "code": {
+    "ran": "**`ran ( n - n )`** : générateur pseudo-aléatoire (registre à décalage, polynôme 0x2CD81), le même des deux côtés.",
+    "swap": "`swap` n'existe pas en ga-tools.",
+    "<dly": "**`<dly ( - n )`** : lit un mot à la sortie de la ligne (A = ouest) : W1, le mot, W2.",
+    "main": "Repère 200, jette 192 mots, repère 201. Puis compare 150 mots au générateur (départ 12345) en accumulant les bits faux. Envoie le masque et 150."
+   }
+  },
+  "host:706-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "envoie 4 mots au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur 708.1.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "`io b! west a!`, puis les mots reçus de 707 sont envoyés au PC, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "target:1": {
+   "role": "envoie une rafale de 150 mots",
+   "code": {
+    "ran": "**`ran ( n - n )`** : générateur pseudo-aléatoire (registre à décalage, polynôme 0x2CD81), le même des deux côtés.",
+    "dly": "Rythme : 12 et 10 marchent, 8 et moins perdent des mots.",
+    "gap": "Attente après le premier mot.",
+    "wait": "Environ 1,8 s : le Host doit être chargé et écouter.",
+    "tx": "Premier mot dans `data`, émission, puis 150 mots du générateur sur `up`.",
+    "main": "`wait tx stop`.",
+    "stop": "Boucle sans fin."
+   }
+  }
+ }
+}

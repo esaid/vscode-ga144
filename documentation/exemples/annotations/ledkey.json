@@ -1,0 +1,28 @@
+{
+ "titre": "ledkey.ga : une touche allume ou éteint la LED, à travers des fils",
+ "categorie": "LED, bouton et broches",
+ "resume": "Chaque touche tapée dans le terminal bascule la LED de la broche 500.17. Le nœud 708 reçoit la touche, la renvoie au PC (écho), puis la fait descendre jusqu'au nœud 500 par une chaîne de nœuds **fils** : 708 → 608 → 508 → 507 … 501 → 500. Chaque fil recopie tout ce qui arrive d'un port vers l'autre. Comparer avec `relayled.ga`, qui fait la même chose avec le `relay` de la ROM.",
+ "lancement": "GA144 Terminal (`python ga144_terminal.py COMx examples/ledkey_.ga`).",
+ "resultat": "L'écho de chaque touche, et la LED qui change d'état.",
+ "noeuds": {
+  "708": {
+   "role": "reçoit les touches, envoie l'écho, transmet au sud",
+   "code": {
+    "_debut": "Bibliothèques série : envoi et réception.",
+    "main": "`io b!` (B = `io`), `2 !b` (ligne de sortie au repos), `south a!` (A = vers 608). On continue dans `loop`.",
+    "loop": "`recv` attend une touche, `dup send drop` en envoie une copie au PC, `!` envoie le code vers 608, puis on recommence."
+   }
+  },
+  "608": {"role": "fil nord → sud", "code": {"_debut": "`wire north south` : directive de ga-tools, A = nord et B = sud au chargement, puis `@ !b` en boucle."}},
+  "508": {"role": "fil nord → ouest (le virage)", "code": {"_debut": "`wire north west` : lit 608, écrit vers 507."}},
+  "501-507": {"role": "fils est → ouest", "code": {"_debut": "`wire east west` : chaque nœud de 507 à 501 recopie de l'est vers l'ouest."}},
+  "500": {
+   "role": "bascule la LED à chaque mot reçu",
+   "code": {
+    "main": "`io b!`, `east a!` (A = vers 501), `0x20000` = LED éteinte. On continue dans `toggle`.",
+    "toggle": "`@ drop` attend un mot (la touche, sa valeur ne compte pas). `0x10000 or` (ou exclusif) bascule le bit 16 : `10` ↔ `11`, LED éteinte ↔ allumée. `dup !b` écrit dans `io` en gardant l'état, puis on recommence."
+   }
+  }
+ },
+ "a_retenir": ["`wire` fabrique un fil sans écrire de code. Une plage `node 501-507` applique la même directive à tous les nœuds de la plage."]
+}

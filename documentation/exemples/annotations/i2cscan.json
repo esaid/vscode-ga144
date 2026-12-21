@@ -1,0 +1,57 @@
+{
+ "titre": "i2cscan.ga : chercher les appareils sur le bus I2C",
+ "categorie": "I2C (BMP280)",
+ "resume": "Inclut le maître I2C (`i2cnodes.ga`) et l'utilise depuis le nœud 216. Toutes les secondes, il envoie le niveau de repos de SCL et de SDA (1 1 avec les résistances de tirage). Si les deux sont à 1, il envoie aussi l'adresse (7 bits, en décimal) de chaque appareil qui répond, puis 999.\n\nLes résultats vont au PC par 216 → 215 … 208 → 308 → 408 → 508 → 608 → 708.",
+ "materiel": "Voir `i2cnodes.ga` : 4,7 kΩ vers 1,8 V sur SCL (J21.5) et SDA (J21.6).",
+ "lancement": "Compile puis Send.",
+ "resultat": "`1 1 118 999` toutes les secondes avec un BMP280 à l'adresse 0x76.",
+ "noeuds": {
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` en boucle."
+   }
+  },
+  "308-608": {
+   "role": "fils sud → nord",
+   "code": {
+    "_debut": "`wire south north` : la colonne 8 monte de 208 à 708."
+   }
+  },
+  "208": {
+   "role": "fil est → nord",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "209-215": {
+   "role": "fils est → ouest",
+   "code": {
+    "_debut": "`wire east west` : de 216 vers 208."
+   }
+  },
+  "216": {
+   "role": "application : pilote 217",
+   "code": {
+    "_debut": "`/a east` (A = vers 217), `/b west` (B = vers le chemin du PC). Les mots `x…` envoient **un mot d'instructions** que 217 exécute.",
+    "x@p": "Envoie `@p` : 217 lira le mot suivant que 216 lui enverra (une donnée).",
+    "x!p": "Envoie `!p` : 217 renvoie le sommet de sa pile à 216.",
+    "xsda": "Envoie `@b !p` : 217 lit son `io` (niveau de SDA) et le renvoie.",
+    "xscl": "Envoie `! @ !p` : 217 passe le sommet de pile à 317, lit sa réponse (niveau de SCL) et la renvoie.",
+    "xstart": "Envoie `217.i2c.start`, un `call` vers le mot `i2c.start` de 217.",
+    "xstop": "Fait appeler `i2c.stop` dans 217.",
+    "xwrite": "Fait appeler `i2c.write` dans 217.",
+    "result": "**`result ( - n )`** : fait renvoyer le sommet de pile de 217 et le lit.",
+    "i2c.write": "**`i2c.write ( octet - n )`** : pousse l'octet dans 217 (`x@p !`), fait appeler `i2c.write`, récupère l'ACK.",
+    "level": "**`level ( io - f )`** : 1 si le bit 17 est à 1, sinon 0.",
+    "probe": "**`probe ( adr - adr )`** : start, adresse × 2 (bit d'écriture), stop. Si l'appareil a acquitté (n = 0), envoie l'adresse au PC.",
+    "main": "Attend 1 s. Lit le niveau de SCL (`x@p 0 !` puis `xscl`) et de SDA (`xsda`), les envoie. Si les deux sont à 1, essaie les adresses 8 à 119. Envoie 999 et recommence."
+   }
+  }
+ },
+ "a_retenir": [
+  "Adresse I2C × 2 = l'octet envoyé ; le bit 0 vaut 0 pour une écriture, 1 pour une lecture (0x76 → 0xEC / 0xED)."
+ ]
+}

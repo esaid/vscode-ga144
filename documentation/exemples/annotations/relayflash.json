@@ -1,0 +1,65 @@
+{
+ "titre": "relayflash.ga : une touche fait clignoter la LED N fois (ROM relay)",
+ "categorie": "Relais (ROM relay)",
+ "resume": "Une touche de 1 à 9 tapée dans le terminal fait clignoter N fois la LED de 500.17. Le nœud 708 lit la touche, renvoie son code (écho) et envoie N par le mot `relay` de la ROM le long de la chaîne 608 → 508 → 507 … 502 → 501 (8 sauts).\n\nLe corps du paquet exécuté par 501 est `@p !b` suivi de N : il écrit N vers l'ouest, à 500. Le nœud 500 lit N sur son port est et clignote. 708 ne peut pas appeler directement un mot de 500 : il ne connaît pas son adresse.\n\nVoir `relayled.ga` pour le format des paquets.",
+ "lancement": "Bouton Terminal (`ga144_terminal.py`), puis taper des chiffres.",
+ "resultat": "Écho de chaque touche ; la LED clignote N fois. Pendant le clignotement, la chaîne est bloquée et les touches tapées sont perdues.",
+ "noeuds": {
+  "708": {
+   "role": "lit les touches et envoie les paquets relay",
+   "code": {
+    "_debut": "Bibliothèques d'envoi (`708serial.ga`) et de réception (`708recv.ga`).",
+    ">relay": "Envoie au sud (A) le mot d'instruction `a relay`, écrit comme donnée après `@p !` : c'est le mot que 608 va exécuter.",
+    ">store": "**`>store ( v - )`** : envoie le mot d'instruction `@p !b` puis la valeur v.",
+    ">flash": "**`>flash ( n - )`** : un paquet complet : `a relay`, nombre de sauts (8), taille du corps - 1 (1), puis le corps.",
+    "main": "`io b!`, ligne de sortie au repos (`2 !b`), A = sud.",
+    "loop": "Reçoit une touche, la renvoie (écho), garde `15 and` (le chiffre). Si ce n'est pas 0, envoie le paquet."
+   }
+  },
+  "608": {
+   "role": "maillon de la chaîne",
+   "code": {
+    "main": "B = sud (le maillon suivant), puis `warm` : le nœud attend sur ses ports et exécute ce qui arrive."
+   }
+  },
+  "508": {
+   "comme": "608",
+   "role": "maillon (B = ouest)"
+  },
+  "507": {
+   "comme": "608",
+   "role": "maillon (B = ouest)"
+  },
+  "506": {
+   "comme": "608",
+   "role": "maillon (B = ouest)"
+  },
+  "505": {
+   "comme": "608",
+   "role": "maillon (B = ouest)"
+  },
+  "504": {
+   "comme": "608",
+   "role": "maillon (B = ouest)"
+  },
+  "503": {
+   "comme": "608",
+   "role": "maillon (B = ouest)"
+  },
+  "502": {
+   "comme": "608",
+   "role": "maillon (B = ouest)"
+  },
+  "501": {
+   "comme": "608",
+   "role": "dernier maillon : exécute le corps `@p !b` N, qui écrit N vers 500"
+  },
+  "500": {
+   "role": "clignote N fois",
+   "code": {
+    "main": "`io b!` (LED), A = est (501).",
+    "loop": "`@ blink` : lit N et clignote N fois (`blink` de `gpio.ga`, 250 ms allumée, 250 ms éteinte)."
+   }
+  }
+ }
+}

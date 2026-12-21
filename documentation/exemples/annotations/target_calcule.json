@@ -1,0 +1,49 @@
+{
+ "titre": "target_calcule.ga : deux puces qui travaillent ensemble",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Sur la carte EVB002, la puce **Target** calcule et la puce **Host** affiche. Le nœud 001 de la Target calcule les carrés 1, 4, 9 … 100 comme sommes de nombres impairs (1, 1+3, 1+3+5 …) et les envoie par le **SERDES**, la liaison série rapide entre le nœud 001 de la Target et le nœud 701 du Host. Le nœud 701 les range, les additionne, et les passe au nœud 708 du Host par une chaîne de fils (702 à 707). 708 les envoie au PC sur COM8.\n\nLe SERDES n'a **aucun contrôle de flux** : un mot qui arrive alors que personne ne lit est perdu. L'émetteur envoie donc tout d'un trait, et le récepteur range tout en RAM **avant** de faire quoi que ce soit d'autre.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_calcule_.ga --both --timing 0` (cavaliers J34, J35, J22 comme pour `target_sync.ga`).",
+ "resultat": "`111 1 4 9 16 25 36 49 64 81 100 385` sur COM8 (111 = « le Host est vivant », 385 = la somme).",
+ "materiel": "EVB002 : Host sur le port A (COM8), Target sur le port C (COM10). Le fichier commence par `chip host` (sans rien avant).",
+ "noeuds": {
+  "host:701": {
+   "role": "reçoit les carrés par le SERDES, les range, les additionne",
+   "code": {
+    "lis": "**Mise en écoute du SERDES** : `io a! 0x15555 !` puis `data a! 0x3FFFE dup !`. Ces valeurs viennent du test SERDES de GreenArrays (blocs 542/544). `0x3FFFE` est aussi la valeur que lit une ligne au repos : la voir arriver comme donnée veut dire que le mot a été perdu.",
+    "main": "`east b! 111 !b` : le témoin 111 part vers 708. `lis` : écoute.\n\n`up b! @b drop` : le port `up` de 701 est le SERDES (pas de voisin au nord, on est au bord de la puce). Le premier mot reçu (1) est jeté. `@b push` : le nombre de mots - 1 (9) va sur la pile de retour, comme compteur. `40 a! pop for @b !+ next` : les 10 mots sont rangés aux adresses 40 à 49, **sans rien faire d'autre** entre deux mots.\n\nEnsuite, sans urgence : `east b! 40 a! 0` (somme = 0), puis `9 for @+ dup !b + next` relit chaque carré, l'envoie vers 708 et l'ajoute à la somme. Le dernier `!b` envoie la somme."
+   }
+  },
+  "host:702-707": {
+   "role": "fils : recopient de l'ouest vers l'est",
+   "code": {
+    "_debut": "`wire west east` est une directive de ga-tools. Au chargement, A = ouest et B = est, puis le nœud tourne sur `0x3ffff for @ !b unext` : il lit un mot à l'ouest et l'écrit à l'est, indéfiniment. Six nœuds font passer les mots de 701 à 708."
+   }
+  },
+  "host:708": {
+   "role": "envoie les 12 mots au PC",
+   "code": {
+    "send": "Une copie de `send` de `708serial.ga`, avec un délai fixe de **960** tours par bit au lieu de `unext_baud`. La puce Host de cette carte tourne environ 6 % trop vite, et la bibliothèque donne des octets faux.",
+    "_send8": "Envoie un octet : bit de départ, 8 bits, puis le bit de stop en continuant dans `_send1` (voir `708serial.ga`).",
+    "_send1": "Pose la broche 708.1 pendant un bit (960 tours de `unext`).",
+    "exit": "Code 1 : fin du programme pour le PC.",
+    "main": "`io b! west a!` : sortie série, entrée = le fil venant de 707. `11 for` : **12** mots (111, les 10 carrés, la somme). Puis `exit` et `halt`.",
+    "halt": "Boucle sans fin. Un `main` qui se termine ferait repartir le nœud dans du code au hasard."
+   }
+  },
+  "target:1": {
+   "role": "calcule les carrés et les envoie par le SERDES",
+   "code": {
+    "dly": "Petite attente entre deux mots (13 tours de `unext`, environ 30 ns). C'est le rythme d'envoi qui a marché sans perte.",
+    "gap": "Attente plus longue (61 tours, environ 150 ns), après le premier mot et après le compteur : le récepteur doit avoir le temps de passer à l'instruction suivante.",
+    "wait": "Environ 1,8 s (3000 × 262 144 tours de `unext`). La Target est chargée avant le Host : sans cette attente, elle enverrait avant que 701 n'écoute.",
+    "tx": "`data a! 1 !` : le premier mot (1) part par le registre `data`. `io a! 0x20000 !` : active l'émetteur du SERDES. `up a!` : A = le port `up`, le SERDES vu depuis 001 (bord bas de la Target). `gap 9 ! gap` : le compteur (10 mots - 1).\n\nLa boucle garde deux nombres sur la pile, la somme (0) et l'impair courant (1). `dup push` met l'impair de côté, `+` l'ajoute à la somme, `dly`, puis `dup !` envoie la somme (un carré). `pop 2 +` passe à l'impair suivant. 10 tours. `drop drop` nettoie la pile.",
+    "main": "Attendre que le Host soit prêt, puis envoyer."
+   }
+  }
+ },
+ "a_retenir": [
+  "**SERDES = pas de contrôle de flux.** L'émetteur doit envoyer en rafale, le récepteur doit déjà lire. Faire suivre chaque mot vers 708 pendant la réception (la chaîne est lente) donnait des mots perdus (262142 = 0x3FFFE).",
+  "Une boucle `N for … next` tourne **N + 1** fois.",
+  "Pour une rafale plus longue que ce que tient la RAM de 701, voir `serdes_buffer.ga` (ligne à retard de 192 mots)."
+ ]
+}

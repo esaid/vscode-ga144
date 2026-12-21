@@ -1,0 +1,52 @@
+{
+ "titre": "delayline.ga : une file de 192 mots dans trois nœuds sans programme",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Ligne à retard de la note GreenArrays AB005. Les nœuds 601, 600 et 700 forment un anneau avec 701 (701 → 601 → 600 → 700 → 701). Ensemble ils sont une **file d'attente de 3 × 64 = 192 mots** : chaque mot que 701 y pousse ressort 192 mots plus tard.\n\nCes trois nœuds n'exécutent **aucun programme à eux** pendant le travail. Leur RAM ne contient que des données, et tout se fait par exécution de port : deux mots d'instructions, W1 et W2, font le tour de l'anneau et chaque nœud les exécute au passage.\n\nLe test pousse les nombres 0, 1, 2 … et vérifie que ce qui sort vaut le nombre poussé moins 192.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/delayline_.ga --both --time` (le Host seul travaille, `--time` date les témoins).",
+ "resultat": "`111 201 202 0` : les témoins, puis le nombre d'erreurs (0). L'écart de temps entre 201 et 202 donne la vitesse (environ 150 ns par mot, limitée par la boucle de 701).",
+ "noeuds": {
+  "601": {
+   "role": "1er maillon : lit au nord (701), écrit à l'ouest (600)",
+   "code": {
+    "main": "`west b!` : B = le maillon suivant. `0 a!` : A = adresse 0 de la RAM, qui sert de tampon circulaire.\n\n`north push` met l'adresse du port **précédent** (701) sur la pile de retour. Ensuite viennent **dix** valeurs W2 W1 W2 W1 …, qui remplissent la pile de données (10 cases), W1 = `0x9D0A` sur le dessus. Le `;` final « revient » à l'adresse du port : le nœud se met à **exécuter ce qui arrive de 701**.\n\nLe `push` doit venir **avant** les dix nombres : après eux, empiler une case de plus écraserait la plus ancienne.\n\nCe qui arrive est toujours `W1 n W2` :\n- **W1 = `!b @p @ .`** : `!b` envoie la copie de W1 qui est sur la pile au maillon suivant (qui va l'exécuter), `@p` lit le nouveau mot `n` sur le port, `@` lit le **plus ancien** mot de la RAM à l'adresse A.\n- **W2 = `!b !+ !b .`** : `!b` envoie le plus ancien mot au suivant (c'est son `n`), `!+` range `n` à l'adresse A puis avance A, `!b` envoie W2 au suivant.\n\nAprès W2 la pile est revenue à son état de départ, W1 sur le dessus : le cycle peut recommencer indéfiniment."
+   }
+  },
+  "600": {
+   "role": "2e maillon : lit à l'est (601), écrit au nord (700)",
+   "code": {"main": "Même code que 601, avec B = `north` (vers 700) et le port précédent = `east` (601)."}
+  },
+  "700": {
+   "role": "3e maillon : lit au sud (600), écrit à l'est (701)",
+   "code": {"main": "Même code que 601, avec B = `east` (vers 701) et le port précédent = `south` (600). Ce que 700 « envoie au suivant » revient donc à 701."}
+  },
+  "701": {
+   "role": "pousse les nombres, relit la sortie, compte les erreurs",
+   "code": {
+    ">dly": "**`>dly ( n - )`** pousse un mot dans la file : envoie W1, puis `n`, puis W2 à 601 (B = sud).",
+    "swap": "ga-tools n'a pas de `swap` : `over push push drop pop pop` échange les deux mots du dessus, en passant par la pile de retour.",
+    "<dly": "**`<dly ( - n )`** lit la sortie de 700 (A = ouest) : W1 (jeté), le mot qui sort de la file, W2 (jeté).",
+    "main": "`111` part vers 708 (« vivant »), puis une attente d'environ 0,3 s : tous les nœuds doivent être chargés avant que 701 ne commence.\n\n**Remplissage** : `south b! west a!`, puis 192 tours (`191 for`) poussent 0 … 191. Ce qui sort est l'ancien contenu des RAM, jeté. Témoin `201`.\n\n**Test** : la pile tient `erreurs i`. À chaque tour, `dup 192 + >dly` pousse i + 192 et `<dly` lit ce qui sort, qui doit valoir i. `over or` vaut 0 si c'est juste (`or` = ou exclusif). `push swap pop + swap` ajoute ce résultat aux erreurs, `1 +` passe à i suivant. 50 000 tours.\n\nTémoin `202`, puis le compteur d'erreurs."
+   }
+  },
+  "702-707": {
+   "role": "fils de 701 vers 708",
+   "code": {"_debut": "`wire west east` : A = ouest, B = est, puis `@ !b` en boucle (directive de ga-tools)."}
+  },
+  "708": {
+   "role": "envoie les 4 mots au PC",
+   "code": {
+    "send": "`send` avec un délai fixe de 960 tours par bit (la puce Host de l'EVB002 est 6 % trop rapide), voir `708serial.ga`.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur la broche 708.1.",
+    "exit": "Code de fin pour le PC.",
+    "main": "4 mots (`3 for`) : 111, 201, 202, le nombre d'erreurs. Puis `exit` et la boucle `halt`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": [
+  "Un nœud dont la pile est **pré-chargée** et qui exécute depuis un port peut travailler sans une seule instruction en RAM : toute sa RAM reste libre pour les données.",
+  "W1 et W2 sont **transmis** d'un maillon à l'autre en même temps que les données : chaque maillon reçoit exactement ce qu'il faut exécuter.",
+  "Une seule erreur de décalage donnerait un résultat énorme (un essai faussé exprès donne 252336) : le 0 prouve que les 50 000 mots sont exacts."
+ ]
+}

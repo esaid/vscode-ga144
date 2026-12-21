@@ -1,0 +1,29 @@
+{
+ "titre": "sram-demo.ga : écrire puis relire la SRAM",
+ "categorie": "Mémoire flash et SRAM",
+ "resume": "Exemple de ga-tools (note AP003, bloc 278). Le nœud 106 écrit 2n à l'adresse n pour n = 0 à 10, puis relit les adresses 0 à 15 et les envoie au PC. Les adresses 11 à 15 n'ont pas été écrites : elles rendent ce qui se trouvait dans la SRAM.\n\nInclut le pilote (`sram.ga`, nœuds 7, 8, 9) et le nœud 107 (`sram-minimal-master.ga`). Les résultats vont à 708 par des nœuds relais écrits à la main (206 → 306 → 307 → 308 → 408 → 508 → 608 → 708).",
+ "lancement": "Compile puis Send.",
+ "resultat": "`0 2 4 … 20`, puis 5 valeurs quelconques, puis la fin.",
+ "noeuds": {
+  "106": {
+   "role": "utilisateur de la SRAM",
+   "code": {
+    "_debut": "Le nœud qui utilise la SRAM (106, 108 ou 207 dans la note).",
+    "x!": "**`x! ( w a - )`** : écriture dans la page 0 (`dup dup or` met 0), puis continue dans `ex!`.",
+    "ex!": "**`ex! ( w a p - )`** : envoie à 107 la page inversée, l'adresse inversée, puis le mot (`mk!` partage ce code).",
+    "x@": "**`x@ ( a - w )`** : lecture dans la page 0, puis `ex@`.",
+    "ex@": "**`ex@ ( a p - w )`** : envoie la page, l'adresse, lit le mot.",
+    "cx?": "**`cx? ( w a p n - f )`** : comparer et échanger (n inversé, page, adresse, w), lit le résultat.",
+    "main": "`north a!` (vers 206, le chemin du PC), `east b!` (vers 107). 11 écritures de 2n à l'adresse n, puis 16 lectures dont chaque mot est envoyé au nord."
+   }
+  },
+  "708": {"role": "envoie 16 mots au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`, 16 fois `@ send`, puis `exit`."}},
+  "608": {"role": "relais sud → nord", "code": {"_debut": "Écrit à la main au lieu de `wire` : `north b! south a!` puis `@ !b` en boucle."}},
+  "508": {"role": "relais sud → nord", "code": {"_debut": "Même relais."}},
+  "408": {"role": "relais sud → nord", "code": {"_debut": "Même relais."}},
+  "308": {"role": "relais ouest → nord", "code": {"_debut": "Lit à l'ouest (307), écrit au nord."}},
+  "307": {"role": "relais ouest → est", "code": {"_debut": "Lit à l'ouest (306), écrit à l'est."}},
+  "306": {"role": "relais sud → est", "code": {"_debut": "Lit au sud (206), écrit à l'est."}},
+  "206": {"role": "relais sud → nord", "code": {"_debut": "Lit au sud (106), écrit au nord (306)."}}
+ }
+}

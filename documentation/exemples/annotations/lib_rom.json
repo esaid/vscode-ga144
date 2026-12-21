@@ -1,0 +1,23 @@
+{
+ "titre": "rom.ga : copies en RAM de la ROM de calcul",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Les nœuds de démarrage (708, 705, 300, 200…) n'ont pas la ROM de calcul des nœuds ordinaires. Ces mots en sont des copies en RAM (cf blocs 1382 à 1398), avec le préfixe `r.`. Vérifiés dans le nœud 708 : mêmes résultats que la ROM dans 608. Dans un nœud ordinaire, appeler plutôt la ROM, qui ne coûte pas de RAM.\n\nNon copiés : `relay` et `warm` (ils doivent rester à leur adresse de ROM), `lsh`/`rsh` (voir `logic.ga`) et `clc` (voir `maths.ga`).\n\nS'utilise avec `require rom` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "copies de la ROM",
+   "code": {
+    "r.*.17": "**`r.*.17 ( a b - a a*b )`** : multiplication fractionnaire, 0x20000 = 1,0 (bloc 1390) ; 17 pas de `+*`.",
+    "r.*.": "**`r.*.`** : la même avec 16 bits de fraction (bloc 1396).",
+    "r.triangle": "Onde triangulaire (bloc 1394).",
+    "r.poly": "**`r.poly ( x n - x y )`** : polynôme de Horner ; les coefficients suivent l'appel et sont lus par l'adresse de retour (`pop a!`, puis `@+`). Il finit par `; ;` pour n'être jamais recopié en ligne.",
+    "r.interp": "Interpolation linéaire dans une table à l'adresse 0 (bloc 1384).",
+    "r.taps": "Filtre FIR/IIR : paires coefficient/case après l'appel ; retourne à l'appelant de l'appelant (bloc 1386).",
+    "r.--u/mod": "Division non signée de h:l par d, en passant -d (bloc 1398), compilée en mode retenue.",
+    "r.u/mod": "**`r.u/mod ( h l d - r q )`**.",
+    "r.f*": "Multiplication fractionnaire, 16 bits.",
+    "r.cos": "Cosinus, comme `cos` de `maths.ga`. Il remplit le nœud 708 à côté de `708serial.ga`.",
+    "r.sin": "Sinus ; ne tient pas dans 708 avec le reste."
+   }
+  }
+ }
+}

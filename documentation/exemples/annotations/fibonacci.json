@@ -1,0 +1,28 @@
+{
+ "titre": "fibonacci.ga : deux nœuds qui coopèrent",
+ "categorie": "Premiers pas",
+ "resume": "Le premier exemple à lancer. Le nœud 608 **calcule** la suite de Fibonacci sans jamais s'arrêter et pousse chaque nombre vers son voisin du nord, le nœud 708. Le nœud 708 en lit 15 et les **envoie au PC** par la liaison série.\n\nAucune synchronisation n'est écrite : un port entre deux nœuds bloque l'écrivain tant que le lecteur n'a pas lu (et inversement). 608 avance donc exactement au rythme où 708 envoie au PC.",
+ "lancement": "Compile puis Send (ou `ga fibonacci_.ga --port COMx`).",
+ "resultat": "`1 1 2 3 5 8 13 21 34 55 89 144 233 377 610`, puis la fin du programme.",
+ "noeuds": {
+  "708": {
+   "role": "lit 15 nombres au sud et les envoie au PC",
+   "code": {
+    "_debut": "Ajoute les mots `send` et `exit` de la bibliothèque série (voir `708serial.ga`).",
+    "main": "`io b!` : B pointe sur `io`, ce que demande `send`. `south a!` : A pointe sur le port sud, partagé avec 608.\n\n`14 for … next` fait **15** tours (une boucle `for` tourne compteur + 1 fois). À chaque tour, `@` lit un nombre sur le port A et attend s'il n'y en a pas encore ; `send` l'envoie au PC et `drop` jette ce que `send` laisse sur la pile.\n\n`exit` prévient le PC que c'est fini."
+   }
+  },
+  "608": {
+   "role": "calcule la suite et l'écrit au nord",
+   "code": {
+    "_debut": "Le code placé **avant le premier mot** est compilé à l'adresse 0, là où le nœud démarre. `north a!` : A = le port vers 708 (même adresse de port des deux côtés du lien, 0x115 ici). `1 0` : les deux premiers termes sur la pile. Puis l'exécution continue dans `lucas`.",
+    "lucas": "Pile au départ : `a b`. `over over` donne `a b a b`, `+` donne `a b (a+b)`, `dup !` écrit la somme vers 708 et la garde sur la pile, puis `lucas` recommence.\n\nLa pile ne sert donc que par ses deux éléments du dessus ; les anciens termes s'empilent en dessous et sont simplement écrasés (la pile du F18A est circulaire, sans débordement).\n\nL'appel à `lucas` en fin de mot reste un appel (pas de `;`), et la pile de retour, circulaire elle aussi, ne déborde pas non plus.\n\nQuand 708 a lu ses 15 nombres, 608 reste bloqué pour toujours sur le `!` suivant : il dort et ne consomme rien."
+   }
+  }
+ },
+ "a_retenir": [
+  "Les ports sont des **rendez-vous** : `!` attend le lecteur, `@` attend l'écrivain. C'est la seule synchronisation entre nœuds.",
+  "Un nœud démarre à l'adresse de `main` s'il y en a un, sinon à l'adresse 0 (le code avant le premier mot).",
+  "Le `.` (nop) que ga-tools glisse avant `+` laisse à la retenue le temps de se propager : voir « Code assemblé » de 608."
+ ]
+}

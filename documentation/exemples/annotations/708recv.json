@@ -1,0 +1,20 @@
+{
+ "titre": "708recv.ga : recevoir des octets du PC",
+ "categorie": "Bibliothèques",
+ "resume": "L'inverse de `708serial.ga` : `recv` attend un octet tapé dans le terminal et le rend sur la pile. Il lit la broche 708.17 en 8N1, avec le même temps de bit (`unext_baud`) et la même ligne inversée : au repos la broche est basse, le bit de départ est haut, un bit de donnée à 1 est bas.\n\nLe bit 17 de `io` recopie le niveau de la broche 17 : quand la broche monte, la valeur lue dans `io` devient **négative**, et c'est ce que testent `-until` et `-if`.",
+ "materiel": "Broche 708.17 = RX. B doit pointer sur `io`. Pour taper au clavier, il faut `ga144_terminal.py` (la commande GA144 Terminal) : `ga --port` écoute seulement.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "mots à inclure dans le nœud 708",
+   "code": {
+    "recv": "**`recv ( - n )`**\n\n1. `@b begin drop @b -until drop` : lit `io` en boucle tant que la valeur est positive (broche basse, ligne au repos). On sort au front montant du **bit de départ**.\n2. `unext_baud 2/ for unext` attend un demi-bit, pour se placer au **milieu** du bit de départ : chaque lecture suivante tombera au milieu d'un bit.\n3. `0 7 for _rxbit next` : un accumulateur à 0, puis 8 bits lus par `_rxbit`.\n4. `_rxdelay` attend encore un bit, jusqu'au milieu du bit de stop. Sans cela, un bit de donnée à 0 (broche haute) en fin d'octet serait pris pour le départ de l'octet suivant.",
+    "_rxdelay": "Attente d'un temps de bit (`unext_baud` tours de `unext`).",
+    "_rxbit": "**`_rxbit ( n - n )`** attend un bit, décale l'accumulateur d'un cran vers la droite (`2/`), puis lit `io`. Si la valeur est négative (broche haute = bit 0), `-if drop ;` jette la lecture et rend l'accumulateur tel quel. Sinon (broche basse = bit 1), `drop 0x80 or` met le bit 7 à 1. Chaque bit entre par le bit 7 et descend d'un cran à chaque tour : après 8 tours, le premier bit reçu (le poids faible) est bien en bit 0."
+   }
+  }
+ },
+ "a_retenir": [
+  "`-if` et `-until` testent le **signe** de T (bit 17), sans le retirer de la pile : d'où les `drop` qui les suivent.",
+  "Pendant que `send` transmet (environ 4 octets par mot), `recv` n'écoute pas : un octet qui arrive à ce moment est perdu."
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "titre": "target_big_host.ga : modèle pour charger un plus gros programme dans la Target",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "**Modèle**, pas un programme : `source_python/gen_serdes_boot.py` remplace `@FRAME@`, `@SETA@`, `@FETCH@` et `@NW@`, et écrit `target_big.ga`. Le programme de la Target (`target_big_prog.ga`) ne tient pas dans 701 avec le reste. La trame est donc rangée dans la RAM du nœud 601, qui n'a pas de code (seulement `warm`), et 701 la lit par **exécution sur port** (note AB004) : il envoie à 601 l'instruction `@p a!` et une adresse, puis pour chaque mot l'instruction `@+ !p`, et lit le mot que 601 renvoie.\n\nEnsuite, comme dans `target_serdes_boot.ga`, 701 envoie les mots à la Target. Puis il écoute, range les 10 carrés reçus et les affiche avec leur somme.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10).",
+ "lancement": "`python source_python/gen_serdes_boot.py examples/target_big_prog.ga examples/target_big_host.ga examples/target_big.ga`, puis `python ga144_target.py COM8 COM10 examples/target_big_.ga --both --reset-target`.",
+ "resultat": "`111`, les 10 carrés 1 4 9 … 100, puis 385.",
+ "noeuds": {
+  "601": {
+   "role": "mémoire de la trame (données seulement)",
+   "code": {
+    "_debut": "`@FRAME@` devient `: frame , w , w …` : le chargeur, le code assemblé de la Target et le saut final. Le nœud n'exécute rien de ce code ; il attend dans `warm`."
+   }
+  },
+  "701": {
+   "role": "lit la trame dans 601, l'envoie, reçoit la réponse",
+   "code": {
+    "dly": "Courte attente entre deux mots.",
+    "lis": "**`lis`** : met le SERDES en écoute : `io` = 0x15555, puis 0x3FFFE écrit dans `data` (la ligne au repos).",
+    "main": "Repère 111, attente de 0,6 s. B = sud (601) : `@SETA@` (l'instruction `@p a!`) et 0 fixent A de 601. `@FETCH@` (l'instruction `@+ !p`) fait renvoyer le premier mot, qui part par `data` ; puis `@NW@` autres mots, chacun lu dans 601 et envoyé sur `up`. Ensuite écoute, lit le nombre et les mots, les range à partir de l'adresse 40, puis les affiche avec leur somme."
+   }
+  },
+  "702-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "708": {
+   "role": "envoie 12 mots au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur 708.1.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "`io b! west a!`, puis les mots reçus de 707 sont envoyés au PC, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "500": {
+   "role": "remet la Target à zéro",
+   "code": {
+    "main": "Broche 500.17 basse un temps (reset de la Target), puis relâchée.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

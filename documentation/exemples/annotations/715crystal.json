@@ -1,0 +1,19 @@
+{
+ "titre": "715crystal.ga : un oscillateur à quartz fait en logiciel",
+ "categorie": "LED, bouton et broches",
+ "resume": "Exemple de ga-tools, d'après le bloc colorForth 980. Un quartz de montre (32 768 Hz) est relié entre la broche 715.17 et la masse, **sans aucun composant d'oscillateur**. Le nœud 715 cherche d'abord la fréquence de résonance en excitant le quartz à des périodes de plus en plus longues. Une fois trouvée, il entretient l'oscillation en ne poussant la broche que brièvement à chaque demi-période, et dort le reste du temps.\n\nLes impulsions sont visibles des nœuds 709, 713 et 717, qui partagent cette broche (voir `counter.ga`). Non testé ici : il faut le quartz.",
+ "materiel": "Quartz 32,768 kHz entre 715.17 et la masse. Ne pas y brancher de sonde ordinaire : la charge suffit à arrêter l'oscillation.",
+ "lancement": "Compile puis Send.",
+ "noeuds": {
+  "715": {
+   "role": "excite le quartz, puis entretient son oscillation",
+   "code": {
+    "-osc": "**`-osc ( k n - f )`** : n cycles de période k (en tours de `unext`). Moitié du temps broche haute (`0x30000`), moitié basse (`0x20000`), le bit bas de k allant à la seconde moitié. Puis `dup or !b` relâche la broche (haute impédance) et regarde pendant 30 000 lectures si le quartz la fait remonter tout seul. Si oui, il oscille : le mot rend 0. Sinon il rend une valeur non nulle.",
+    "main": "Rien : on continue dans `clang`.",
+    "clang": "Essaie les périodes à partir de 12 895, 5000 cycles chaque fois, en augmentant k de 1 tant que `-osc` échoue (`while … next`). Après 201 essais sans succès, recommence. Dès que le quartz répond, l'exécution sort par `then` et continue dans `prep`.",
+    "prep": "Charge sur la pile la suite des valeurs à écrire dans `io` : broche tirée haut ou bas, puis relâchée avec le sens de réveil voulu (le bit 0x800 choisit le réveil sur niveau bas). `up a!` : A = le port `up`, qui n'a pas de voisin pour un nœud de la ligne 7 et sert donc au réveil par la broche.",
+    "run": "`!b !b` : une brève impulsion puis la broche relâchée, `@ drop` : le nœud dort jusqu'à ce que le quartz amène la broche au niveau attendu. Et on recommence : l'oscillateur ne consomme presque rien."
+   }
+  }
+ }
+}

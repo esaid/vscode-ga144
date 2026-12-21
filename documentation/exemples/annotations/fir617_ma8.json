@@ -1,0 +1,39 @@
+{
+ "titre": "fir617_ma8.ga : filtre FIR, étape 2, moyenne mobile sur 8 échantillons",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Même boucle DAC → ADC que `fir617_loop.ga`, avec cette fois un filtre FIR dans le nœud 616 : 8 coefficients de 1/8 (une moyenne mobile), calculés par le mot `taps` de la ROM. Le signal vaut 290 + 70 cos (période 64) + 30 cos (période 8) : la moyenne sur 8 échantillons efface exactement la composante de période 8 et laisse passer la lente.",
+ "materiel": "Cavalier J21.1-J21.2 et 75 Ω vers la masse, J26 en place.",
+ "lancement": "`python ga144_fir.py COMx examples/fir617_ma8_.ga`.",
+ "resultat": "VSS, VDD, puis 256 triplets (valeur du DAC, mesure de l'ADC, sortie du filtre).",
+ "noeuds": {
+  "708": {"role": "envoie 770 mots au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "770 fois `@ send drop` (2 + 256 × 3), puis `exit`.", "halt": "Boucle sans fin."}},
+  "608": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "609-615": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "516": {
+   "role": "générateur du signal",
+   "code": {
+    "cs": "Cosinus (copie de `cos` de `maths.ga`).",
+    "amp": "s = c × n / 65536.",
+    "main": "`north b!`, phases à 0.",
+    "gen": "70 cos(p1) + 30 cos(p2) + 290 vers 616 ; p1 += 0x400, p2 += 0x2000."
+   }
+  },
+  "616": {
+   "role": "chef d'orchestre et filtre",
+   "code": {
+    "fir": "**`fir ( y x - y' x' )`** : `7 taps` (8 coefficients) suivi des 8 paires coefficient, mémoire : `0x4000` = 1/8 (0x20000 = 1,0). `taps` (ROM) décale les échantillons dans les cases mémoire et revient à l'appelant de `fir`.",
+    "un": "**`un ( vss - vss )`** : lit le générateur, envoie la valeur au PC, la passe à 617, lit la mesure k et l'envoie au PC. `- over . + 1 . +` calcule VSS - k (une valeur qui monte avec la tension), `2* 2* 2*` la multiplie par 8 pour garder de la précision. `push 0 pop fir` filtre (y de départ = 0), `drop` jette x', `!b` envoie y.",
+    "main": "`west b! east a!`. Garde VSS sur la pile et le fait suivre, fait suivre VDD. 256 × `un`. Puis coupe le DAC.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "617": {
+   "role": "DAC puis ADC",
+   "code": {
+    "out": "Envoie une mesure à l'ouest.",
+    "main": "Étalonnages VSS, VDD, puis `boucle`.",
+    "boucle": "Valeur du DAC reçue de 616, `adc.sam`, mesure renvoyée."
+   }
+  }
+ }
+}

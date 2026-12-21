@@ -1,0 +1,28 @@
+{
+ "titre": "racecar.ga : un nombre qui fait le tour de la puce",
+ "categorie": "Premiers pas",
+ "resume": "Exemple de ga-tools qui utilise **les 144 nœuds**. Chacun est un fil (`wire`), et l'ensemble forme une boucle qui serpente dans toute la puce. Le nombre 1 (la « voiture ») y tourne sans fin. Le nœud 517 le fait passer et inverse la broche 517.17 à chaque tour : la période du signal mesure le temps de deux tours (840 kHz d'après le source, soit environ 0,6 µs par tour et 4 ns par nœud).",
+ "lancement": "Compile puis Send ; mesurer 517.17 (J36.2) à l'oscilloscope.",
+ "resultat": "Un signal carré sur 517.17 (non vérifié ici, il faut un oscilloscope).",
+ "noeuds": {
+  "517": {
+   "role": "lance la voiture et marque chaque tour",
+   "code": {
+    "pin": "**`pin ( v - )`** : B = `io` et écrit v (broche haute ou basse).",
+    "pass": "**`pass`** : B = ouest, lit le nombre au sud (A) et l'écrit à l'ouest. C'est le passage de la voiture dans 517.",
+    "main": "`south a! west b! 1 !b` : A = sud (le tour revient par là), la voiture 1 part vers l'ouest. On continue dans `loop`.",
+    "loop": "Un passage, broche haute ; un passage, broche basse ; et on recommence. Une période du signal = deux tours."
+   }
+  },
+  "1-16,202-216,402-416,602-616": {"role": "lignes paires : ouest → est", "code": {"_debut": "`wire west east` : sur les lignes 0, 2, 4, 6, les nœuds font passer la voiture vers l'est."}},
+  "102-116,302-316,502-516,701-716": {"role": "lignes impaires : est → ouest", "code": {"_debut": "`wire east west` : sur les lignes 1, 3, 5, 7, la voiture revient vers l'ouest."}},
+  "17,217,417,617": {"role": "virages au bord est (montée)", "code": {"_debut": "`wire west north` : en bout de ligne paire, on monte à la ligne suivante."}},
+  "117,317,717": {"role": "virages au bord est (entrée de ligne impaire)", "code": {"_debut": "`wire south west` : on arrive du sud et on repart vers l'ouest."}},
+  "101,301,501": {"role": "virages côté ouest", "code": {"_debut": "`wire east north` : en bout de ligne impaire, on monte."}},
+  "201,401,601": {"role": "virages côté ouest (entrée de ligne paire)", "code": {"_debut": "`wire south east`."}},
+  "700": {"role": "coin haut gauche", "code": {"_debut": "`wire east south` : la voiture redescend par la colonne 0."}},
+  "600-100": {"role": "colonne 0, descente", "code": {"_debut": "`wire north south` : la colonne 0 ramène la voiture en bas."}},
+  "0": {"role": "coin bas gauche", "code": {"_debut": "`wire north east` : la boucle repart sur la ligne 0."}}
+ },
+ "a_retenir": ["Les plages de nœuds acceptent des listes (`1-16,202-216`) et des colonnes (`600-100`).", "Le temps de traversée d'un nœud par `@ !b` est de quelques nanosecondes : les ports sont bien plus rapides que la liaison série."]
+}

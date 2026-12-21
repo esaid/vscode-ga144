@@ -1,0 +1,39 @@
+{
+ "titre": "bouton600.ga : lire un bouton, avec anti-rebond",
+ "categorie": "LED, bouton et broches",
+ "resume": "Un bouton poussoir entre la broche 600.17 (broche 6) et le **1,8 V** (jamais 3,3 V). Le tirage faible vers le bas interne tient la broche basse : relâché = 0, appuyé = 1.\n\nLe nœud 600 n'accepte un nouvel état que si 30 lectures, espacées de 1 ms, diffèrent toutes de l'ancien : les rebonds et les parasites sont ignorés. L'état est envoyé au démarrage, puis à chaque changement, vers deux destinations : le PC par le chemin 600 → 601 … 607 → 608 → 708, et le nœud 500 (voisin sud), qui bascule la LED 500.17 à chaque appui.",
+ "materiel": "Bouton entre la broche 600.17 et le 1,8 V.",
+ "lancement": "Compile puis Send (ou Terminal).",
+ "resultat": "`0` au démarrage, puis `1` à chaque appui et `0` à chaque relâchement ; la LED change d'état à chaque appui.",
+ "noeuds": {
+  "708": {
+   "role": "envoie au PC ce qui arrive de 608",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "main": "`io b!`, `south a!` (A = vers 608).",
+    "loop": "`@ send drop` : attend un état, l'envoie, recommence."
+   }
+  },
+  "608": {"role": "fil ouest → nord (vers 708)", "code": {"_debut": "`wire west north` : lit 607, écrit vers 708."}},
+  "601-607": {"role": "fils ouest → est", "code": {"_debut": "`wire west east` : les états de 600 remontent la ligne 6 vers l'est."}},
+  "600": {
+   "role": "lit le bouton et filtre les rebonds",
+   "code": {
+    "pin": "**`pin ( - v )`** : lit `io` (B), garde le bit 17 (niveau de la broche 17). S'il n'est pas nul, le remplace par 1. Résultat : 0 ou 1.",
+    "tick": "Attente de 1 ms (1000 × 417 tours de `unext`).",
+    "steady": "**`steady ( ancien - ancien d )`** : `d` part de 1. 30 fois : `tick`, `over pin or` donne 1 si la broche diffère de l'ancien état (`or` = ou exclusif), `and` garde d = 1 seulement si toutes les lectures diffèrent.",
+    "tell": "**`tell ( v - v )`** : écrit v au sud (500) puis à l'est (601), et garde v.",
+    "main": "`io b!`. `0x10000 !b` : broche 17 en tirage faible vers le bas (bits `01`). `tick` laisse le niveau se stabiliser, `pin tell` envoie l'état de départ. On continue dans `input`.",
+    "input": "**`input ( ancien - )`** : `steady`. Si d = 1, `or` fait ancien ou exclusif 1, c'est-à-dire le nouvel état ; `tell` l'envoie ; puis on recommence avec ce nouvel état. Sinon `drop` jette d, et on recommence avec l'ancien."
+   }
+  },
+  "500": {
+   "role": "bascule la LED à chaque appui",
+   "code": {
+    "main": "`io b!`, `north a!` (A = vers 600), `0x20000` = LED éteinte.",
+    "led": "**`led ( v - v )`** : `@` lit un état. S'il vaut 1 (appui) : `drop 0x10000 or dup !b`, bascule la LED. S'il vaut 0 (relâchement) : `drop`, rien. Puis on recommence."
+   }
+  }
+ },
+ "a_retenir": ["Le nœud 600 tourne en permanence (une lecture par milliseconde). Pour un nœud qui dort jusqu'à l'appui, voir `wakeup600.ga`.", "Les broches du GA144 sont en 1,8 V : un bouton relié au 3,3 V peut abîmer la puce."]
+}

@@ -1,0 +1,68 @@
+{
+ "titre": "target_serdes_rev.ga : SERDES dans l'autre sens, Target → Host",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "La Target (nœud 001) envoie 4 mots par le SERDES, et le Host (701) les lit et les affiche sur COM8. Pour émettre : le premier mot est écrit dans le registre `data`, `io` = 0x20000 lance l'émission, et les mots suivants s'écrivent sur le port `up`. Pour recevoir : `lis`, puis lire le port `up`.\n\n001 attend environ 1,8 s pour que le Host soit chargé et à l'écoute : il n'y a pas de contrôle de flux.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_rev_.ga --both`.",
+ "resultat": "`Host: 111 11 22 33 44`, `Target: 777 888`.",
+ "noeuds": {
+  "host:701": {
+   "role": "reçoit 4 mots",
+   "code": {
+    "lis": "**`lis`** : met le SERDES en écoute : `io` = 0x15555, puis 0x3FFFE écrit dans `data` (la ligne au repos).",
+    "main": "B = est, repère 111, écoute, puis 4 fois `@ !b` sur le port `up`."
+   }
+  },
+  "host:702-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "envoie 5 mots au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur 708.1.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "`io b! west a!`, puis les mots reçus de 707 sont envoyés au PC, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "target:1": {
+   "role": "envoie 4 mots",
+   "code": {
+    "wait": "Environ 1,8 s.",
+    "tx": "`data a! 11 !` (premier mot), `io a! 0x20000 !` (émission), `up a! 22 ! 33 ! 44 !`.",
+    "main": "B = est, repère 777, attente, envoi, repère 888."
+   }
+  },
+  "target:2-7": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east` : de 001 vers 008."
+   }
+  },
+  "target:8": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "target:108-608": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north` : vers 708."
+   }
+  },
+  "target:708": {
+   "role": "envoie 2 repères au PC (COM10)",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série (la Target tourne à la vitesse nominale).",
+    "main": "Lit les mots qui arrivent et les envoie, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

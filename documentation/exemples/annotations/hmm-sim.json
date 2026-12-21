@@ -1,0 +1,29 @@
+{
+ "titre": "hmm-sim.ga : code produit par le compilateur Chlorophyll",
+ "categorie": "Divers",
+ "resume": "Un programme de 73 nœuds **produit automatiquement** par Chlorophyll (un compilateur de recherche qui répartit un programme sur les nœuds du GA144). Il calcule un modèle de Markov caché (HMM) sur des données de capteurs. Il était prévu pour le simulateur `ga-sim` de ga-tools : il n'a pas de nœud 708 et ne renvoie rien au PC par la liaison habituelle (le nœud 600 émet sur sa propre broche). Les commentaires `( core n )` donnent le numéro de cœur choisi par Chlorophyll.\n\nLe code est généré : il n'est pas expliqué mot à mot ici, seulement les nœuds d'entrée et de sortie. Il sert d'exemple de gros programme, par exemple pour essayer un simulateur.",
+ "lancement": "Pour la simulation (`ga --sim` appelle un programme externe `ga-sim`, qui n'est pas installé).",
+ "noeuds": {
+  "705": {"role": "laissé au repos", "code": {"_debut": "`warm` : le nœud de démarrage par flash attend sur ses ports."}},
+  "607": {
+   "role": "source des données",
+   "code": {
+    "_debut": "`org 0` puis 27 valeurs de mesure rangées à partir de l'adresse 0.",
+    "main": "`up b! dup or a!` : B = le port `up`, A = 0. 27 fois `@+ !b` envoie les données au reste du réseau, puis `warm`."
+   }
+  },
+  "602": {"role": "transmission", "code": {"_debut": "`/a up org 0`.", "main": "Lit au port `up` et écrit au port `left`, sans fin."}},
+  "601": {"role": "transmission vers la sortie", "code": {"_debut": "`/a right org 0`.", "main": "Relaie deux résultats vers 600."}},
+  "600": {
+   "role": "sortie série sur la broche 600.17",
+   "code": {
+    "_debut": "`/a io org 0` et une case de données.",
+    "1if": "Pose la broche 600.17 haute ou basse selon le bit (131072 / 196608 = 0x20000 / 0x30000).",
+    "emit_1": "Un bit, puis 905 tours de `unext`.",
+    "emit_8": "Un octet : départ, 8 bits, stop (comme `600serial.ga`).",
+    "print": "Un mot de 18 bits en 4 octets (code 0, puis trois octets), même format que `send`.",
+    "main": "Lit et imprime deux résultats, et recommence."
+   }
+  }
+ }
+}

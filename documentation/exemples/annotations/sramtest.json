@@ -1,0 +1,30 @@
+{
+ "titre": "sramtest.ga : test complet de la SRAM",
+ "categorie": "Mémoire flash et SRAM",
+ "resume": "Teste la SRAM sur tout l'espace d'adresses de 20 bits. Dans chacune des 16 pages, 256 adresses sont écrites (a = i × 257, i = 0 à 255, ce qui touche les 16 bits d'adresse), soit 4096 mots, puis tout est relu et les mots faux sont comptés.\n\nLe mot écrit à la page p, adresse a, vaut a xor p xor m. Avec m = 0 puis m = 0xFFFF, chaque bit de donnée est testé à 0 et à 1. Et comme la page change les 4 bits bas du mot, deux pages qui se recouvriraient (une ligne d'adresse a16..a19 coupée) donneraient des erreurs. Un dernier passage relit avec le mauvais m, pour prouver que les erreurs sont bien détectées.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`0 0 4096` : aucune erreur avec m = 0, aucune avec m = 0xFFFF, et 4096 erreurs quand on vérifie exprès avec le mauvais m.",
+ "noeuds": {
+  "106": {
+   "role": "écrit, relit et compte les erreurs",
+   "code": {
+    "addr": "**`addr ( i - a )`** : a = i + i × 256 = i × 257.",
+    "wrp": "**`wrp ( k m - k m )`** : écrit les 256 mots de la page A (page inversée, adresse inversée, a xor k où k = p xor m), selon le protocole de 107.",
+    "rdp": "**`rdp ( k m err - … )`** : relit la page A (page, adresse, puis le mot) et ajoute 1 à err pour chaque mot différent.",
+    "wrall": "Écrit les 16 pages (le numéro de page dans A, l'index de boucle récupéré par `pop dup push`).",
+    "rdall": "Relit les 16 pages avec un compteur d'erreurs à 0.",
+    "report": "Envoie le nombre d'erreurs vers 708 (A = nord).",
+    "main": "`east b!` (vers 107). Écrit et relit avec m = 0, puis m = 0xFFFF ; puis relit avec m = 0 alors que la mémoire contient les mots de m = 0xFFFF (4096 erreurs attendues). Puis `warm`."
+   }
+  },
+  "708": {"role": "envoie 3 mots au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "3 fois `@ send drop`, puis `exit`."}},
+  "608": {"role": "relais sud → nord", "code": {"_debut": "Relais écrit à la main (même chemin que `sram-demo.ga`)."}},
+  "508": {"role": "relais", "code": {"_debut": "Sud → nord."}},
+  "408": {"role": "relais", "code": {"_debut": "Sud → nord."}},
+  "308": {"role": "relais", "code": {"_debut": "Ouest → nord."}},
+  "307": {"role": "relais", "code": {"_debut": "Ouest → est."}},
+  "306": {"role": "relais", "code": {"_debut": "Sud → est."}},
+  "206": {"role": "relais", "code": {"_debut": "Sud → nord."}}
+ },
+ "a_retenir": ["Un test qui ne trouve aucune erreur ne prouve rien tant qu'on n'a pas vu qu'il en trouve quand il y en a : d'où le dernier passage avec le mauvais m."]
+}

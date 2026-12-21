@@ -1,0 +1,150 @@
+{
+ "titre": "spectre.ga : analyseur de spectre à 8 bandes",
+ "categorie": "Audio I2S (micro INMP441)",
+ "resume": "Analyseur de spectre pour le micro INMP441 : 8 bandes centrées sur 125, 220, 380, 650, 1100, 1900, 3200 et 5500 Hz. Chaque bande est un filtre passe-bande (Q = 2) fait de **deux sections identiques, une par nœud**, soit 16 nœuds de calcul. Chacun calcule, avec la multiplication `*.17` de la ROM :\n\n  y = b0 (x - x2) + 2 c1 y1 + c2 y2  (RAM 0 à 3 = x1, x2, y1, y2)\n\nLe second nœud de chaque paire garde la plus grande valeur absolue de la sortie sur un bloc de 1024 échantillons (RAM 4). Tous les nœuds font passer les échantillons au suivant. À la fin d'un bloc, chaque paire ajoute son niveau derrière ceux des bandes précédentes, et 216 envoie les 8 niveaux au PC, environ 15 fois par seconde.\n\nFichier écrit par `source_python/gen_spectre.py` (les constantes y sont calculées).\n\nÉchantillons : 317 → 217 (divisés par 2) → 117 → 116 … 109 → 108 → 208 … 215. Niveaux : 215 → 216 → 316 → 315 … 308 → 408 → 508 → 608 → 708.",
+ "materiel": "Micro INMP441 câblé comme dans `i2snodes.ga`.",
+ "lancement": "Bouton Terminal (ligne `\\ terminal: spectre`) ou `python ga144_spectre.py COMx examples/spectre_.ga`.",
+ "resultat": "87381 (repère) puis 8 niveaux, environ 15 fois par seconde ; le script dessine les barres.",
+ "noeuds": {
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` en boucle."
+   }
+  },
+  "217": {
+   "role": "divise les échantillons par 2",
+   "code": {
+    "_debut": "`/a north` (depuis 317), `/b south` (vers 117).",
+    "main": "`@ 2/ !b` : la marge évite les débordements dans les filtres."
+   }
+  },
+  "117": {
+   "role": "fil nord → ouest",
+   "code": {
+    "_debut": "`wire north west` : vers la première bande (116)."
+   }
+  },
+  "108": {
+   "role": "fil est → nord (passage à la ligne 2)",
+   "code": {
+    "_debut": "`wire east north` : de 109 vers 208."
+   }
+  },
+  "216": {
+   "role": "rassemble les niveaux",
+   "code": {
+    "_debut": "`/a west` (depuis 215), `/b north` (vers 316).",
+    "main": "Jette les 1024 échantillons que 215 fait encore passer, envoie le repère `0x15555`, puis fait suivre les 8 niveaux."
+   }
+  },
+  "316": {
+   "role": "fil sud → ouest",
+   "code": {
+    "_debut": "`wire south west`."
+   }
+  },
+  "309-315": {
+   "role": "fils est → ouest",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "308": {
+   "role": "fil est → nord",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "408-608": {
+   "role": "fils sud → nord",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "116": {
+   "role": "125 Hz, 1re section",
+   "code": {
+    "_debut": "Les 4 cases x1, x2, y1, y2 à 0, à l'adresse 0. `/b west` : vers le nœud suivant (115).",
+    "lim": "Limite une valeur positive à 1000.",
+    "clip": "**`clip ( d - d )`** : limite |x - x2| (à ±1000 ici). Sans cela, un son fort lance une oscillation par débordement dans les bandes basses.",
+    "mul": "`*.17` (ROM : multiplication fractionnaire, 0x20000 = 1,0) puis nettoyage de la pile.",
+    "step": "**`step ( x - y )`** : une section du filtre. Lit x1 et x2, décale (x2 ← x1, x1 ← x), calcule b0 (x - x2) avec x - x2 limité. Lit y1 et y2, décale (y2 ← y1), ajoute c2 y2 et 2 c1 y1, plus 2 pour compenser la troncature de `*.17`. Range y dans y1. Ici b0 est multiplié par 8 contre le bruit d'arrondi, et le PC divise le niveau d'autant.",
+    "main": "1024 fois : lit un échantillon, le fait passer au nœud suivant, calcule `step` et envoie aussi la sortie. Puis recommence. À partir de 1100 Hz (208 et suivants), la 1re section fait aussi suivre, après chaque bloc, les niveaux des bandes précédentes."
+   }
+  },
+  "115": {
+   "role": "125 Hz, 2e section et niveau",
+   "code": {
+    "_debut": "x1, x2, y1, y2 et la crête (RAM 4) à 0. `/b west`.",
+    "mul": "`*.17` et nettoyage.",
+    "step": "Même section que 116, avec son propre b0 (non multiplié).",
+    "max": "Le plus grand des deux nombres.",
+    "keep": "**`keep ( y - )`** : valeur absolue de y, comparée à la crête en RAM 4.",
+    "main": "1024 fois : fait passer l'échantillon à l'ouest, lit la sortie de 116, `step`, `keep`. Puis fait suivre les niveaux des bandes précédentes (aucun pour 125 Hz, un pour 220 Hz, etc. : boucle `for @ !b unext`), envoie sa propre crête (le niveau de la bande) et la remet à 0."
+   }
+  },
+  "114": {
+   "comme": "116",
+   "role": "220 Hz, 1re section (b0 × 4, limite 3500)"
+  },
+  "113": {
+   "comme": "115",
+   "role": "220 Hz, 2e section et niveau (fait aussi suivre le niveau précédent)"
+  },
+  "112": {
+   "comme": "116",
+   "role": "380 Hz, 1re section (b0 × 2, limite 12000)"
+  },
+  "111": {
+   "comme": "115",
+   "role": "380 Hz, 2e section et niveau"
+  },
+  "110": {
+   "comme": "116",
+   "role": "650 Hz, 1re section (sans limitation)"
+  },
+  "109": {
+   "comme": "115",
+   "role": "650 Hz, 2e section et niveau"
+  },
+  "208": {
+   "comme": "116",
+   "role": "1100 Hz, 1re section"
+  },
+  "209": {
+   "comme": "115",
+   "role": "1100 Hz, 2e section et niveau"
+  },
+  "210": {
+   "comme": "116",
+   "role": "1900 Hz, 1re section"
+  },
+  "211": {
+   "comme": "115",
+   "role": "1900 Hz, 2e section et niveau"
+  },
+  "212": {
+   "comme": "116",
+   "role": "3200 Hz, 1re section"
+  },
+  "213": {
+   "comme": "115",
+   "role": "3200 Hz, 2e section et niveau"
+  },
+  "214": {
+   "comme": "116",
+   "role": "5500 Hz, 1re section"
+  },
+  "215": {
+   "comme": "115",
+   "role": "5500 Hz, 2e section : envoie les 8 niveaux à 216"
+  }
+ },
+ "a_retenir": [
+  "Un filtre par nœud, en chaîne : 16 nœuds calculent en parallèle au rythme des échantillons. C'est la façon naturelle de répartir un traitement sur le GA144.",
+  "Constantes (× 131 072) : w = 2π f / 15 510, a = sin w / 4, b0 = a / (1 + a), c1 = cos w / (1 + a), c2 = -(1 - a) / (1 + a)."
+ ]
+}

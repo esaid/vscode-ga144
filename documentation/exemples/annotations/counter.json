@@ -1,0 +1,37 @@
+{
+ "titre": "counter.ga : une horloge en secondes avec le quartz de 715",
+ "categorie": "LED, bouton et broches",
+ "resume": "Exemple de ga-tools. Le nœud 715 entretient le quartz 32 768 Hz (code de `715crystal.ga`), puis le nœud 709 compte les périodes du quartz sur la broche partagée et en déduit les secondes. Tout est envoyé au PC par 708 : d'abord des valeurs de mise au point (les coordonnées des nœuds 715 et 710 à 714, la période trouvée), puis le compteur de secondes à chaque incrément. Non testé ici : il faut le quartz.",
+ "materiel": "Quartz 32,768 kHz entre 715.17 et la masse.",
+ "lancement": "Compile puis Send.",
+ "resultat": "Les coordonnées des nœuds, les périodes d'essai, puis 1, 2, 3 … une fois par seconde.",
+ "noeuds": {
+  "715": {
+   "role": "oscillateur à quartz (voir 715crystal.ga)",
+   "code": {
+    "-osc": "Excite le quartz n cycles de période k, puis regarde s'il continue seul (0 = oui). Voir `715crystal.ga`.",
+    "clang": "Cherche la période de résonance à partir de 12 895, jusqu'à 2001 essais par passe.",
+    "prep": "`west a! ! 0 !` : envoie la période trouvée puis 0 (« oscillation trouvée ») vers 714. Puis prépare la pile de valeurs `io` et A = `up`.",
+    "run": "Entretien à faible consommation : impulsion, relâchement, sommeil jusqu'au niveau attendu.",
+    "main": "Envoie sa coordonnée (715) vers l'ouest pour la mise au point, puis `clang`."
+   }
+  },
+  "710-714": {
+   "role": "fils vers l'ouest, qui envoient d'abord leur coordonnée",
+   "code": {
+    "loop": "`@ !b` en boucle : de l'est vers l'ouest.",
+    "main": "`east a! west b!`, `coord !b` (ga-tools remplace `coord` par la coordonnée du nœud), puis `loop`."
+   }
+  },
+  "709": {
+   "role": "compte les périodes du quartz et les secondes",
+   "code": {
+    "monitor": "Fait suivre vers 708 ce qui arrive de 710 (valeurs de mise au point), jusqu'au 0 qui signale que l'oscillation est trouvée. Puis `io b!`, secondes = 0, périodes = 0, et `count`.",
+    "count": "Attend un front montant puis un front descendant de la broche du quartz (écriture dans `io` du sens de réveil, puis accès au port `up` sans voisin qui endort le nœud). Compte une période ; au bout de 32 000 périodes, incrémente les secondes et les envoie à l'ouest (vers 708), puis remet le compte à 0.",
+    "main": "`east a! west b!`, envoie sa coordonnée (709), puis `monitor`."
+   }
+  },
+  "708": {"role": "envoie au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b!`, `east a!` (vers 709).", "loop": "`@ send` en boucle."}}
+ },
+ "a_retenir": ["La broche 715.17 est **partagée** avec les nœuds 709, 713 et 717 : un nœud voisin peut observer une broche sans la piloter."]
+}

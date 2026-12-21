@@ -1,0 +1,33 @@
+{
+ "titre": "i2sled.ga : la LED suit le niveau sonore",
+ "categorie": "Audio I2S (micro INMP441)",
+ "resume": "La luminosité de la LED 500.17 suit le niveau du son capté par le micro. Les échantillons passent par le filtre passe-haut de `iirnodes.ga` (nœuds 216 et 215), puis par une chaîne de fils jusqu'au nœud 501 qui suit la crête du signal, et au nœud 500 qui module la LED. Rien n'est envoyé au PC ; ce programme peut aussi démarrer depuis la flash.\n\nChemin : 317 → 217 → 216 (filtre) → 215 (filtre) → 214 → 314 → 414 → 514 → 513 … 502 → 501 (niveau) → 500 (LED). Tout tourne au rythme des échantillons, environ 15 500 par seconde.",
+ "materiel": "Micro INMP441 câblé comme dans `i2snodes.ga`.",
+ "lancement": "Compile puis Send (ou Flash).",
+ "resultat": "La LED s'allume plus ou moins fort selon le bruit.",
+ "noeuds": {
+  "217": {"role": "fil nord → ouest", "code": {"_debut": "`wire north west` : de 317 vers le filtre 216."}},
+  "214": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "314-414": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "514": {"role": "fil sud → ouest", "code": {"_debut": "`wire south west`."}},
+  "502-513": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "500": {
+   "role": "LED par modulation sigma-delta",
+   "code": {
+    "_debut": "`/a east` (niveau venant de 501), `/b io`.",
+    "main": "Accumulateur à 0. On continue dans `sd`.",
+    "sd": "**Sigma-delta** : à chaque niveau reçu (0 à 0x1FFFF), on l'ajoute à l'accumulateur gardé sur 17 bits (`0x1FFFF and`). S'il déborde dans le bit 17 (négatif), la LED est allumée pour ce tour, sinon éteinte. La proportion de tours allumés est égale au niveau : plus le niveau est haut, plus la LED paraît brillante."
+   }
+  },
+  "501": {
+   "role": "suit la crête du signal",
+   "code": {
+    "_debut": "`/a east` (échantillons filtrés), `/b west` (vers 500).",
+    "max": "Le plus grand des deux nombres (voir `i2smic.ga`).",
+    "out": "**`out ( d - )`** : si d < 8192, envoie d × 16 ; sinon le maximum 0x1FFFF.",
+    "main": "Crête à 0. On continue dans `lvl`.",
+    "lvl": "La crête décroît lentement : on lui retire 1/1024 à chaque échantillon (dix `2/`). On lit un échantillon, on prend sa valeur absolue (`-if - 1 . + then`) et on garde le plus grand. On retire un seuil de 400, au-dessus du bruit (0 en dessous), et on envoie le résultat à 500 par `out`."
+   }
+  }
+ }
+}

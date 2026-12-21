@@ -1,0 +1,29 @@
+{
+ "titre": "i2cpress.ga : température et pression d'un BMP280",
+ "categorie": "I2C (BMP280)",
+ "resume": "Comme `i2ctemp.ga`, avec la pression en plus. Toutes les secondes : les 24 octets d'étalonnage (T1 à T3, P1 à P9, registres 0x88 à 0x9F) et les 6 octets de mesure (0xF7 à 0xFC : pression puis température). La mesure est lue **d'un seul trait**, pour que la pression et la température appartiennent à la même conversion. `ga144_bmp280.py` fait les calculs.",
+ "materiel": "Module BMP280 à l'adresse 0x76, câblé comme dans `i2cnodes.ga`.",
+ "lancement": "`python ga144_bmp280.py COMx examples/i2cpress_.ga` ou le bouton Terminal.",
+ "resultat": "Toutes les secondes, 39 mots puis 999. Le script affiche la température et la pression.",
+ "noeuds": {
+  "708": {"role": "envoie au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`.", "loop": "`@ send drop` en boucle."}},
+  "308-608": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "208": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "209-215": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "216": {
+   "role": "application (mêmes mots que i2ctemp.ga)",
+   "code": {
+    "_debut": "`/a east /b west`. Les mots `x…` envoient un mot d'instructions à 217.",
+    "x@p": "Envoie `@p`.", "x!p": "Envoie `!p`.",
+    "xstart": "Fait appeler `i2c.start`.", "xstop": "Fait appeler `i2c.stop`.", "xwrite": "Fait appeler `i2c.write`.",
+    "xread": "Fait appeler `i2c.read`.", "xack": "Fait appeler `i2c.ack`.", "xnack": "Fait appeler `i2c.nack`.",
+    "result": "Récupère le sommet de pile de 217.",
+    "wr": "Écrit un octet, envoie l'ACK.",
+    "byte": "Lit un octet, l'envoie.",
+    "reg": "Start, `0xEC`, numéro du registre.",
+    "rd": "Lit n + 2 octets à partir du registre r (voir `i2ctemp.ga`).",
+    "main": "Une fois : 0xF4 = `0x57` (température × 2, pression × 16, mode normal). Puis toutes les secondes : `22 0x88 rd` (24 octets d'étalonnage), `4 0xF7 rd` (6 octets de mesure), 999."
+   }
+  }
+ }
+}

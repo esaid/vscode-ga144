@@ -1,0 +1,18 @@
+{
+ "titre": "onewire.ga : liaison sur un seul fil",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Mots de 18 bits sur une broche .17, comme le démarrage par un fil (cf bloc 1436). Un bit est une impulsion haute, courte (environ 4 ns) pour 0, longue (environ 12 ns) pour 1, poids fort en premier. B = `io` des deux côtés. Le récepteur doit attendre avant l'envoi, et l'émetteur doit lui laisser le temps de traiter chaque mot. Exemple : `onewire517.ga`.\n\nS'utilise avec `require onewire` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "liaison 1-wire",
+   "code": {
+    "ow.rcv": "**`ow.rcv ( s - s n )`** : reçoit un mot dans un nœud réveillé par sa propre broche (s = `left` ou `up`, le port sans voisin). Copie de `rcv` de la ROM du nœud 200. Non testé (il faut un fil extérieur).",
+    "ow.arcv": "Même chose pour un nœud analogique qui surveille la broche de son voisin : il est réveillé par une **écriture** sur ce port.",
+    "ow.p0": "Un 0 : impulsion courte.",
+    "ow.p1": "Un 1 : impulsion longue (six nops).",
+    "ow.bit": "Envoie le bit 17 du mot, puis décale.",
+    "ow.send": "**`ow.send ( w - )`** : les 18 bits."
+   }
+  }
+ }
+}

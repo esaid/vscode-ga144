@@ -1,0 +1,27 @@
+{
+ "titre": "adc_617.ga : lecture continue de l'ADC (assembleur)",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Exemple de ga-tools en syntaxe assembleur : le nœud 617 mesure sans fin la broche 617.ai (broche 69 du boîtier), corrige grossièrement la mesure (décalage de 85 010 puis division par 8) et l'envoie. 708 envoie d'abord 555, puis chaque mesure.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`555`, puis un flot de mesures (environ 5600 à 5750 sur la carte sans câblage).",
+ "noeuds": {
+  "708": {
+   "role": "envoie 555 puis toutes les mesures",
+   "code": {
+    "_debut": "`boot io b! south a!` : B = `io` et A = sud dès le chargement. Puis la bibliothèque série.",
+    "main": "`555 send` : témoin de démarrage. On continue dans `loop`.",
+    "loop": "`@ send loop` : sans `drop`, la pile garde les restes, sans gêne (elle est circulaire)."
+   }
+  },
+  "608": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "609-616": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "617": {
+   "role": "mesure en boucle (syntaxe asm)",
+   "code": {
+    "_debut": "`node 617 ASM` : syntaxe assembleur.",
+    "main": "`@p a! ldata` : A = le compteur de l'ADC. `@p b! io` : B = `io`. `@p !b 0x0000` : mode 0 = la broche, DAC éteint. `jump adc`.",
+    "adc": "`@p dup push 9800` : compteur de la boucle `unext`. `! @ dup` : démarre et lit le compteur. `unext` : attend 9801 tours. `! @` : relit. `- . +` : la différence (le nombre de coups). `@p - . + 85010` : retire un décalage fixe. `2/ 2/ 2/` : divise par 8. `@p b! !b WEST` : envoie à 616. `@p b! io` : B revient sur `io`. `jump adc`."
+   }
+  }
+ }
+}

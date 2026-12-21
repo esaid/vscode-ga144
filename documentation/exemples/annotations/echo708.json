@@ -1,0 +1,18 @@
+{
+ "titre": "echo708.ga : renvoyer chaque touche",
+ "categorie": "Liaison série et terminal",
+ "resume": "Le sens PC → GA144. Le nœud 708 reçoit chaque octet tapé dans le terminal (broche 708.17) et le renvoie au PC comme un mot de 18 bits (broche 708.1).",
+ "lancement": "GA144 Terminal (`python ga144_terminal.py COMx examples/echo708_.ga`), puis taper des touches.",
+ "resultat": "Le code de chaque touche (par exemple 97 pour « a »).",
+ "noeuds": {
+  "708": {
+   "role": "reçoit un octet, le renvoie",
+   "code": {
+    "_debut": "Les mots `send`/`exit` (`708serial.ga`) et `recv` (`708recv.ga`).",
+    "main": "`io b!` : B = `io` pour les deux bibliothèques. `2 !b` : broche 708.1 tirée bas, la ligne série au repos. Pas de `;` : on continue dans `echo`.",
+    "echo": "`recv` attend un octet, `send` le renvoie, `drop` jette le reste laissé par `send`, `echo` recommence."
+   }
+  }
+ },
+ "a_retenir": ["Un octet qui arrive pendant que `send` transmet est perdu : taper lentement, ou voir `echo18.ga` pour des mots entiers."]
+}

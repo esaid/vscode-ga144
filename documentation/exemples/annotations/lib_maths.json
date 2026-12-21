@@ -1,0 +1,50 @@
+{
+ "titre": "maths.ga : arithmétique",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Arithmétique sur 18 bits et en double précision, division, racine carrée, virgule fixe, cosinus et nombres pseudo-aléatoires. Les mots du bas utilisent la **ROM de calcul** des nœuds ordinaires (`--u/mod`, `*.`, `*.17`, `poly`, `triangle`) : ils ne marchent pas dans 708 ni dans les autres nœuds de démarrage. Pour ceux-là, voir `rom.ga`.\n\nLes mots marqués `( carry )` (`clc +u -d 2*d +d +s`) ont besoin du mode retenue (P9) : le préprocesseur les compile dans un bloc `+cy`, jamais en ligne.\n\nS'utilise avec `require maths` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "mots de calcul",
+   "code": {
+    "max": "**`max ( a b - m )`** : le plus grand (a - b sans soustraction native, puis test du signe). Le mot est défini deux fois ; la première copie contient un `: main` égaré, la seconde l'emporte.",
+    "negate": "**`negate ( n - -n )`** : inversion puis + 1.",
+    "abs": "Valeur absolue.",
+    "min": "**`min ( a b - m )`** : le plus petit.",
+    "1+": "Ajoute 1 (`. +` : un nop avant `+`, qui a besoin du temps de propagation).",
+    "1-": "Retire 1.",
+    "pi": "Empile 314.",
+    "clc": "Efface la retenue avant une suite d'additions en mode retenue.",
+    "+u": "**`+u`** : addition avec propagation de la retenue (mode retenue).",
+    "-d": "Opposé d'un nombre double (bas en haut de pile).",
+    "2*d": "Double un nombre double.",
+    "2/d": "Divise par 2 un nombre double, avec `+*` pour faire passer le bit du mot haut au mot bas.",
+    "sign": "Étend le signe d'un nombre simple en double.",
+    "+d": "Addition de deux nombres doubles (mode retenue).",
+    "+s": "Ajoute un nombre simple signé à un double.",
+    "*": "**`* ( a b - a*b )`** : produit (18 bits bas) par 18 pas de `+*`.",
+    "*+": "Variante de la multiplication avec `next` au lieu de `unext`.",
+    "nip": "**`nip ( a b - b )`**.",
+    "2drop": "Jette deux éléments.",
+    "sq": "**`sq ( n - n*n )`** : carré non signé, 18 bits bas. Modifie A.",
+    "swap": "**`swap ( a b - b a )`** : ga-tools n'a pas `swap`. Trois `or` (ou exclusifs) échangent les valeurs.",
+    "/mod": "**`/mod ( n d - r q )`** : division non signée par la ROM `--u/mod`.",
+    "u/": "Quotient seul.",
+    "umod": "Reste seul.",
+    "u/mod": "**`u/mod ( h l d - r q )`** : dividende de 36 bits h:l ; le quotient doit tenir sur 18 bits.",
+    "u*": "**`u* ( u1 u2 - h l )`** : produit non signé de 36 bits (`arith_GA144.htm`).",
+    "muldiv": "**`muldiv ( n m d - q )`** : n × m / d avec un produit intermédiaire de 36 bits (le `*/` de Forth).",
+    "sqrt": "**`sqrt ( n - r )`** : racine carrée entière, n < 0x20000, en essayant r = 1, 2, 3… Lent pour les grands n.",
+    "f*": "Multiplication fractionnaire, 16 bits de fraction (ROM `*.`).",
+    "cos": "**`cos ( a - c )`** : angle en 1/65 536 de tour (0x4000 = 90°), résultat en fraction de 16 bits. Onde triangulaire (ROM `triangle`) puis polynôme de Hart 3300 (ROM `poly`). Gros : à appeler (seul sur sa ligne), pas à recopier.",
+    "sin": "**`sin ( a - s )`** : cos (a - 90°).",
+    "rnd": "**`rnd ( n - n' )`** : nombre pseudo-aléatoire, registre à décalage de 18 bits (cf bloc 658), période 262 143 ; n ne doit pas valoir 0.",
+    "f17*": "Multiplication fractionnaire, 17 bits de fraction (ROM `*.17`).",
+    "tri": "Onde triangulaire, en phase avec `cos`.",
+    "end": "Repère de fin. Le commentaire qui précède décrit `interp` et `taps` de la ROM (tables à l'adresse 0, syntaxe `, valeur` de ga-tools) et la multiplication par une constante sans `*`."
+   }
+  }
+ },
+ "a_retenir": [
+  "`*.`, `*.17`, `poly`, `interp`, `taps` (et donc `f*`, `cos`, `sin`) modifient A : refaire `a!` après eux."
+ ]
+}

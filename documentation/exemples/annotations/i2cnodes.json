@@ -1,0 +1,37 @@
+{
+ "titre": "i2cnodes.ga : un maître I2C sur deux broches",
+ "categorie": "I2C (BMP280)",
+ "resume": "Fichier à inclure : un maître I2C à environ 80 kHz. SCL est sur 317.17 (broche 52, J21.5), SDA sur 217.17 (broche 51, J21.6). Les lignes sont en **drain ouvert** : une ligne est tirée bas (`0x20000`) ou relâchée (`0`), jamais forcée haut. Ce sont les résistances de tirage qui la remontent.\n\nDeux nœuds se partagent le travail. 317 tient l'horloge SCL et le rythme. 217 tient SDA et tout le protocole (start, stop, écriture et lecture d'un octet, ACK). 217 n'a pas de boucle à lui : il **exécute ce que lui envoie le nœud 216**, où l'on écrit l'application (voir `i2cscan.ga`). Les étirements d'horloge par l'esclave ne sont pas gérés.",
+ "materiel": "4,7 kΩ de chaque ligne vers 1,8 V, masse commune avec le module. Jamais 3,3 V ni 5 V sur ces broches sans adaptateur de niveau.",
+ "noeuds": {
+  "317": {
+   "role": "horloge SCL",
+   "code": {
+    "_debut": "`/a south` (A = vers 217), `/b io`, `/io 0` (au chargement, toutes les broches relâchées).",
+    "d": "Attente de 5 µs (2080 tours de `unext`).",
+    "scl": "Reçoit une valeur de 217, attend 5 µs, l'écrit dans `io` (SCL tirée bas ou relâchée), attend 5 µs, lit `io` (le niveau réel de SCL) et le renvoie à 217. Puis recommence. Une demi-période fait ainsi 10 µs."
+   }
+  },
+  "217": {
+   "role": "SDA et protocole, exécute les ordres de 216",
+   "code": {
+    "_debut": "`/a north` (A = vers 317), `/b io`, `/io 0`, `/p west` : P pointe sur le port ouest, 217 exécute ce qu'envoie 216.",
+    "i2c.hi": "Relâche SCL : envoie 0 à 317 et attend sa réponse (la ligne est montée).",
+    "i2c.lo": "Tire SCL bas (`0x20000`) et attend la réponse.",
+    "i2c.start": "Condition de départ (ou de redémarrage) : SDA relâchée, SCL haute, puis SDA tirée bas **pendant que SCL est haute**, puis SCL basse.",
+    "i2c.stop": "Condition d'arrêt : SDA basse, SCL relâchée, puis SDA relâchée pendant que SCL est haute.",
+    "i2c.clk": "Une impulsion d'horloge : SCL haute puis basse.",
+    "i2c.dat": "**`i2c.dat ( w - w )`** : met le bit 17 de w sur SDA. Négatif (bit à 1) : SDA relâchée ; sinon tirée bas.",
+    "i2c.write": "**`i2c.write ( octet - n )`** : `9 for 2* unext` décale l'octet de 10 crans pour amener son bit 7 en bit 17. 8 fois : un bit sur SDA, une impulsion, décalage. Puis SDA relâchée, SCL haute, lecture de `io` : l'esclave tire SDA bas pour acquitter. n = 0 (ACK) ou 1 (NACK).",
+    "i2c.rbit": "**`i2c.rbit ( n - n )`** : décale n, SCL haute, lit SDA (bit 17 de `io`), SCL basse ; met le bit bas de n à 1 si SDA était haute.",
+    "i2c.read": "**`i2c.read ( - octet )`** : SDA relâchée, puis 8 bits, le poids fort d'abord. À faire suivre de `i2c.ack` ou `i2c.nack`.",
+    "i2c.ack": "Acquitte (SDA basse pendant une impulsion) : l'esclave enverra un autre octet.",
+    "i2c.nack": "N'acquitte pas : c'était le dernier octet."
+   }
+  }
+ },
+ "a_retenir": [
+  "Un nœud sans boucle qui exécute depuis son port est une **bibliothèque à distance** : le nœud voisin appelle ses mots par leur adresse (`217.i2c.start` en ga-tools).",
+  "Drain ouvert : on n'écrit jamais `0x30000` (forcé haut) sur une ligne I2C."
+ ]
+}

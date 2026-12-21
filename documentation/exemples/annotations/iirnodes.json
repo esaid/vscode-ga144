@@ -1,0 +1,23 @@
+{
+ "titre": "iirnodes.ga : filtre passe-haut IIR sur deux nœuds",
+ "categorie": "Audio I2S (micro INMP441)",
+ "resume": "Fichier à inclure (pas un programme complet) : un filtre passe-haut à 200 Hz pour le micro I2S (15 510 échantillons par seconde), en deux sections du premier ordre, une par nœud (216 puis 215) :\n\n  y = k × (y + x - x précédent), avec k = exp(-2π × 200 / 15 510) = 0,92217 = 120 870 / 0x20000.\n\nIl supprime la composante continue et les basses fréquences du micro. Pour une autre fréquence de coupure F, remplacer les deux constantes par 131 072 × exp(-2π F / 15 510). Utilisé par `i2sfilt.ga`, `i2sled.ga` et `spectre.ga`.",
+ "noeuds": {
+  "216": {
+   "role": "1re section : lit à l'est, écrit à l'ouest",
+   "code": {
+    "_debut": "`/b west` : B = vers 215.",
+    "main": "La pile de départ : y = 0 et -x précédent = 0. On continue dans `flt`.",
+    "flt": "**`flt ( y -xp - y' -x )`** : `east a! @` lit un échantillon, `2/` le divise par 2 pour que rien ne déborde dans la suite. `dup - 1 . +` calcule -x (complément à 2), `push` le garde pour le tour suivant. `. + . +` : y + x - xp. `120870 *.17` multiplie par k (`*.17` de la ROM : multiplication fractionnaire, 0x20000 = 1,0), `push drop pop` nettoie la pile. `dup !b` envoie y' à 215, `pop` remet -x sur la pile. `*.17` modifie A : il est remis à `east` à chaque échantillon."
+   }
+  },
+  "215": {
+   "role": "2e section, même calcul sans la division par 2",
+   "code": {
+    "_debut": "`/b west` : B = vers 214 (la suite de la chaîne).",
+    "main": "y = 0, -xp = 0.",
+    "flt": "Même calcul que 216, sans le `2/`."
+   }
+  }
+ }
+}

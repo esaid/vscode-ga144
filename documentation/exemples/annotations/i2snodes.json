@@ -1,0 +1,31 @@
+{
+ "titre": "i2snodes.ga : récepteur I2S pour le micro INMP441",
+ "categorie": "Audio I2S (micro INMP441)",
+ "resume": "Fichier à inclure : lit un micro numérique INMP441 en I2S, environ 15 600 échantillons par seconde. Trois nœuds, un par broche :\n- 417 est le **maître** : il cadence tout et pilote WS (gauche/droite) sur sa broche 417.17 ;\n- 517 recopie l'horloge SCK que 417 lui envoie sur 517.17 ;\n- 317 lit la donnée SD sur 317.17, un bit à chaque signal de 417, et assemble les 18 bits de poids fort de chaque mot de 24 bits.\n\n317 écrit chaque échantillon (signé) sur son port sud (vers 217). L'application doit les lire **tous** : si personne ne lit, toute la chaîne s'arrête.",
+ "materiel": "SCK = 517.17 (broche 60, J21.3), WS = 417.17 (broche 59, J21.4), SD = 317.17 (broche 52, J21.5). L/R et GND du micro à la masse, VDD du micro en 1,8 V seulement.",
+ "noeuds": {
+  "517": {
+   "role": "horloge SCK",
+   "code": {"_debut": "`/a south` (A = vers 417), `/b io`.", "main": "`@ !b` : écrit dans `io` chaque niveau d'horloge reçu de 417, sans fin."}
+  },
+  "317": {
+   "role": "donnée SD : assemble les échantillons",
+   "code": {
+    "_debut": "`/a north` (A = vers 417), `/b io`. `/io 0x10000` : tirage faible vers le bas, car SD est en haute impédance la moitié du temps (le micro ne parle que sur le canal gauche).",
+    "main": "`dup or` met l'accumulateur à 0 (`or` = ou exclusif). 18 fois : `@ drop` attend le signal de 417 (juste après un front montant de SCK), `2*` décale, `@b -if … then` ajoute 1 si SD est haute (bit 17 de `io`). Puis `south b! !b io b!` : envoie l'échantillon au sud et remet B sur `io`."
+   }
+  },
+  "417": {
+   "role": "maître : cadence SCK, WS et la lecture",
+   "code": {
+    "_debut": "`/b io` : B = `io`, pour la broche WS.",
+    "half": "Une demi-période de SCK (191 tours de `unext`, environ 0,5 µs).",
+    "tick": "Une période de SCK : envoie « bas » puis « haut » à 517 (A = nord).",
+    "sbit": "Une période de SCK, et après le front montant envoie un mot à 317 (A = sud) : c'est le moment où 317 lit SD.",
+    "first": "**`first ( w - )`** : première période d'une demi-trame. WS change pendant que SCK est bas (`!b` écrit le niveau de WS dans `io` de 417).",
+    "main": "Canal gauche, WS bas : `first`, 18 lectures (`sbit`), 13 périodes sans lecture : 32 périodes. Canal droit, WS haut : `first` et 31 périodes. 64 SCK par trame, et le bit de poids fort arrive une période après le changement de WS, comme le veut I2S."
+   }
+  }
+ },
+ "a_retenir": ["Les nœuds sont **synchronisés par leurs ports** : 517 et 317 ne font rien sans un mot de 417, et 417 attend qu'ils l'aient lu. Aucune horloge partagée n'est nécessaire."]
+}

@@ -1,0 +1,90 @@
+{
+ "titre": "bridge_long.ga : pont transparent entre les deux puces (AB006), test long",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Le pont de la note AB006 : les nœuds 300 des deux puces, reliés par les broches de la liaison synchrone (300.17 = horloge, 300.1 = donnée), font qu'une écriture du node 400 du Host sur son port sud **arrive sur le port sud du node 400 de la Target**, avec contrôle de flux (l'écriture ne se termine que lorsque l'autre côté a livré le mot). Le même code tourne dans les deux nœuds 300 (bloc 1904 de la note ; `xor` d'arrayForth = `or`, `inv` = `-`).\n\nIci le Host envoie 1 à 20 000, et la Target les vérifie et affiche le masque d'erreurs et le nombre. Environ 5 µs par mot (200 000 mots/s), avec le contrôle de flux.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10). Cavaliers J34 et J35 (liaison synchrone).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/bridge_long_.ga --both`.",
+ "resultat": "`Target: 777 0 20000` (0 = aucune erreur).",
+ "noeuds": {
+  "host:300": {
+   "role": "pont, côté Host",
+   "code": {
+    "?lo": "Attend que la broche 17 soit basse (`@b -` puis `-until`).",
+    "dly": "Attente (41 tours), puis écrit la valeur dans `io`.",
+    "1bt": "Un bit : la valeur, puis la même avec l'horloge inversée.",
+    "wpd": "`0x10001` : tirage faible vers le bas sur les broches 17 et 1 (ligne relâchée).",
+    "bit": "Envoie le bit 17 du mot (donnée sur .1) avec un front d'horloge, puis décale.",
+    "18o": "**Émission** d'un mot de 18 bits vers l'autre puce, puis relâche la ligne.",
+    "18i": "**Réception** d'un mot : 18 fois, attend l'horloge haute puis basse et lit la donnée (bit 1 de `io`), accumulée dans A. Envoie le mot au nord (node 400), puis l'**accusé** (une impulsion sur .1) et relâche. Pas de `;` : continue dans `idl`.",
+    "idl": "**Attente** : lit le multiport `0x165` (gauche = la broche, haut = node 400). Si la broche 17 est montée (l'autre puce commence un mot), reçoit (`18i`). Sinon c'est node 400 qui a écrit : émet le mot (`18o`), attend l'accusé, et recommence.",
+    "main": "`io b!`, ligne relâchée, attend qu'elle soit basse, puis `idl`."
+   }
+  },
+  "host:400": {
+   "role": "écrit dans le pont",
+   "code": {
+    "wait": "0,3 s : le temps que la Target soit chargée.",
+    "main": "A = sud (le pont), puis écrit 1, 2, … 20 000.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "host:708": {
+   "role": "envoie le repère 111 au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "Envoie 111 (le Host est chargé et tourne), puis `exit`. Les mots du pont sont affichés par la Target.",
+    "halt": "Boucle sans fin.",
+    "_send1": "Un bit sur 708.1."
+   }
+  },
+  "target:300": {
+   "comme": "host:300",
+   "role": "pont, côté Target (même code)"
+  },
+  "target:400": {
+   "role": "lit le pont",
+   "code": {
+    "swap": "`swap` n'existe pas en ga-tools.",
+    "main": "Lit 20 000 mots au sud, compare chacun au compteur attendu et accumule les différences, puis envoie au nord le masque et 20 000.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "target:500": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "target:600": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "target:700": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "target:701-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "target:708": {
+   "role": "envoie 777 puis les mots reçus au PC (COM10)",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série (la Target tourne à la vitesse nominale).",
+    "main": "Lit les mots qui arrivent et les envoie, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": [
+  "Le réveil par la broche n'a lieu que sur un **front montant** de la broche 17, et le multiport `0x165` (gauche + haut) n'a pas de nom en ga-tools : il faut écrire l'adresse."
+ ]
+}

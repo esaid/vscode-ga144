@@ -1,0 +1,78 @@
+{
+ "titre": "target_serdes.ga : test du SERDES Host 701 → Target 001",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Le SERDES est une liaison série rapide entre le nœud 701 du Host et le nœud 001 de la Target (le port `up` des deux nœuds). C'est le test de GreenArrays (cf blocs 542, 544) adapté à ga-tools. 701 (maître) envoie un nombre n puis n mots pseudo-aléatoires. 001 (esclave) les vérifie avec le même générateur et renvoie deux copies de (erreurs xor 0x31416). 701 combine les deux et envoie le résultat au PC.\n\nLe SERDES n'a **pas de contrôle de flux** : un mot envoyé alors que l'autre côté n'écoute pas est perdu, d'où les petites attentes.\n\nLes repères 777, 888 (Target) et 111, 201 à 205 (Host) montrent jusqu'où chaque côté est allé.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_.ga --both`.",
+ "resultat": "`Target: 777`, `Host: 111`, `Target: 250000` (le nombre reçu), `Target: 888`, `Host: 201` … `205`, puis `Host: 0` = aucune erreur. Une suite altérée donne 131071 : le 0 veut donc bien dire quelque chose.",
+ "noeuds": {
+  "host:701": {
+   "role": "maître : envoie, puis lit la réponse",
+   "code": {
+    "ran": "**`ran ( n - n )`** : générateur pseudo-aléatoire (registre à décalage, polynôme 0x2CD81), le même des deux côtés.",
+    "dly": "Une courte attente entre deux mots (12 tours de `unext`).",
+    "lis": "**`lis`** : met le SERDES en écoute : `io` = 0x15555, puis 0x3FFFE écrit dans `data` (la ligne au repos).",
+    "go": "**`go ( n )`** : le premier mot (0x1201E) est écrit dans `data`, puis `io` = 0x20000 lance l'émission, puis A = `up`. Envoie n, puis n mots `ran`. Repasse en écoute (`lis dly dly lis`), lit les deux réponses et les combine : 0 si les deux disent « aucune erreur », sinon un masque non nul. 0x1201E est un appel à l'adresse 0x1E de l'esclave dans le test d'origine (001 dans sa boucle `cold`) ; ici l'esclave a son propre code et l'ignore.",
+    "main": "B = est (vers 708), repère 111, écoute, puis `go` avec n = 250 000.",
+    "loop": "Boucle sans fin."
+   }
+  },
+  "host:702-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "envoie les repères et le résultat au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur 708.1.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "`io b! west a!`, puis les mots reçus de 707 sont envoyés au PC, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "target:1": {
+   "role": "esclave : vérifie les mots",
+   "code": {
+    "main": "B = est (vers le PC), repère 777, écoute, jette le premier mot (0x1201E), puis `one`.",
+    "ran": "**`ran ( n - n )`** : générateur pseudo-aléatoire (registre à décalage, polynôme 0x2CD81), le même des deux côtés.",
+    "rcv": "**`rcv ( - n )`** : lit un mot sur le port `up` (le SERDES) ; `0x3FFFE … or or` retire le niveau de repos de la ligne pour retrouver le mot envoyé.",
+    "dly": "Attente de 50 tours.",
+    "lis": "**`lis`** : met le SERDES en écoute : `io` = 0x15555, puis 0x3FFFE écrit dans `data` (la ligne au repos).",
+    "one": "Lit n et l'affiche, puis pour chaque mot : calcule le suivant du générateur et ajoute ses bits faux à un masque d'erreurs. Repère 888, puis renvoie (masque xor 0x31416) deux fois sur le SERDES et repasse en écoute."
+   }
+  },
+  "target:2-7": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east` : de 001 vers 008."
+   }
+  },
+  "target:8": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "target:108-608": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north` : vers 708."
+   }
+  },
+  "target:708": {
+   "role": "envoie les repères au PC (COM10)",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série (la Target tourne à la vitesse nominale).",
+    "main": "Lit les mots qui arrivent et les envoie, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": [
+  "Sans contrôle de flux, chaque côté doit écouter **avant** que l'autre n'envoie : le premier mot et le nombre sont suivis d'une petite attente, et le maître se remet en écoute dès qu'il a fini d'envoyer."
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "titre": "sync.ga : liaison synchrone (horloge .17, donnée .1)",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "La liaison du démarrage synchrone (cf bloc 1422) : 18 bits par mot, poids fort d'abord, un bit sur chaque front d'horloge (le premier sur le front descendant) ; l'horloge est haute au repos. B = `io`.\n\nRéception : le nœud 300 a `sget`, `ser-copy`, `ser-exec` en ROM ; `r.sget` et `r.scopy` en sont des copies pour d'autres nœuds. Émission : le même code que le chargeur de ga-tools pour une seconde puce (bloc 632). Exemples : `sync300.ga` (par des ports), `sync_pins.ga` (vraies broches).\n\nS'utilise avec `require sync` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "liaison synchrone",
+   "code": {
+    "r.2in": "Reçoit 2 bits : attend un front descendant, lit la donnée (bit 1 de `io`), attend un front montant, lit.",
+    "r.6in": "6 bits.",
+    "r.sget": "**`r.sget ( - w )`** : un mot de 18 bits.",
+    "r.scopy": "**`r.scopy ( n - )`** : n mots en RAM à l'adresse A.",
+    "s.dly": "Écrit dans `io` et attend un peu.",
+    "s.idle": "Horloge haute, l'état de repos : à appeler avant le premier mot.",
+    "s.1bt": "Écrit la valeur, puis la même avec l'horloge inversée : un front.",
+    "s.fall": "Bit 17 du mot avec un front descendant.",
+    "s.rise": "Bit 17 du mot avec un front montant.",
+    "s.send": "**`s.send ( w - )`** : 9 paires de bits. Laisser au moins 50 ns entre deux mots. À envelopper dans un mot à soi (il serait recopié en ligne s'il était utilisé au milieu d'une ligne)."
+   }
+  }
+ }
+}

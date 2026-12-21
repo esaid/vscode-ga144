@@ -1,0 +1,45 @@
+{
+ "titre": "relayled.ga : allumer une LED à travers dix nœuds avec relay",
+ "categorie": "Relais (ROM relay)",
+ "resume": "Chaque touche tapée dans le terminal bascule la LED de la broche 500.17. Le nœud 708 reçoit la touche, la renvoie au PC (écho), puis fabrique un **paquet** qui descend la chaîne 608 → 508 → 507 → … → 501 → 500.\n\nLes nœuds de la chaîne n'ont presque pas de code : ils attendent dans `warm` et utilisent le mot **`relay` de la ROM** (adresse 0xA1, la même dans tous les nœuds). Un paquet a la forme `[a relay] [sauts] [taille du corps - 1] [corps …]`. Chaque nœud le transmet en décrémentant le nombre de sauts ; celui qui reçoit 0 sauts **exécute le corps**. Ici le corps est `@p !b` suivi d'une valeur, ce qui écrit cette valeur dans `io` du nœud 500.\n\nContrairement à un fil (`wire`), la chaîne ne sait rien faire de particulier : on peut envoyer n'importe quel code au nœud 500.",
+ "lancement": "GA144 Terminal (`ga144_terminal.py`) : c'est le seul outil qui transmet les touches.",
+ "resultat": "L'écho de chaque touche, et la LED qui change d'état à chaque touche.",
+ "noeuds": {
+  "708": {
+   "role": "reçoit les touches, envoie l'écho, fabrique les paquets",
+   "code": {
+    "_debut": "Les deux bibliothèques série : `send`/`exit` (`708serial.ga`) et `recv` (`708recv.ga`).",
+    ">relay": "Envoie le mot d'instructions **`a relay`**, en le prenant comme donnée avec `@p` (le motif de `port-execution.ga`). Dans 608 il s'exécute ainsi : `a` empile le registre A de 608, que `relay` remettra en place à la fin, puis l'appel à `relay` (ROM 0xA1) lit la suite du paquet sur le port d'où vient l'appel.",
+    ">store": "Envoie le corps : le mot d'instructions **`@p !b`**, puis la valeur `v`. Le dernier nœud lit `v` sur le port (`@p`) et l'écrit à l'adresse de B (`!b`), c'est-à-dire dans `io`.",
+    "led": "**`led ( v - )`** : un paquet complet. `>relay`, puis `9 !` (9 sauts : 608 reçoit 9, 508 reçoit 8 … 500 reçoit 0), puis `1 !` (corps de 2 mots, on écrit taille - 1), puis `>store`.",
+    "main": "`io b! 2 !b` met la broche 708.1 (TX) à l'état bas : la ligne série au repos. `south a!` : les paquets partent vers 608.\n\n`0x20000` est l'état de départ de la LED. Dans `io`, la broche 17 se commande par les bits 17-16 : `10` = tirée bas (LED éteinte), `11` = tirée haut (LED allumée).\n\nPas de `;` : l'exécution continue dans `loop`.",
+    "loop": "`recv` attend une touche, `send` en renvoie le code (écho), `drop` jette ce que `send` laisse. `0x10000 or` (ou exclusif) bascule le bit 16, donc la LED. `dup led` envoie la nouvelle valeur et en garde une copie pour la touche suivante. `loop` recommence."
+   }
+  },
+  "608": {
+   "role": "premier relais : B vers le sud (508)",
+   "code": {
+    "main": "`south b!` : B = le nœud suivant de la chaîne, celui à qui `relay` transmettra le paquet. `warm` (ROM) : attendre sur tous les ports et exécuter ce qui arrive."
+   }
+  },
+  "508": {"role": "relais : B vers l'ouest (507)", "code": {"main": "Même chose que 608, avec B = `west` : la chaîne longe la ligne 5 vers l'ouest."}},
+  "507": {"comme": "508"},
+  "506": {"comme": "508"},
+  "505": {"comme": "508"},
+  "504": {"comme": "508"},
+  "503": {"comme": "508"},
+  "502": {"comme": "508"},
+  "501": {"comme": "508"},
+  "500": {
+   "role": "dernier nœud : exécute le corps, B = io",
+   "code": {
+    "main": "B = `io` : le corps `@p !b` reçu avec 0 saut écrit donc la valeur dans `io` de 500, et la broche 500.17 (la LED) change d'état. Puis `warm`, comme les autres."
+   }
+  }
+ },
+ "a_retenir": [
+  "`relay` est en ROM à la **même adresse dans tous les nœuds** : c'est ce qui permet d'envoyer `a relay` sans savoir où l'on est. Ne jamais le recopier en RAM.",
+  "Un nœud de chaîne ne doit avoir **qu'un seul voisin qui lui écrit** : si deux paquets attendent en même temps sur deux ports d'un nœud qui revient dans `warm`, la lecture multiport mélange les mots (voir `relay_conflit.ga`).",
+  "708 ne peut pas appeler un mot défini dans 500 : il n'en connaît pas l'adresse. On envoie donc des instructions (`@p !b`). Pour plus, voir `relayflash.ga`."
+ ]
+}

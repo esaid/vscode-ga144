@@ -1,0 +1,22 @@
+{
+ "titre": "spiflash.ga : lire la mémoire flash SPI",
+ "categorie": "Mémoire flash et SRAM",
+ "resume": "Le nœud 705 est relié à la mémoire flash SPI de la carte, et sa ROM contient les primitives SPI (`select`, `8obits`, `rbit`, `ibit`, mode 3). Avec les mots de `Libraries/spi.ga`, il lit l'identifiant JEDEC de la flash (3 octets) puis les 8 premiers octets. Rien n'est écrit.\n\nLes octets vont au PC par 705 → 605 → 606 → 607 → 608 → 708.",
+ "materiel": "Cavalier J26 en place (il relie la flash au nœud 705).",
+ "lancement": "Compile puis Send.",
+ "resultat": "11 octets : l'identifiant JEDEC (par exemple fabricant, type, capacité), puis les 8 premiers octets de la flash.",
+ "noeuds": {
+  "708": {"role": "envoie 11 mots au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`, 11 fois `@ send drop`, `exit`.", "halt": "Boucle sans fin."}},
+  "605": {"role": "fil nord → est", "code": {"_debut": "`wire north east` : de 705 vers 606."}},
+  "606-607": {"role": "fils ouest → est", "code": {"_debut": "`wire west east`."}},
+  "608": {"role": "fil ouest → nord", "code": {"_debut": "`wire west north` : vers 708."}},
+  "705": {
+   "role": "dialogue SPI avec la flash",
+   "code": {
+    "main": "`io b!` et `5` : la demi-période de l'horloge SPI, qui reste sur la pile pour tous les mots SPI. `0x9F spi.cmd` : commande « lire l'identifiant JEDEC ». Trois `spi.in`, chacun envoyé au sud, puis `spi.stop` (/CS relâché). `0 0 spi.read` : commande 0x03 (lecture) à l'adresse 0. Huit octets envoyés, puis `spi.stop`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": ["Le nœud 705 doit rester le **dernier** du fichier, et ses mots SPI doivent être appelés depuis `main` : les mots de la ROM s'imbriquent profondément, et la pile de retour n'a que 8 cases."]
+}

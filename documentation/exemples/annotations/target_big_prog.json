@@ -1,0 +1,18 @@
+{
+ "titre": "target_big_prog.ga : programme de la Target chargé par le SERDES",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Le programme du nœud 001 de la Target, assemblé par `gen_serdes_boot.py` et envoyé par le SERDES (voir `target_big_host.ga`). Il calcule les carrés de 1 à 10 (1 à 100) comme sommes des nombres impairs et les renvoie au Host. Il ne se lance pas seul.",
+ "noeuds": {
+  "1": {
+   "role": "calcule et renvoie les carrés",
+   "code": {
+    "dly": "Rythme d'envoi (12 tours).",
+    "gap": "Attente plus longue après le premier mot et le nombre.",
+    "wait": "300 tours : le temps que le Host se mette à l'écoute.",
+    "tx": "Premier mot (1) dans `data`, émission, puis sur `up` : le nombre (9 : 10 mots, car `for` tourne n + 1 fois), puis carré = carré + impair, impair = impair + 2, dix fois.",
+    "main": "`wait tx stop`.",
+    "stop": "Boucle sans fin : la Target ne doit pas exécuter n'importe quoi après."
+   }
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "titre": "600serial.ga : envoi série depuis le nœud 600",
+ "categorie": "Bibliothèques",
+ "resume": "Variante de `708serial.ga` pour le nœud 600 : le mot est envoyé sur la broche 600.17, qu'il faut relier par un fil à l'entrée série asynchrone du port C de la carte (J30.4 vers J23.11). Mêmes 4 octets par mot et même ligne inversée. Bibliothèque ancienne : elle n'a pas de ligne `node` et ne se compile pas seule. On l'inclut dans `node 600`, avec B = `io`.",
+ "materiel": "Fil entre J30.4 (broche 600.17) et J23.11 (entrée asynchrone du port C).",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "mots à inclure dans le nœud 600",
+   "code": {
+    "val": "**`val ( b - b v )`** : le niveau à écrire dans `io` pour un bit. Bit 1 : `0x20000` (broche 17 tirée bas). Bit 0 : `0x30000` (tirée haut). La ligne est inversée comme celle de 708. `if` ne retire pas le test, d'où le `drop` dans `out1`.",
+    "out18": "Comme `send` : l'octet code 0, puis 3 octets du mot, en continuant dans `out8`.",
+    "out8": "Un octet : départ, 8 bits (poids faible d'abord), stop (le `1` final, en continuant dans `out1`).",
+    "out1": "Écrit le niveau du bit dans `io`, jette le bit, attend un temps de bit (`unext_baud`).",
+    "exit": "L'octet code 1 : fin pour le PC."
+   }
+  }
+ },
+ "a_retenir": ["Les broches 17 de 600 et de 708 se commandent par les mêmes bits 17-16 de `io` ; ici il faut seulement préparer `0x20000` / `0x30000` au lieu de `2` / `3` pour la broche 1."]
+}

@@ -1,0 +1,29 @@
+{
+ "titre": "i2ctemp.ga : température d'un BMP280",
+ "categorie": "I2C (BMP280)",
+ "resume": "Configure le BMP280, puis lit toutes les secondes ses 6 octets d'étalonnage de température (T1, T2, T3, registres 0x88 à 0x8D) et les 3 octets de la température brute (0xFA à 0xFC). Le GA144 ne fait pas le calcul : c'est `ga144_bmp280.py` qui applique la formule de Bosch et affiche les degrés. La ligne `\\ terminal: bmp280` dit au bouton Terminal de l'extension d'utiliser ce script.",
+ "materiel": "Module BMP280 à l'adresse 0x76, câblé comme dans `i2cnodes.ga`.",
+ "lancement": "`python ga144_bmp280.py COMx examples/i2ctemp_.ga` ou le bouton Terminal.",
+ "resultat": "Toutes les secondes, 18 mots puis 999 : 3 ACK, 3 ACK + 6 octets d'étalonnage, 3 ACK + 3 octets de mesure. Le script affiche la température.",
+ "noeuds": {
+  "708": {"role": "envoie au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`.", "loop": "`@ send drop` en boucle."}},
+  "308-608": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "208": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "209-215": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "216": {
+   "role": "application",
+   "code": {
+    "_debut": "`/a east /b west`. Les mots `x…` envoient un mot d'instructions à 217.",
+    "x@p": "Envoie `@p`.", "x!p": "Envoie `!p`.",
+    "xstart": "Fait appeler `i2c.start`.", "xstop": "Fait appeler `i2c.stop`.", "xwrite": "Fait appeler `i2c.write`.",
+    "xread": "Fait appeler `i2c.read`.", "xack": "Fait appeler `i2c.ack`.", "xnack": "Fait appeler `i2c.nack`.",
+    "result": "Récupère le sommet de pile de 217.",
+    "wr": "Écrit un octet sur le bus, envoie l'ACK au PC.",
+    "byte": "Lit un octet sur le bus et l'envoie au PC.",
+    "reg": "**`reg ( r - )`** : start, `0xEC` (écriture), numéro du registre.",
+    "rd": "**`rd ( n r - )`** : lit n + 2 octets à partir du registre r : `reg`, redémarrage, `0xED` (lecture), n + 1 octets suivis d'un ACK, le dernier suivi d'un NACK, stop. Le capteur avance tout seul d'un registre à chaque octet.",
+    "main": "Une fois : registre 0xF4 (ctrl_meas) = `0x27` : température et pression suréchantillonnées × 1, mode normal (mesures en continu). Puis toutes les secondes : `4 0x88 rd` (6 octets d'étalonnage) et `1 0xFA rd` (3 octets de température), puis 999."
+   }
+  }
+ }
+}

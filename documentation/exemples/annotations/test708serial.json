@@ -1,0 +1,16 @@
+{
+ "titre": "test708serial.ga : essai d'inclusion de 708serial.ga",
+ "categorie": "Liaison série et terminal",
+ "resume": "Trois lignes qui incluent `708serial.ga` et envoient 1234. Le programme est placé dans le nœud **707**, qui n'a pas de broche série : ce fichier vérifie seulement que la bibliothèque s'inclut et se compile dans un autre nœud que 708. Rien n'en sort vers le PC. Pour un vrai essai d'envoi, mettre `node 708` et `io b!` au début de `main` (voir `fibonacci.ga`).",
+ "lancement": "Compile seulement.",
+ "noeuds": {
+  "707": {
+   "role": "nœud sans broche série",
+   "code": {
+    "_debut": "Ajoute `send` et `exit` (voir `708serial.ga`).",
+    "main": "`1234 send exit ;` : envoie 1234 puis le code de fin. `send` écrit à l'adresse de B, sans `io b!` avant ; et de toute façon 707 n'a pas de broche reliée à l'adaptateur série."
+   }
+  }
+ },
+ "a_retenir": ["Seul le nœud 708 a la broche TX reliée au PC (708.1). Les autres nœuds font passer leurs résultats à 708 par des ports (`wire`, `relay`, …)."]
+}

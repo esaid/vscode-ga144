@@ -1,0 +1,24 @@
+{
+ "titre": "fibonacci_key.ga : un nombre de Fibonacci par touche",
+ "categorie": "Premiers pas",
+ "resume": "`fibonacci.ga` piloté au clavier. Le nœud 608 calcule la suite comme dans `fibonacci.ga` ; le nœud 708 attend une touche, lit alors le nombre suivant chez 608 et l'envoie au PC. 608 reste bloqué sur son `!` tant que 708 ne lit pas : il calcule exactement un nombre par touche.",
+ "lancement": "GA144 Terminal (`python ga144_terminal.py COMx examples/fibonacci_key_.ga`), puis taper des touches.",
+ "resultat": "1, 1, 2, 3, 5, 8, 13, 21 … un nombre par touche.",
+ "noeuds": {
+  "708": {
+   "role": "attend une touche, lit le nombre suivant, l'envoie",
+   "code": {
+    "_debut": "`send`/`exit` et `recv` (bibliothèques série).",
+    "main": "`io b!` (B = `io`), `2 !b` (ligne de sortie au repos), `south a!` (A = le port vers 608). On continue dans `wait_key`.",
+    "wait_key": "`recv drop` : attend une touche, peu importe laquelle. `@` lit le nombre suivant chez 608, `send drop` l'envoie, puis on recommence."
+   }
+  },
+  "608": {
+   "role": "calcule la suite (même code que fibonacci.ga)",
+   "code": {
+    "_debut": "`north a!` : A = le port vers 708. `1 0` : les deux premiers termes. On continue dans `lucas`.",
+    "lucas": "`over over + dup !` : calcule le terme suivant et l'écrit vers 708 (attente jusqu'à la lecture), puis recommence."
+   }
+  }
+ }
+}

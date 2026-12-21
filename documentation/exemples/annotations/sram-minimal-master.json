@@ -1,0 +1,16 @@
+{
+ "titre": "sram-minimal-master.ga : nœud 107, porte d'entrée de la SRAM",
+ "categorie": "Mémoire flash et SRAM",
+ "resume": "Fichier à inclure avec `sram.ga` : version minimale du nœud 107 de la note AP003. Un seul maître (le nœud 106), pas d'attente active ni de signaux d'événement : vitesse maximale, consommation minimale. Chaque requête est atomique et se reconnaît aux signes de ses mots (« - » = inverse de 18 bits d'un argument de 16 bits) :\n- `+p +a` → lecture (`ex@`) : 107 renvoie le mot ;\n- `-p -a w` → écriture (`ex!`) ;\n- `-w1 +p a w2` → comparer et échanger (`cx?`) : si la case vaut w1, y écrire w2 ; la réponse dit si c'est fait.\n\n107 fait passer lectures et écritures au nœud 7 et réalise `cx?` lui-même avec ces deux primitives.",
+ "noeuds": {
+  "107": {
+   "role": "décode les requêtes du nœud 106",
+   "code": {
+    "cx": "**Comparer et échanger** : lit la case (adresse et page au nœud 7, mot en retour), la compare à w1. Différente : répond 0. Égale : écrit w2 et répond 0xFFFF.",
+    "cmd": "Lit le premier mot. Positif : lecture (page, adresse vers le nœud 7, mot lu renvoyé à 106). Négatif : lit le second ; s'il est positif, c'est un `cx?` ; sinon une écriture, transmise au nœud 7 avec le mot.",
+    "main": "Point d'entrée, placé à 0x17 (`org 0x17`). Il continue dans `start` : B = `down` (le nœud 7), A = `right` (le nœud 106).",
+    "run": "`cmd` en boucle."
+   }
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "titre": "spi.ga : lecture de la flash SPI (nœud 705)",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Lecture de la flash SPI de la carte depuis le nœud 705, avec les mots de sa ROM `select`, `8obits`, `rbit`, `ibit` (mode 3, cf blocs 1428 et 1430). B = `io` ; d, la demi-période d'horloge (5 convient), reste sur la pile. Cavalier J26 en place. Lecture seule : pour écrire, utiliser `ga144_flash.py`.\n\nLe nœud 705 doit être le **dernier** du fichier, et ces mots s'appellent depuis `main` (la pile de retour n'a que 8 cases et la ROM s'y imbrique profondément). Exemple : `spiflash.ga`.\n\nS'utilise avec `require spi` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "flash SPI",
+   "code": {
+    "spi.out": "**`spi.out ( d b - d )`** : envoie les 8 bits de b (décalés en tête du mot, puis `8obits`).",
+    "spi.in": "**`spi.in ( d - d b )`** : reçoit 8 bits.",
+    "spi.cmd": "**`spi.cmd ( d b - d )`** : commence une transaction (désélection, sélection) et envoie la commande b.",
+    "spi.stop": "Fin de transaction : /CS haut (`0x2F !b`).",
+    "spi.read": "**`spi.read ( d ah al - d )`** : commande 0x03 (lecture) à l'adresse ah × 65 536 + al ; ensuite `spi.in` pour chaque octet, puis `spi.stop`."
+   }
+  }
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "titre": "onewire517.ga : liaison sur un seul fil, à l'intérieur de la puce",
+ "categorie": "LED, bouton et broches",
+ "resume": "Une liaison « 1-wire » à la manière du démarrage par un fil du GA144 (bloc 1436) : un bit est une impulsion haute, courte (environ 4 ns) pour 0, longue (environ 12 ns) pour 1, le bit de poids fort en premier. Le nœud 517 émet sur sa broche 517.17. Le nœud analogique 617 **surveille cette même broche** (les nœuds analogiques voient la broche de leur voisin) et reçoit les mots avec `ow.arcv` de `Libraries/onewire.ga`. Aucun câblage.",
+ "materiel": "Aucun ; laisser J21.3 (517.17) libre.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`0 262143 87381 174762 74565 1`.",
+ "noeuds": {
+  "708": {
+   "role": "envoie 6 mots au PC",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "main": "`io b! south a!`, 6 fois `@ send drop`, `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "608": {
+   "role": "fil est → nord",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "609-616": {
+   "role": "fils est → ouest",
+   "code": {
+    "_debut": "`wire east west` : de 617 vers 608."
+   }
+  },
+  "517": {
+   "role": "émetteur sur la broche 517.17",
+   "code": {
+    "ow.p0": "Les mots d'émission sont recopiés de `onewire.ga` dans 517, car le préprocesseur n'ajoute les mots de bibliothèque qu'au **dernier** nœud (617). Un 0 : `!b !b` de deux valeurs empilées d'avance, broche haute puis basse aussitôt (impulsion courte).",
+    "ow.p1": "Un 1 : même chose avec six nops entre les deux (impulsion longue).",
+    "ow.bit": "Envoie le bit 17 du mot (négatif = 1), puis décale.",
+    "ow.send": "Les 18 bits du mot.",
+    "tx": "Attend environ 4 ms (le temps que le récepteur fasse suivre le mot précédent), puis envoie.",
+    "main": "`io b!`, broche basse au repos (`0x20000`), puis 6 mots de test.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "617": {
+   "role": "récepteur (nœud analogique)",
+   "code": {
+    "main": "`io b!`. On continue dans `loop`.",
+    "loop": "`left ow.arcv` : attend et mesure les 18 impulsions. Un nœud analogique est réveillé par une **écriture** sur le port du côté de la broche surveillée (`left`). Le mot reçu est envoyé à l'ouest, puis on recommence."
+   }
+  }
+ }
+}

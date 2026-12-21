@@ -1,0 +1,76 @@
+{
+ "titre": "3-node-ram.ga : une mémoire de 192 mots répartie sur 3 nœuds",
+ "categorie": "Premiers pas",
+ "resume": "Exemple de ga-tools (d'après `nt.ga` de James Bowman). Trois nœuds **sans code** (505, 507, 406) prêtent leur RAM : ils exécutent ce qui arrive sur leur port (`/p` = P pointe sur le port au démarrage). Le nœud 506 au milieu est le **contrôleur** : il reçoit une adresse de 0 à 191, choisit le nœud (adresse / 64) et l'adresse dans ce nœud (adresse mod 64), puis lui envoie les instructions de lecture ou d'écriture.\n\nLe contrôleur lui-même exécute ce qui arrive de son port nord : le client 606 l'appelle avec `{ read@506 }`, un mot d'instructions qui contient un `call` vers le mot `read` du nœud 506.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`382 380 378 … 4 2 0` puis la fin (le test écrit 2 × a à l'adresse a et relit à l'envers).",
+ "noeuds": {
+  "505": {
+   "role": "banque 0 (adresses 0 à 63)",
+   "code": {
+    "_debut": "`/p east` : au démarrage P = le port est (vers 506). Le nœud exécute ce qu'envoie 506 : c'est une RAM de 64 mots sans programme."
+   }
+  },
+  "507": {
+   "role": "banque 2 (adresses 128 à 191)",
+   "code": {
+    "_debut": "`/p west` : exécute ce qui vient de 506."
+   }
+  },
+  "406": {
+   "role": "banque 1 (adresses 64 à 127)",
+   "code": {
+    "_debut": "`/p north` : exécute ce qui vient de 506."
+   }
+  },
+  "506": {
+   "role": "contrôleur de la mémoire",
+   "code": {
+    "_debut": "`/b north` : B = vers le client 606. `/p north` : 506 exécute lui aussi ce qui arrive de 606.",
+    "addr": "**`addr ( a - o )`** : `dup` puis six `2/` : le numéro de banque (a / 64). `tab` suit immédiatement, suivi de la table des trois ports : ouest (505), sud (406), est (507).",
+    "tab": "`pop` récupère l'adresse de retour, qui est l'adresse de la table (l'appel à `tab` est juste avant elle). `+,` ajoute le numéro de banque, `a! @` lit le port de la banque, `a!` : A = ce port. `63 and` : l'adresse dans la banque. Le retour se fait au-delà de la table, à l'appelant de `addr`.",
+    "read": "**`read`** : lit l'adresse sur B, `addr`, envoie à la banque `{ @p a! @ !p }` et l'adresse : la banque met A, lit sa RAM et renvoie la valeur. `@ !b` la fait suivre au client.",
+    "write": "**`write`** : adresse, `{ @p a! }` + adresse, puis `{ @p ! }` et la valeur lue sur B : la banque la range.",
+    "read_byte": "Lecture d'un octet (non utilisée par le test) : lit le mot, puis décale de 0 ou 8 bits selon le bit bas de l'adresse et continue dans `hibyte`.",
+    "lo8": "Garde les 8 bits bas et les envoie au client.",
+    "hibyte": "`begin 2/ unext` : décale le mot du nombre de crans calculé, puis `lo8`.",
+    "write_byte": "Écriture (variante octet, non utilisée par le test).",
+    "erase": "**`erase ( a n - )`** : met n mots à 0 à partir de a, en envoyant à chaque banque `@p a! dup` + adresse puis `or !` (dup or = 0)."
+   }
+  },
+  "606": {
+   "role": "client de test",
+   "code": {
+    "_debut": "`/a south` (vers 506), `/b north` (vers 706).",
+    "write": "**`write ( v a - )`** : `{ write@506 }` est un mot d'instructions contenant `call write` à l'adresse de `write` **dans 506**. 506 l'exécute depuis son port, puis lit l'adresse et la valeur qu'on lui envoie.",
+    "read": "**`read ( a - v )`** : fait appeler `read` dans 506, envoie l'adresse, lit la valeur.",
+    "erase": "Fait appeler `erase` dans 506 avec a et n.",
+    "out": "Envoie un mot vers 706 (B).",
+    "main": "192 écritures : `pop dup push` récupère l'index de la boucle, `dup dup dup + over` prépare v = 2a et a, puis `write`. Puis 192 lectures, chacune envoyée par `out`. Les boucles `for` descendent de 191 à 0."
+   }
+  },
+  "708": {
+   "role": "envoie les 192 valeurs au PC",
+   "code": {
+    "_debut": "`/a west` : A = vers 707. Puis la bibliothèque série.",
+    "main": "192 fois `@ send`, puis `exit`. B n'est pas fixé : il vaut `io` après un reset."
+   }
+  },
+  "706": {
+   "role": "fil sud → est",
+   "code": {
+    "_debut": "`wire south east` : de 606 vers 707."
+   }
+  },
+  "707": {
+   "role": "fil ouest → est",
+   "code": {
+    "_debut": "`wire west east` : de 706 vers 708."
+   }
+  }
+ },
+ "a_retenir": [
+  "`{ mot@nœud }` (ga-tools) fabrique un `call` vers un mot d'un **autre** nœud : le nœud qui exécute depuis son port l'appelle comme un sous-programme.",
+  "Placer une table juste après un appel et la lire avec `pop` est une astuce classique : l'adresse de retour pointe sur la table."
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "titre": "i2cid.ga : lire l'identifiant du capteur",
+ "categorie": "I2C (BMP280)",
+ "resume": "Lit le registre 0xD0 (identifiant) de l'appareil à l'adresse 0x76, toutes les secondes. 88 = BMP280, 96 = BME280, 97 = BME680. Même structure que `i2cscan.ga` : le maître I2C est inclus, l'application est dans 216.",
+ "materiel": "Voir `i2cnodes.ga`, avec un module BMP280.",
+ "lancement": "Compile puis Send.",
+ "resultat": "Toutes les secondes : 3 drapeaux d'ACK (0 = ACK), l'identifiant (88), puis 999.",
+ "noeuds": {
+  "708": {"role": "envoie au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`.", "loop": "`@ send drop` en boucle."}},
+  "308-608": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "208": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "209-215": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "216": {
+   "role": "application",
+   "code": {
+    "_debut": "`/a east /b west`. Les mots `x…` envoient un mot d'instructions à 217 (voir `i2cscan.ga`).",
+    "x@p": "Envoie `@p` (217 lira une donnée).",
+    "x!p": "Envoie `!p` (217 renvoie son sommet de pile).",
+    "xstart": "Fait appeler `i2c.start` dans 217.",
+    "xstop": "Fait appeler `i2c.stop`.",
+    "xwrite": "Fait appeler `i2c.write`.",
+    "xread": "Fait appeler `i2c.read`.",
+    "xnack": "Fait appeler `i2c.nack`.",
+    "result": "Récupère le sommet de pile de 217.",
+    "wr": "**`wr ( octet - )`** : écrit un octet sur le bus et envoie son ACK au PC.",
+    "main": "Attend 1 s. Start, `0xEC` (0x76 en écriture), `0xD0` (numéro du registre). Redémarrage, `0xED` (0x76 en lecture). Lit un octet, NACK (dernier octet), stop, envoie l'octet, puis 999."
+   }
+  }
+ }
+}

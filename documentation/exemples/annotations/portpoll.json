@@ -1,0 +1,28 @@
+{
+ "titre": "portpoll.ga : regarder si un voisin écrit, sans l'attendre",
+ "categorie": "Premiers pas",
+ "resume": "Normalement, un nœud qui lit un port dort jusqu'à ce que le voisin écrive. Ici le nœud 608 continue à travailler (il compte) et regarde de temps en temps, dans le registre `io`, si son voisin 607 est en train d'écrire. Il ne lit le port que s'il y a quelque chose.\n\nLes bits d'état de `io` (databook du F18A) : Rw = bit 15, Dw = 13, Lw = 11, Uw = 9 ; un bit vaut 1 quand le voisin de ce port écrit. right/down/left/up dépendent du nœud : pour 608 (ligne et colonne paires), l'ouest (607) est `left`, d'où le masque 0x800.",
+ "lancement": "Compile puis Send.",
+ "resultat": "Des paires : nombre de tours comptés pendant l'attente, puis la valeur lue (1, 2, 3 …).",
+ "noeuds": {
+  "708": {"role": "envoie au PC tout ce qui vient de 608", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b!`, `south a!`.", "loop": "`@ send drop` en boucle."}},
+  "607": {
+   "role": "écrit 1, 2, 3 … à peu près une fois par milliseconde",
+   "code": {
+    "_debut": "`/a east` : directive de ga-tools, A = est (vers 608) au chargement.",
+    "main": "Compteur à 0, puis `loop`.",
+    "loop": "`1 . +` incrémente, `dup !` écrit vers 608 (attend que 608 lise), puis environ 1 ms d'attente (200 × 2080 tours de `unext`)."
+   }
+  },
+  "608": {
+   "role": "compte en attendant, lit quand 607 écrit",
+   "code": {
+    "_debut": "`/b io` : B = `io` au chargement.",
+    "report": "**`report ( n - )`** : envoie le nombre de tours au nord (708), lit la valeur à l'ouest (607), l'envoie au nord.",
+    "main": "`west a!`, compteur à 0. On continue dans `poll`.",
+    "poll": "`1 . +` : le « travail » fait pendant l'attente. `@b 0x800 and` lit `io` et garde le bit Lw. S'il n'est pas nul (607 écrit), `report` puis `main` (compteur remis à 0). Sinon `drop poll`."
+   }
+  }
+ },
+ "a_retenir": ["Les bits d'écriture en attente de `io` permettent de faire autre chose en attendant, ou de choisir **un** port à lire parmi plusieurs (c'est la boucle d'attente de `ganglia_poll.ga`).", "Le nom right/down/left/up d'un port dépend de la parité de la ligne et de la colonne ; north/east/south/west non."]
+}

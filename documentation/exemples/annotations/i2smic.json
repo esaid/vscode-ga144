@@ -1,0 +1,24 @@
+{
+ "titre": "i2smic.ga : niveau sonore du micro",
+ "categorie": "Audio I2S (micro INMP441)",
+ "resume": "Inclut le récepteur I2S (`i2snodes.ga`). Le nœud 208 cherche le minimum et le maximum de chaque bloc de 4096 échantillons et les envoie au PC avec un échantillon brut. `ga144_inmp441.py` affiche le niveau. La ligne `\\ terminal: inmp441` dit au bouton Terminal d'utiliser ce script.\n\nChemin : 317 → 217 → 216 … 209 → 208 (calcul) → 308 → 408 → 508 → 608 → 708.",
+ "materiel": "Micro INMP441 câblé comme dans `i2snodes.ga`.",
+ "lancement": "`python ga144_inmp441.py COMx examples/i2smic_.ga` ou le bouton Terminal.",
+ "resultat": "Tous les 4096 échantillons (environ 4 fois par seconde), 4 mots : 87381 (repère 0x15555), min / 2, max / 2, un échantillon brut.",
+ "noeuds": {
+  "708": {"role": "envoie au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`.", "loop": "`@ send drop` en boucle."}},
+  "217": {"role": "fil nord → ouest (depuis 317)", "code": {"_debut": "`wire north west`."}},
+  "209-216": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "308-608": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "208": {
+   "role": "minimum et maximum de 4096 échantillons",
+   "code": {
+    "_debut": "`/a east` (échantillons), `/b north` (vers 708).",
+    "max": "**`max ( a b - m )`** : calcule b - a sans `-` natif (`-` est l'inversion des bits : `- over . + -` donne b - a). Si c'est négatif, garde a, sinon a + (b - a) = b.",
+    "min": "Même chose, en gardant le plus petit.",
+    "swap": "`swap` n'existe pas en ga-tools : `over push push drop pop pop`.",
+    "main": "Le premier échantillon (divisé par 2 pour éviter les débordements) sert de min et de max de départ. 4096 fois : lit un échantillon, met à jour max et min, en jonglant avec `swap` et la pile de retour. Puis envoie le repère `0x15555`, le min, le max, et un échantillon brut."
+   }
+  }
+ }
+}

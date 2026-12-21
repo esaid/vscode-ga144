@@ -1,0 +1,19 @@
+{
+ "titre": "ledpulse2.ga : impulsions rapides sur la LED 500.17",
+ "categorie": "LED, bouton et broches",
+ "resume": "Même idée que `ledpulse.ga`, sur la LED du kit (500.17), avec `io.h`, `io.l`, `pause` et `500ns`.\n\nLe nœud 708 inclut `708serial.ga` **sans** `main` : il démarre alors à l'adresse 0, c'est-à-dire dans `send`, et émet un mot sans signification au démarrage. `ledpulse500.ga` évite ce défaut en ne mettant rien dans 708.",
+ "lancement": "Compile puis Send.",
+ "resultat": "La LED clignote (environ 0,25 s par état).",
+ "noeuds": {
+  "708": {
+   "role": "inclusion inutile (voir le résumé)",
+   "code": {"_debut": "`send` et `exit` sont compilés à partir de l'adresse 0. Sans `main`, le nœud exécute `send` au démarrage."}
+  },
+  "500": {
+   "role": "nœud de la LED",
+   "code": {
+    "ledpulse": "Pas de `main` : départ à l'adresse 0. B vaut `io` après le reset. `io.h` allume, `pause`, `500ns` (200 tours de `unext`), `io.l` éteint, `pause`, `500ns`, et on recommence."
+   }
+  }
+ }
+}

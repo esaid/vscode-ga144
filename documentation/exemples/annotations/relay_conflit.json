@@ -1,0 +1,49 @@
+{
+ "titre": "relay_conflit.ga : deux paquets relay qui attendent au même nœud",
+ "categorie": "Relais (ROM relay)",
+ "resume": "Expérience : le défaut de lecture multiport vu avec Ganglia (`ganglia_croise4.ga`) existe-t-il aussi avec `relay` ? Le nœud R = 704 est le bout d'une chaîne relay (0 saut). Deux sources lui envoient chacune un paquet `[a relay] 0 1 [@p !b] v` : 703 par l'ouest (111) et 604 par le sud (222).\n\nR attend 0,9 s avant son `warm`, de sorte que les deux paquets soient **déjà en attente ensemble** sur ses ports. `warm` lit tous les ports en une seule lecture ; avec deux écrivains, le mot lu est faux.\n\nÉcrit par `source_python/gen_relay_conflit.py`.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10). Seul le Host sert.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/relay_conflit_.ga`.",
+ "resultat": "Avec l'attente : une valeur fausse (238, vue deux fois) au lieu de 111 et 222. Sans l'attente, ou avec un seul paquet : `111 222`, correct.",
+ "noeuds": {
+  "704": {
+   "role": "R : fin de chaîne, retardé",
+   "code": {
+    "main": "B = est (vers 705, le chemin du PC), attente de 0,9 s, puis `warm` : à cet instant deux écrivains attendent déjà."
+   }
+  },
+  "703": {
+   "role": "source A (ouest de R, valeur 111)",
+   "code": {
+    ">relay": "Envoie le mot d'instruction `a relay` (A = le port vers R).",
+    ">store": "Envoie `@p !b` puis la valeur : R l'écrira vers l'est.",
+    "main": "Attend 0,3 s (que toute la puce soit chargée), A = est (R), puis le paquet : `a relay`, 0 saut, taille - 1 = 1, `@p !b` 111.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "604": {
+   "comme": "703",
+   "role": "source B (sud de R, A = nord, valeur 222)"
+  },
+  "705-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east` : de R vers 708."
+   }
+  },
+  "708": {
+   "role": "envoie 2 mots au PC (COM8)",
+   "code": {
+    "send": "Copie de `send` avec une boucle de 960 au lieu de 904 (valeur nominale à 460 800 bauds) : la puce Host de l'EVB002 est environ 6 % plus rapide.",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur 708.1.",
+    "exit": "Le paquet de fin, que le PC attend.",
+    "main": "`io b! west a!`, puis les mots reçus de 707 sont envoyés au PC, puis `exit`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": [
+  "`relay` se termine par `a push a! ;` : il continue d'exécuter depuis le port qui l'a nourri. La boucle d'attente qui interroge `io`, qui corrige le problème pour Ganglia, ne s'applique donc pas telle quelle à `relay`. Règle simple : un seul voisin en amont par nœud d'une chaîne relay."
+ ]
+}

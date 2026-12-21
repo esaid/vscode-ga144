@@ -1,0 +1,19 @@
+{
+ "titre": "interp708.ga : interpolation linéaire dans une table",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Convertit une lecture de 8 bits (par exemple de l'ADC) en millivolts par interpolation linéaire dans une table de 5 points (0 à 1800 mV). Le mot `interp` est dans la ROM des nœuds analogiques mais pas dans celle de 708 : `require rom` ajoute ici sa copie en RAM, `r.interp` (`Libraries/rom.ga`).",
+ "lancement": "Compile puis Send.",
+ "resultat": "`0 225 450 675 900 1125 1350 1575 1792` (pour 0, 32, 64 … 224 et 255).",
+ "noeuds": {
+  "708": {
+   "role": "calcule 9 interpolations et les envoie",
+   "code": {
+    "_debut": "La table, juste après `node` pour qu'elle soit à l'adresse 0 (exigé par `r.interp`) : 0, 450, 900, 1350, 1800 mV. Puis les mots série.",
+    "mv": "**`mv ( i - mv )`** : `0x3F` = masque des 6 bits de fraction, `5` = nombre de décalages moins 1 (6 bits). L'index i >> 6 choisit l'intervalle de la table (0 à 3), les 6 bits bas donnent la position dans cet intervalle. `r.interp` calcule `t[k] + (t[k+1] - t[k]) × fraction`.",
+    "main": "`io b!`. Puis 8 valeurs : `0 7 for dup mv send drop 32 . + next drop`, soit 0, 32, 64 … 224. Puis 255 à part (1792 = 1350 + 450 × 63/64, arrondi vers le bas). `exit`.",
+    "halt": "Boucle sans fin, pour ne pas laisser le nœud exécuter la suite de la mémoire."
+   }
+  }
+ },
+ "a_retenir": ["`r.interp` (comme `r.*.17`, `r.taps`) modifie le registre A : refaire `a!` après l'appel si on en a besoin."]
+}

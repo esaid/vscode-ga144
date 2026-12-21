@@ -1,0 +1,18 @@
+{
+ "titre": "echo18.ga : écho de mots de 18 bits, vitesse détectée",
+ "categorie": "Liaison série et terminal",
+ "resume": "Reçoit des mots entiers de 18 bits et les renvoie. La réception utilise la **ROM du nœud 708** (le mot `18ibits` du démarrage série, appelé par `recv18` de `Libraries/async.ga`), qui mesure elle-même la durée d'un bit sur le premier octet : la vitesse du PC n'a pas besoin d'être connue.\n\nLe PC envoie chaque mot en 3 octets. Le premier commence par un motif de synchronisation, et les 18 bits sont répartis dans le reste.",
+ "lancement": "`python ga144_terminal.py COMx examples/echo18_.ga --words`, puis taper un nombre (décimal ou `0x…`) et Entrée.",
+ "resultat": "Le nombre tapé revient.",
+ "noeuds": {
+  "708": {
+   "role": "reçoit un mot avec la ROM, le renvoie",
+   "code": {
+    "_debut": "`send` et `exit` (`708serial.ga`). `recv18` est ajouté par `require async`.",
+    "main": "`io b!` : B = `io`. `2 !b` : ligne de sortie au repos. On continue dans `echo`.",
+    "echo": "`recv18` : `dup 18ibits drop push drop pop`, un appel à la ROM qui rend le mot reçu, entouré de quelques manipulations de pile pour ne garder que lui. `send` le renvoie, puis on recommence."
+   }
+  }
+ },
+ "a_retenir": ["La ROM de 708 contient tout le démarrage série (`18ibits`, `ser-copy`) : on peut l'appeler par son nom depuis la RAM, sans le recopier.", "Pour un autre nœud qui a une broche 17, `async.ga` fournit des copies en RAM (`r.recv18`, environ 46 mots)."]
+}

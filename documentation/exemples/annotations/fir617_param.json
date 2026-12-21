@@ -1,0 +1,51 @@
+{
+ "titre": "fir617_param.ga : filtre FIR, étape 3, réglé depuis le PC",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Le PC envoie 13 mots : le signal (décalage, amplitude 1, pas 1, amplitude 2, pas 2 ; pas = 65536 / période) et les 8 coefficients du filtre (0x20000 = 1,0, signés). Le GA144 génère le signal, le sort par le DAC, le mesure par l'ADC, le filtre, renvoie le tout, puis attend la commande suivante. `ga144_fir_param.py` fait l'interface.\n\nLes commandes descendent par la ligne 7 (709 … 716) jusqu'à 616 ; les mesures remontent par la ligne 6 (615 … 608) vers 708.",
+ "materiel": "Cavalier J21.1-J21.2 et 75 Ω vers la masse, J26 en place.",
+ "lancement": "`python ga144_fir_param.py COMx`.",
+ "resultat": "Pour chaque commande : VSS, VDD, 256 triplets (DAC, ADC, sortie), puis la fin.",
+ "noeuds": {
+  "708": {
+   "role": "reçoit les commandes, renvoie les mesures",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "recv": "**`recv ( - w )`** : un mot de 18 bits du PC, avec le `18ibits` de la ROM (copie de `recv18` de `async.ga`).",
+    "main": "`io b!`, `2 !b` (ligne de sortie au repos).",
+    "cycle": "13 mots reçus et envoyés à l'est (vers 709). Puis 770 mots lus au sud et envoyés au PC, `exit`, et on attend la commande suivante."
+   }
+  },
+  "709-715": {"role": "fils ouest → est (commandes)", "code": {"_debut": "`wire west east`."}},
+  "716": {"role": "fil ouest → sud (vers 616)", "code": {"_debut": "`wire west south`."}},
+  "608": {"role": "fil est → nord (mesures vers 708)", "code": {"_debut": "`wire east north`."}},
+  "609-615": {"role": "fils est → ouest (mesures)", "code": {"_debut": "`wire east west`."}},
+  "516": {
+   "role": "générateur réglable",
+   "code": {
+    "_debut": "7 cases de données aux adresses 0 à 6 : décalage, a1, pas1, a2, pas2, phase1, phase2.",
+    "cs": "Cosinus (copie de `cos`).",
+    "amp": "s = c × n / 65536.",
+    "un": "Un échantillon : a1 cos(phase1) + a2 cos(phase2) + décalage, écrit vers 616. Puis chaque phase avance de son pas. `cs` et `amp` modifient A : chaque accès refait `a!`.",
+    "main": "`north b!` (vers 616).",
+    "cycle": "Lit les 5 paramètres dans les cases 0 à 4, remet les phases à 0, produit 256 échantillons, et recommence pour la commande suivante."
+   }
+  },
+  "616": {
+   "role": "chef d'orchestre et filtre",
+   "code": {
+    "fir": "`7 taps` suivi des 8 paires coefficient, mémoire, à partir de l'adresse 2 : `fir` doit rester à l'adresse 0 pour que `cycle` sache où écrire les coefficients.",
+    "adc": "**`adc ( mode - k )`** : envoie le mode (ou la valeur du DAC) à 617 et lit la mesure.",
+    "un": "Comme dans `fir617_ma8.ga` : valeur du générateur, mesure, x = 8 × (VSS - k), filtre, trois mots vers le PC.",
+    "main": "`west b!`.",
+    "cycle": "Lit la commande au nord : 5 mots passés au générateur (sud), puis 8 coefficients rangés aux adresses 2, 4, 6 … avec une mémoire remise à 0 à côté de chacun. Mesure VSS (0x6000) et VDD (0x2000) et les envoie, 256 × `un`, puis `0 adc` coupe le DAC. Et on attend la commande suivante."
+   }
+  },
+  "617": {
+   "role": "DAC puis ADC, sur demande",
+   "code": {
+    "main": "`io b! ldata a!`.",
+    "boucle": "Lit un mode à l'ouest, `adc.sam`, renvoie la mesure à l'ouest, et recommence."
+   }
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "titre": "dac617.ga : balayage du DAC mesuré par l'ADC",
+ "categorie": "Analogique (ADC, DAC, filtres)",
+ "resume": "Le DAC du nœud 617 balaie ses valeurs de 0 à 511 et le même nœud mesure le résultat avec son ADC. Le DAC est une source de courant : avec une résistance de 75 Ω vers la masse, il produit une tension. Mesures relevées : 13 mV à 0, 152 à 128, 738 à 256, 1353 à 352, 1762 à 511 (environ 23 mA dans la résistance). L'ADC n'est pas linéarisé.",
+ "materiel": "Cavalier J21.1-J21.2 (617.ao, broche 63, vers 617.ai, broche 61) et une résistance de 75 Ω entre ces broches et la masse. J26 en place.",
+ "lancement": "Compile puis Send.",
+ "resultat": "19 nombres : VSS, VDD, puis les mesures pour le DAC à 0, 32 … 480 et 511. Tension en mV = (VSS - k) × 1800 / (VSS - VDD).",
+ "noeuds": {
+  "708": {"role": "envoie 19 mesures au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! south a!`, 19 fois `@ send drop`, `exit`.", "halt": "Boucle sans fin."}},
+  "608": {"role": "fil est → nord", "code": {"_debut": "`wire east north`."}},
+  "609-616": {"role": "fils est → ouest", "code": {"_debut": "`wire east west`."}},
+  "617": {
+   "role": "règle le DAC et mesure",
+   "code": {
+    "out": "Envoie la mesure à l'ouest, puis A revient sur `ldata`.",
+    "main": "`io b! ldata a!`. Les deux étalonnages. Puis 16 mesures, le DAC allant de 0 à 480 par pas de 32 : `adc.sam` reçoit la valeur du DAC dans les 9 bits bas du mode. Puis 511. Enfin `0 dac!` coupe le DAC, pour que la résistance ne reste pas traversée par le courant.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

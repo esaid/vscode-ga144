@@ -1,0 +1,152 @@
+{
+ "titre": "ganglia_croise3.ga : croisement sur la Target, un chemin passant par le pont",
+ "categorie": "Ganglia (AN017)",
+ "resume": "Deux chemins qui se croisent au nœud 401 de la **Target** :\n- A part du Host 400, traverse le pont AB006 (nœuds 300 des deux puces), puis les ganglions Target 400 → 401 → 501, remise à l'est à 502 : **222**, affiché par le Host ;\n- B part du nœud Target 402, entre dans le ganglion 401 par l'**est**, remise au sud à 301 : **888**, affiché par la Target.\n\n401 est traversé par A (ouest → nord) et par B (est → sud), sur des ports différents. 402 garde la réponse de B pendant environ 0,9 s : B occupe 401 tout ce temps, et A n'arrive qu'à sa libération (ce que montrent les horodatages de `--time`).\n\nÉcrit par `source_python/gen_ganglia_croise3.py --hold H`.",
+ "materiel": "Carte EVB002, deux puces, cavaliers J34 et J35.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/ganglia_croise3_.ga --both` `[--time]`.",
+ "resultat": "`Host: 111 222`, `Target: 888`. Avec `--hold -1` (B jamais lue), le Host reste à 111.",
+ "noeuds": {
+  "host:300": {
+   "role": "pont AB006, côté Host",
+   "code": {
+    "main": "Même code que `bridge.ga` (voir ce fichier pour le détail des mots) : fait passer les mots du Host 400 au Target 400 dans les deux sens.",
+    "?lo": "Attend la broche 17 basse.",
+    "dly": "Attente puis écriture dans `io`.",
+    "1bt": "Un bit.",
+    "wpd": "Ligne relâchée (tirage faible).",
+    "bit": "Émet un bit.",
+    "18o": "Émet un mot.",
+    "18i": "Reçoit un mot, accuse réception.",
+    "idl": "Attend un mot de node 400 ou de l'autre puce."
+   }
+  },
+  "host:400": {
+   "role": "source A",
+   "code": {
+    "fr": "Trame A : `74053` = `call` du port sud de Target 400 (le pont rend ce port transparent), `call pump`, 0, 2, chemin `4` (E1), `6` (N1), `131072` (dernier, E0 : remise à l'est), lecture de l'adresse 1.",
+    "wait": "0,3 s : le temps que tout soit chargé.",
+    "rx": "Lit la réponse au sud (le pont) et la fait suivre au nord.",
+    "main": "Repère 111 au nord, trame A au sud, réponse.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "host:500": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "host:600": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "host:700": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "host:701-707": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "envoie 2 mots au PC (COM8)",
+   "code": {
+    "send": "`send` avec un délai fixe de 960 tours par bit (la puce Host de l'EVB002 est 6 % trop rapide).",
+    "_send8": "Un octet : départ, 8 bits, stop.",
+    "_send1": "Un bit sur la broche 708.1.",
+    "exit": "Code de fin pour le PC.",
+    "main": "2 mots, `exit`, `halt`.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "target:300": {
+   "comme": "host:300",
+   "role": "pont AB006, côté Target"
+  },
+  "target:400": {
+   "role": "premier ganglion de A (focalisé à travers le pont)",
+   "code": {
+    "tbl": "Table des 4 mots `call <port>` (E, W, N, S) propres à ce nœud, à l'adresse 0. Ces mots focalisent le voisin visé et donnent l'adresse de son port. Voir `ganglia.ga` pour le détail de chaque mot du ganglion.",
+    "aim": "**`aim ( w - w c )`** vise le voisin indiqué par les 2 bits bas du mot de chemin `w`. `dup 3 and b!` : B = l'index dans la table (0 à 3). `@b` lit le mot `call <port>`. `dup b!` : B = ce port (seuls les 9 bits bas comptent). `!b` envoie le `call` au voisin, qui est maintenant focalisé sur nous. `0x12022` empile `call 0x22`, c'est-à-dire **`call pump`** (`pump` est à l'adresse 0x22 dans tous les ganglions), à envoyer ensuite.",
+    "path": "**`path`** recopie le reste du chemin vers le voisin : `dup !b` envoie le mot de chemin courant. S'il a le bit 17 (négatif = dernier), `-if drop ;` termine. Sinon `drop @`, on lit le mot suivant sur le port A d'arrivée et on recommence.",
+    "payload": "**`payload`** : `pop for @ !b unext` recopie les mots de la charge (compteur pris sur la pile de retour) de l'arrivée (A) vers le voisin (B). `pop for @b ! unext` fait passer les mots de **réponse** dans l'autre sens, du voisin vers l'arrivée. Le ganglion reste là tant que la réponse n'est pas revenue.",
+    "whither": "**`whither`** : la trame continue plus loin. `0x3FFFC +` retire 4 au mot de chemin, soit n - 1 : un ganglion de moins à parcourir. `aim` focalise le voisin, puis `!b` lui envoie `call pump`, `pop !b pop !b` lui envoient les deux compteurs (une copie de chacun), `path` recopie le chemin, `payload` la charge et la réponse.",
+    "deliver": "**`deliver`** : on est le dernier ganglion, et le voisin visé est le **destinataire**. `aim` le focalise, mais `drop` jette le `call pump` : le destinataire n'est pas un ganglion, il va exécuter la charge directement. `pop drop pop drop` jette les copies des compteurs qui servaient à l'en-tête suivant, puis `payload`.",
+    "turn": "**`turn`** lit un mot de chemin. S'il reste des ganglions à parcourir (`0xFFC and` non nul) : `whither`. Sinon, si c'est le dernier mot (négatif) : `deliver`. Sinon (n = 0 et pas dernier) : on le jette et on lit le suivant ; c'est ainsi qu'on tourne sur place. `if` et `-if` ne retirent pas T : d'où les `dup` et `drop`.",
+    "pump": "**`pump`**, appelé par le `call pump` qui arrive sur le port. `pop a!` : l'adresse de retour de cet appel **est** le port d'arrivée, qui devient A. `@ dup push` et `@ dup push` lisent les deux compteurs (réponses, charge) et en gardent une copie, puis `push push` les range. La pile de retour contient alors : réponses, charge (pour `payload`), charge, réponses (pour l'en-tête suivant). Puis `turn`.\n\nPiège : `turn` doit être **le dernier mot** de `pump` (un saut). Un appel ajouterait une adresse de retour au-dessus des compteurs, et `pop !b` enverrait cette adresse au lieu d'un compteur.",
+    "main": "`warm` : attendre sur tous les ports. Une trame commence par un `call <port>` que ce nœud exécute."
+   }
+  },
+  "target:401": {
+   "comme": "target:400",
+   "role": "ganglion où A (ouest → nord) et B (est → sud) se croisent"
+  },
+  "target:501": {
+   "comme": "target:400",
+   "role": "ganglion (A) : remet à l'est (502)"
+  },
+  "target:502": {
+   "role": "destinataire, sans code",
+   "code": {
+    "dat": "111, 222, 444.",
+    "main": "`warm` : A lit RAM[1] = 222."
+   }
+  },
+  "target:301": {
+   "role": "destinataire, sans code",
+   "code": {
+    "dat": "111, 222, 888.",
+    "main": "`warm` : B lit RAM[2] = 888."
+   }
+  },
+  "target:402": {
+   "role": "source B",
+   "code": {
+    "fr": "Trame B : `74101` = `call 0x175` (le port est de 401), `call pump`, 0, 2, `131075` (dernier, S0 : remise au sud de 401), lecture de l'adresse 2.",
+    "main": "B = ouest, envoie la trame, attend environ 0,9 s (B occupe 401), puis lit la réponse et l'envoie à l'est.",
+    "halt": "Boucle sans fin."
+   }
+  },
+  "target:403-407": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "target:408": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "target:508": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "target:608": {
+   "role": "fils",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "target:708": {
+   "role": "envoie la réponse de B au PC (COM10)",
+   "code": {
+    "send": "Copie de `send` (boucle de 904, la Target est à la vitesse nominale).",
+    "_send8": "Un octet.",
+    "_send1": "Un bit.",
+    "exit": "Paquet de fin.",
+    "main": "Un mot, `exit`, `halt`.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

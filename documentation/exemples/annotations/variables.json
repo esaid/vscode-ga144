@@ -1,0 +1,17 @@
+{
+ "titre": "variables.ga : une variable rangée dans le code",
+ "categorie": "Premiers pas",
+ "resume": "Exemple de ga-tools : une façon de faire une variable sans réserver de case à part. La valeur est le **littéral** du mot `name@` (`@p ;` suivi de la valeur) et `name!` réécrit ce littéral avec `!p`.\n\n**Attention, tel quel l'exemple ne marche pas avec les réglages par défaut** : ga-tools compile le littéral `0` en `dup dup or`, qui n'occupe pas de mot de données. `name@` rend alors toujours 0, et `name!` écrit dans le premier mot de `main`. Il faut compiler avec `--disable-0-opt`, ou donner une valeur initiale non nulle (`: name@ 1 ;`). Il n'envoie rien au PC.",
+ "lancement": "Compile seulement (rien n'est envoyé au PC).",
+ "noeuds": {
+  "1": {
+   "role": "démonstration, sans sortie",
+   "code": {
+    "name!": "**`name! ( n - )`** : `@p drop !p ;` dans un seul mot, à l'adresse 0. À l'exécution, P vaut déjà 1. `@p` lit le mot 1 (le code de `name@`) et avance P à 2, `drop` le jette, `!p` écrit `n` à l'adresse 2 (le littéral de `name@`, s'il existe) et avance P. Puis `;`.",
+    "name@": "**`name@ ( - n )`** devrait être `@p ;` suivi de la valeur. Avec `0` optimisé en `dup dup or` (voir « Code assemblé »), il n'y a plus de littéral à l'adresse 2 : c'est le premier mot de `main` qui s'y trouve.",
+    "main": "`5 name!` range 5, `name@` le relit, `name@ 1 . + name!` incrémente la variable (le `.` est le nop exigé avant `+`). Sans boucle à la fin, le nœud continue dans la mémoire qui suit."
+   }
+  }
+ },
+ "a_retenir": ["ga-tools remplace `0` par `dup dup or` (un slot au lieu d'un mot). Ne pas s'en servir comme emplacement de variable ; l'option `--disable-0-opt` de `ga` désactive cette optimisation."]
+}

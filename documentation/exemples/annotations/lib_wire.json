@@ -1,0 +1,15 @@
+{
+ "titre": "wire.ga : nœuds de passage",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Boucles de passage d'un port à un autre. En pratique on utilise plutôt la directive `wire <de> <vers>` de ga-tools (voir `ledkey.ga`).",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "passage",
+   "code": {
+    "pass": "`@ !b` sans fin : de A vers B.",
+    "read": "Un mot de A vers B, puis la réponse de B vers A.",
+    "duplex": "`@ !` sans fin : lit et réécrit par le même registre A."
+   }
+  }
+ }
+}

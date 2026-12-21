@@ -1,0 +1,26 @@
+{
+ "titre": "logic.ga : décalages, comparaisons, bits",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Opérations logiques qui manquent au F18A. Rappels : `or` est un **ou exclusif**, `-` est l'**inversion** des bits, et un drapeau vaut -1 (0x3FFFF, vrai) ou 0 (faux). Tous ces mots ont été vérifiés sur la carte.\n\nS'utilise avec `require logic` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "mots logiques",
+   "code": {
+    "lsh": "**`lsh ( x n - x' )`** : décale x de n crans à gauche (n ≥ 0). Celui de la ROM (bloc 1392) décale n + 1 fois.",
+    "rsh": "**`rsh ( x n - x' )`** : décalage arithmétique à droite de n crans (le signe est gardé).",
+    "u2/": "Décalage logique à droite : `2/` puis bit 17 effacé.",
+    "ior": "**`ior ( a b - a|b )`** : vrai « ou » inclusif, a xor (b and non a).",
+    "xor": "Ou exclusif : c'est l'instruction `or`.",
+    "0=": "**`0= ( n - f )`** : vrai si n = 0.",
+    "0<": "Vrai si n < 0.",
+    "=": "Vrai si a = b (`or` puis test de zéro).",
+    ">": "**`> ( a b - f )`** : vrai si a > b, en signé, tant que a - b tient sur 18 bits.",
+    "<": "Vrai si a < b, même limite.",
+    "bit": "**`bit ( n - 1<<n )`** : un masque avec le seul bit n (n = 0 à 17).",
+    "popcnt": "Nombre de bits à 1 dans les 18 bits.",
+    "rol": "Rotation d'un cran à gauche : le bit 17 revient en bit 0.",
+    "ror": "Rotation d'un cran à droite : le bit 0 revient en bit 17."
+   }
+  }
+ }
+}

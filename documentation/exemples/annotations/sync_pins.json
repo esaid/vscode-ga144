@@ -1,0 +1,37 @@
+{
+ "titre": "sync_pins.ga : liaison synchrone sur de vraies broches",
+ "categorie": "Liaison série et terminal",
+ "resume": "Le même protocole que `sync300.ga`, cette fois sur des broches réelles et avec deux fils. Le nœud 517 produit l'horloge sur sa broche et fait sortir la donnée par le nœud 417. Le nœud 300 reçoit avec `sget` de sa ROM, comme lorsqu'il démarre une puce par la liaison synchrone.",
+ "materiel": "Deux fils : 517.17 (J21.3) vers CLK (300.17), 417.17 (J21.4) vers DATA (300.1).",
+ "lancement": "Compile puis Send.",
+ "resultat": "`0 262143 87381 174762 74565 1 131072 184807` (vérifié sur le kit, aussi avec 64 mots et des délais réduits).",
+ "noeuds": {
+  "708": {"role": "envoie 8 mots au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! west a!`, 8 fois `@ send drop`, `exit`.", "halt": "Boucle sans fin."}},
+  "700": {"role": "fil sud → est", "code": {"_debut": "`wire south east`."}},
+  "701-707": {"role": "fils ouest → est", "code": {"_debut": "`wire west east`."}},
+  "400-600": {"role": "fils sud → nord", "code": {"_debut": "`wire south north`."}},
+  "300": {
+   "role": "récepteur",
+   "code": {
+    "main": "`io b! north a!`. Attend que l'horloge soit montée (`@b … -until` : bit 17 de `io` à 1) avant le premier mot, sinon le niveau de départ serait pris pour un front.",
+    "loop": "`sget` (ROM) reçoit un mot, `!` l'envoie au nord."
+   }
+  },
+  "417": {
+   "role": "broche de donnée",
+   "code": {"main": "A = nord (517), B = `io`.", "loop": "`@ !b` : écrit dans `io` chaque niveau envoyé par 517."}
+  },
+  "517": {
+   "role": "horloge et rythme",
+   "code": {
+    "d": "Attente d'un demi-bit (33 tours de `unext`).",
+    "c": "**`c ( v - )`** : écrit l'horloge dans `io` et attend.",
+    "dat": "**`dat ( w - w )`** : envoie à 417 le niveau du bit 17 de w (haut ou bas) et attend.",
+    "snd": "**`snd ( w - )`** : 9 fois : donnée, horloge basse (front descendant), décalage, donnée, horloge haute (front montant), décalage. 18 bits.",
+    "tx": "1 ms d'attente, puis le mot.",
+    "main": "A = sud (417), B = `io`. Horloge haute au repos, 1 s d'attente (le temps que tout soit chargé), puis 8 mots.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ }
+}

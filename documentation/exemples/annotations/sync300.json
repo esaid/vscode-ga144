@@ -1,0 +1,36 @@
+{
+ "titre": "sync300.ga : liaison synchrone, simulée par des ports",
+ "categorie": "Liaison série et terminal",
+ "resume": "Essai du protocole synchrone utilisé pour démarrer une seconde puce (horloge sur la broche .17, donnée sur la broche .1, 18 bits par mot, poids fort d'abord, un bit sur chaque front d'horloge). Ici **sans câblage** : les « broches » sont simulées par des ports. On teste le protocole, pas l'électrique.\n- 302 émet avec `s.send` (bibliothèque `sync`), B pointant sur un port au lieu de `io`.\n- 301 transforme chaque valeur écrite « dans io » en ce que les broches liraient.\n- 300 reçoit avec `sget`, un mot de sa ROM (celui du démarrage synchrone), B pointant sur le port.",
+ "lancement": "Compile puis Send.",
+ "resultat": "`0 262143 87381 174762 74565 1 131072 184807` (quelques essais échouent, cause inconnue).",
+ "noeuds": {
+  "708": {"role": "envoie 8 mots au PC", "code": {"_debut": "Bibliothèque d'envoi série.", "main": "`io b! west a!`, 8 fois `@ send drop`, `exit`.", "halt": "Boucle sans fin."}},
+  "700": {"role": "fil sud → est", "code": {"_debut": "`wire south east`."}},
+  "701-707": {"role": "fils ouest → est", "code": {"_debut": "`wire west east`."}},
+  "400-600": {"role": "fils sud → nord (colonne 0)", "code": {"_debut": "`wire south north` : de 300 vers 700."}},
+  "301": {
+   "role": "simule les broches",
+   "code": {
+    "main": "A = est (302), B = ouest (300).",
+    "loop": "`@ 2* !b` : une écriture dans `io` règle chaque broche par 2 bits (`10` = basse, `11` = haute). Décaler d'un cran amène le bit 16 en bit 17 et le bit 0 en bit 1 : exactement la place où une lecture de `io` montre le niveau des broches 17 et 1."
+   }
+  },
+  "300": {
+   "role": "récepteur (mot sget de la ROM)",
+   "code": {
+    "main": "B = est (le « io » simulé), A = nord.",
+    "loop": "`sget` reçoit un mot, `!` l'envoie au nord, et on recommence."
+   }
+  },
+  "302": {
+   "role": "émetteur",
+   "code": {
+    "tx": "`s.send` : 9 fois deux bits, un sur le front descendant de l'horloge, un sur le front montant.",
+    "main": "B = ouest (vers 301). `s.idle` : horloge haute, état de repos. Puis 8 mots de test.",
+    "halt": "Boucle sans fin."
+   }
+  }
+ },
+ "a_retenir": ["Remplacer `io` par un port dans B permet de tester un protocole de broches sans matériel : le nœud du milieu joue le rôle des fils."]
+}

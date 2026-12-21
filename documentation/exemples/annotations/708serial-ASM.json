@@ -1,0 +1,17 @@
+{
+ "titre": "708serial-ASM.ga : la même bibliothèque, en assembleur",
+ "categorie": "Bibliothèques",
+ "resume": "`708serial.ga` réécrit dans la syntaxe assembleur de ga-tools (nœud déclaré avec `asm`) : chaque instruction est écrite telle qu'elle sera assemblée, avec `call`, `jump`, `@p` et les littéraux en clair, sans les facilités d'aForth (`for`, `0`, nops automatiques). Utile pour voir ce que produit le compilateur.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "mots à inclure dans le nœud 708 (syntaxe asm)",
+   "code": {
+    "send": "`dup dup or` met 0 sur la pile (le code « mot »), puis trois appels à `_send8` pour les bits 0-7, 8-15, 16-17 ; le dernier envoi se fait en continuant dans `_send8`.",
+    "_send8": "Bit de départ (`dup dup or call _send1`), puis `@p push` / `7` : le compteur de la boucle sur la pile de retour.",
+    "_loop": "`dup call _send1 2/` : un bit, puis décalage. `next _loop` boucle 8 fois. `@p` / `1` met le bit de stop sur la pile et l'exécution continue dans `_send1`.",
+    "_send1": "`@p and @p` avec les littéraux 1 et 3, puis `or !b` : le niveau de la broche (bit 0 → 3, bit 1 → 2, ligne inversée). `@p` / `unext_baud`, `push unext` : attente d'un temps de bit. `;`.",
+    "exit": "`@p jump _send8` avec le littéral 1 : envoie l'octet code 1 (fin) et revient par le `;` de `_send1`."
+   }
+  }
+ }
+}

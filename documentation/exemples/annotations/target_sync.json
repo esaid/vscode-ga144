@@ -1,0 +1,24 @@
+{
+ "titre": "target_sync.ga : démarrer la Target depuis le Host",
+ "categorie": "Carte EVB002 (Host et Target)",
+ "resume": "Premier essai à deux puces. Le PC envoie au Host (port A) le flux de démarrage `708-300`, préparé par ga-tools : le Host le fait passer à son nœud 300, son nœud 500 remet la Target à zéro (J22 broche 1), puis le nœud 300 envoie à la Target son programme par la liaison synchrone (cavaliers J34, J35). La Target affiche ensuite 100 200 300 400 500 sur son propre port USB (C).\n\n`chip host` doit être la **toute première ligne** : un commentaire avant crée une troisième puce vide.",
+ "materiel": "Carte EVB002 : deux GA144, le Host (USB A, COM8) et la Target (USB C, COM10). Cavaliers J34, J35 et J22 en place.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_sync_.ga`.",
+ "resultat": "`Target: 100 200 300 400 500 [exit]`.",
+ "noeuds": {
+  "host:708": {
+   "role": "Host : rien à faire",
+   "code": {
+    "main": "`io b!` puis fin : le Host ne fait que transmettre le flux de démarrage."
+   }
+  },
+  "target:708": {
+   "role": "Target : envoie 5 nombres",
+   "code": {
+    "_debut": "Bibliothèque d'envoi série.",
+    "main": "Envoie 100, 200, 300, 400, 500, puis `exit` et `halt`.",
+    "halt": "Indispensable : sans cette boucle, `main` serait relancé sans fin (6 Mo reçus en 30 s)."
+   }
+  }
+ }
+}

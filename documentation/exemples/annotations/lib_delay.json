@@ -1,0 +1,23 @@
+{
+ "titre": "delay.ga : attentes",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Boucles d'attente calibrées. Une boucle `for unext` tourne à environ 2,4 ns par tour : `416 for unext` fait environ 1 µs. Les durées sont approchées (elles ne tiennent pas compte de l'appel).\n\nS'utilise avec `require delay` en tête du programme. Le préprocesseur `gaparser2` ajoute les mots utilisés à la fin du **dernier nœud** du fichier : un mot seul sur sa ligne est appelé ; un mot au milieu d'une ligne est recopié sur place (inliné), sauf s'il contient un `;` avant sa fin.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "mots d'attente",
+   "code": {
+    "pause": "Une longue attente (5001 × 10001 tours de `next`), sans unité précise.",
+    "5ms": "5 ms : 6 fois 1 ms (`for` tourne n + 1 fois).",
+    "us": "**`us ( n - )`** : n + 1 microsecondes (417 tours de `unext` par µs).",
+    "ms": "**`ms ( n - )`** : n + 1 millisecondes.",
+    "50ns": "Environ 50 ns.",
+    "300ns": "Environ 300 ns.",
+    "500ns": "Environ 500 ns.",
+    "1us": "Environ 1 µs.",
+    "100ms": "100 ms (trois boucles imbriquées, sans appel à `us`).",
+    "1s": "1 s.",
+    "end": "`: end delay ;` : repère de fin de bibliothèque, ignoré par le préprocesseur."
+   }
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "titre": "debug.ga : envoi au PC (ancien)",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Ancien essai d'aide au débogage : une définition qui contient un `include 708serial.ga` et un `main` d'envoi au PC. Le préprocesseur ne sait pas traiter correctement un `:` à l'intérieur d'une définition (il retire les `: `). Ne pas utiliser : écrire directement `include 708serial.ga` et `main` dans le nœud 708.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "ancien",
+   "code": {
+    "db": "Le corps contient un `include` et le début d'un `main`.",
+    "main": "`io b! south a!`, puis envoie tout ce qui arrive du sud.",
+    "end": "Repère de fin."
+   }
+  }
+ }
+}
