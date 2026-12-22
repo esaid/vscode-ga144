@@ -1,0 +1,19 @@
+{
+ "titre": "variables.ga: a variable stored in the code",
+ "categorie": "First steps",
+ "resume": "A ga-tools example: a way to make a variable without reserving a separate cell. The value is the **literal** of the word `name@` (`@p ;` followed by the value) and `name!` rewrites this literal with `!p`.\n\n**Beware, as is the example does not work with the default settings**: ga-tools compiles the literal `0` as `dup dup or`, which takes no data word. `name@` then always returns 0, and `name!` writes into the first word of `main`. Compile with `--disable-0-opt`, or give a non-zero initial value (`: name@ 1 ;`). It sends nothing to the PC.",
+ "lancement": "Compile only (nothing is sent to the PC).",
+ "noeuds": {
+  "1": {
+   "role": "demonstration, without output",
+   "code": {
+    "name!": "**`name! ( n - )`**: `@p drop !p ;` in a single word, at address 0. When it runs, P is already 1. `@p` reads word 1 (the code of `name@`) and advances P to 2, `drop` drops it, `!p` writes `n` at address 2 (the literal of `name@`, if it exists) and advances P. Then `;`.",
+    "name@": "**`name@ ( - n )`** should be `@p ;` followed by the value. With `0` optimised to `dup dup or` (see “Assembled code”), there is no longer a literal at address 2: the first word of `main` is there.",
+    "main": "`5 name!` stores 5, `name@` reads it back, `name@ 1 . + name!` increments the variable (the `.` is the nop required before `+`). Without a loop at the end, the node continues into the memory that follows."
+   }
+  }
+ },
+ "a_retenir": [
+  "ga-tools replaces `0` with `dup dup or` (one slot instead of a word). Do not use it as a variable location; the `--disable-0-opt` option of `ga` disables this optimisation."
+ ]
+}

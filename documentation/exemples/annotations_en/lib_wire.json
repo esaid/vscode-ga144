@@ -1,0 +1,15 @@
+{
+ "titre": "wire.ga: pass-through nodes",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "Loops passing words from one port to another. In practice the ga-tools directive `wire <from> <to>` is used instead (see `ledkey.ga`).",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "pass-through",
+   "code": {
+    "pass": "`@ !b` forever: from A to B.",
+    "read": "One word from A to B, then the reply from B to A.",
+    "duplex": "`@ !` forever: reads and writes again through the same register A."
+   }
+  }
+ }
+}

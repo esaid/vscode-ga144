@@ -1,0 +1,21 @@
+{
+ "titre": "interp708.ga: linear interpolation in a table",
+ "categorie": "Analog (ADC, DAC, filters)",
+ "resume": "Converts an 8-bit reading (from the ADC for example) to millivolts by linear interpolation in a 5-point table (0 to 1800 mV). The word `interp` is in the ROM of the analog nodes but not in that of 708: `require rom` adds its RAM copy here, `r.interp` (`Libraries/rom.ga`).",
+ "lancement": "Compile then Send.",
+ "resultat": "`0 225 450 675 900 1125 1350 1575 1792` (for 0, 32, 64 … 224 and 255).",
+ "noeuds": {
+  "708": {
+   "role": "computes 9 interpolations and sends them",
+   "code": {
+    "_debut": "The table, right after `node` so that it is at address 0 (required by `r.interp`): 0, 450, 900, 1350, 1800 mV. Then the serial words.",
+    "mv": "**`mv ( i - mv )`**: `0x3F` = mask of the 6 fraction bits, `5` = number of shifts minus 1 (6 bits). The index i >> 6 picks the interval of the table (0 to 3), the 6 low bits give the position inside that interval. `r.interp` computes `t[k] + (t[k+1] - t[k]) × fraction`.",
+    "main": "`io b!`. Then 8 values: `0 7 for dup mv send drop 32 . + next drop`, that is 0, 32, 64 … 224. Then 255 separately (1792 = 1350 + 450 × 63/64, rounded down). `exit`.",
+    "halt": "Endless loop, so that the node does not execute the rest of the memory."
+   }
+  }
+ },
+ "a_retenir": [
+  "`r.interp` (like `r.*.17`, `r.taps`) changes register A: do `a!` again after the call if needed."
+ ]
+}

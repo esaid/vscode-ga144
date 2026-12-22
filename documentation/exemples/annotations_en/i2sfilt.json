@@ -1,0 +1,76 @@
+{
+ "titre": "i2sfilt.ga: recording with the filter computed in the GA144",
+ "categorie": "I2S audio (INMP441 microphone)",
+ "resume": "Like `i2srec.ga`, with in addition the 200 Hz high-pass filter of `iirnodes.ga` (nodes 216 and 215) on the path of the samples. The PC then records the already filtered sound (`--brut`: no filter on the PC side).\n\nSamples: 317 → 217 → 216 (filter) → 215 (filter) → 214 … 206 → 106. Results: 106 → 105 → 205 … 605 → 606 → 607 → 608 → 708.",
+ "materiel": "INMP441 microphone wired as in `i2snodes.ga`.",
+ "lancement": "`python ga144_wav.py COMx examples/i2sfilt_.ga --brut --normalise`.",
+ "resultat": "174762, 87381, then 65536 words; the script writes a WAV file.",
+ "noeuds": {
+  "106": {
+   "role": "recorder (same code as i2srec.ga)",
+   "code": {
+    "_debut": "`/b east`: towards node 107 of the SRAM.",
+    "skip": "Drops about 1 s of samples (microphone startup).",
+    "rec": "65536 writes to the SRAM (`-p -a w`) of the 16 high bits of each sample.",
+    "play": "65536 reads (`p a`, then the word) sent to 708.",
+    "main": "Marker 174762, recording, marker 87381, read back, then `warm`."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "217": {
+   "role": "wire north → west (to filter 216)",
+   "code": {
+    "_debut": "`wire north west`."
+   }
+  },
+  "207-214": {
+   "role": "wires east → west (after the filter)",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "206": {
+   "role": "wire east → south",
+   "code": {
+    "_debut": "`wire east south`."
+   }
+  },
+  "105": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "205-505": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "605": {
+   "role": "wire south → east",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "606-607": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "608": {
+   "role": "wire west → north",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  }
+ }
+}

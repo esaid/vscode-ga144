@@ -1,0 +1,60 @@
+{
+ "titre": "sync300.ga: synchronous link, simulated with ports",
+ "categorie": "Serial link and terminal",
+ "resume": "Test of the synchronous protocol used to boot a second chip (clock on pin .17, data on pin .1, 18 bits per word, most significant first, one bit on each clock edge). Here **without wiring**: the “pins” are simulated by ports. The protocol is tested, not the electrical side.\n- 302 transmits with `s.send` (library `sync`), B pointing to a port instead of `io`.\n- 301 turns each value written “to io” into what the pins would read.\n- 300 receives with `sget`, a word of its ROM (the one of the synchronous boot), B pointing to the port.",
+ "lancement": "Compile then Send.",
+ "resultat": "`0 262143 87381 174762 74565 1 131072 184807` (a few runs fail, cause unknown).",
+ "noeuds": {
+  "708": {
+   "role": "sends 8 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! west a!`, 8 times `@ send drop`, `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "700": {
+   "role": "wire south → east",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "701-707": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "400-600": {
+   "role": "wires south → north (column 0)",
+   "code": {
+    "_debut": "`wire south north`: from 300 to 700."
+   }
+  },
+  "301": {
+   "role": "simulates the pins",
+   "code": {
+    "main": "A = east (302), B = west (300).",
+    "loop": "`@ 2* !b`: a write to `io` sets each pin with 2 bits (`10` = low, `11` = high). Shifting by one step moves bit 16 to bit 17 and bit 0 to bit 1: exactly where a read of `io` shows the level of pins 17 and 1."
+   }
+  },
+  "300": {
+   "role": "receiver (ROM word sget)",
+   "code": {
+    "main": "B = east (the simulated “io”), A = north.",
+    "loop": "`sget` receives a word, `!` sends it to the north, and again."
+   }
+  },
+  "302": {
+   "role": "transmitter",
+   "code": {
+    "tx": "`s.send`: 9 times two bits, one on the falling edge of the clock, one on the rising edge.",
+    "main": "B = west (towards 301). `s.idle`: clock high, idle state. Then 8 test words.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "Replacing `io` with a port in B makes it possible to test a pin protocol without hardware: the middle node plays the part of the wires."
+ ]
+}

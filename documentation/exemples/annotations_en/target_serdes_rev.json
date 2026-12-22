@@ -1,0 +1,68 @@
+{
+ "titre": "target_serdes_rev.ga: SERDES in the other direction, Target → Host",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "The Target (node 001) sends 4 words through the SERDES, and the Host (701) reads them and prints them on COM8. To transmit: the first word is written to the `data` register, `io` = 0x20000 starts the transmission, and the following words are written to the `up` port. To receive: `lis`, then read the `up` port.\n\n001 waits about 1.8 s so that the Host is loaded and listening: there is no flow control.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_rev_.ga --both`.",
+ "resultat": "`Host: 111 11 22 33 44`, `Target: 777 888`.",
+ "noeuds": {
+  "host:701": {
+   "role": "receives 4 words",
+   "code": {
+    "lis": "**`lis`**: puts the SERDES in listening mode: `io` = 0x15555, then 0x3FFFE written to `data` (the line idle).",
+    "main": "B = east, marker 111, listen, then 4 times `@ !b` on the `up` port."
+   }
+  },
+  "host:702-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "sends 5 words to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "`io b! west a!`, then the words received from 707 are sent to the PC, then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "target:1": {
+   "role": "sends 4 words",
+   "code": {
+    "wait": "About 1.8 s.",
+    "tx": "`data a! 11 !` (first word), `io a! 0x20000 !` (transmission), `up a! 22 ! 33 ! 44 !`.",
+    "main": "B = east, marker 777, wait, send, marker 888."
+   }
+  },
+  "target:2-7": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`: from 001 to 008."
+   }
+  },
+  "target:8": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "target:108-608": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire south north`: to 708."
+   }
+  },
+  "target:708": {
+   "role": "sends 2 markers to the PC (COM10)",
+   "code": {
+    "_debut": "Serial output library (the Target runs at nominal speed).",
+    "main": "Reads the words that arrive and sends them, then `exit`.",
+    "halt": "Endless loop."
+   }
+  }
+ }
+}

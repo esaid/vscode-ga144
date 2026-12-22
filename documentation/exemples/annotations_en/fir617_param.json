@@ -1,0 +1,71 @@
+{
+ "titre": "fir617_param.ga: FIR filter, step 3, set from the PC",
+ "categorie": "Analog (ADC, DAC, filters)",
+ "resume": "The PC sends 13 words: the signal (offset, amplitude 1, step 1, amplitude 2, step 2; step = 65536 / period) and the 8 coefficients of the filter (0x20000 = 1.0, signed). The GA144 generates the signal, outputs it through the DAC, measures it with the ADC, filters it, sends everything back, then waits for the next command. `ga144_fir_param.py` is the interface.\n\nThe commands go down row 7 (709 … 716) to 616; the measurements go back along row 6 (615 … 608) to 708.",
+ "materiel": "Jumper J21.1-J21.2 and 75 Ω to ground, J26 in place.",
+ "lancement": "`python ga144_fir_param.py COMx`.",
+ "resultat": "For each command: VSS, VDD, 256 triplets (DAC, ADC, output), then the end.",
+ "noeuds": {
+  "708": {
+   "role": "receives the commands, sends the measurements back",
+   "code": {
+    "_debut": "Serial output library.",
+    "recv": "**`recv ( - w )`**: an 18-bit word from the PC, with the ROM `18ibits` (copy of `recv18` from `async.ga`).",
+    "main": "`io b!`, `2 !b` (output line idle).",
+    "cycle": "13 words received and sent east (to 709). Then 770 words read from the south and sent to the PC, `exit`, and it waits for the next command."
+   }
+  },
+  "709-715": {
+   "role": "wires west → east (commands)",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "716": {
+   "role": "wire west → south (to 616)",
+   "code": {
+    "_debut": "`wire west south`."
+   }
+  },
+  "608": {
+   "role": "wire east → north (measurements to 708)",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "609-615": {
+   "role": "wires east → west (measurements)",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "516": {
+   "role": "adjustable generator",
+   "code": {
+    "_debut": "7 data cells at addresses 0 to 6: offset, a1, step1, a2, step2, phase1, phase2.",
+    "cs": "Cosine (copy of `cos`).",
+    "amp": "s = c × n / 65536.",
+    "un": "One sample: a1 cos(phase1) + a2 cos(phase2) + offset, written to 616. Then each phase advances by its step. `cs` and `amp` change A: each access does `a!` again.",
+    "main": "`north b!` (towards 616).",
+    "cycle": "Reads the 5 parameters into cells 0 to 4, resets the phases to 0, produces 256 samples, and starts again for the next command."
+   }
+  },
+  "616": {
+   "role": "conductor and filter",
+   "code": {
+    "fir": "`7 taps` followed by the 8 pairs coefficient, memory cell, from address 2: `fir` must stay at address 0 so that `cycle` knows where to write the coefficients.",
+    "adc": "**`adc ( mode - k )`**: sends the mode (or the DAC value) to 617 and reads the measurement.",
+    "un": "As in `fir617_ma8.ga`: value of the generator, measurement, x = 8 × (VSS - k), filter, three words to the PC.",
+    "main": "`west b!`.",
+    "cycle": "Reads the command from the north: 5 words passed to the generator (south), then 8 coefficients stored at addresses 2, 4, 6 … with a memory cell cleared next to each one. Measures VSS (0x6000) and VDD (0x2000) and sends them, 256 × `un`, then `0 adc` turns the DAC off. And it waits for the next command."
+   }
+  },
+  "617": {
+   "role": "DAC then ADC, on request",
+   "code": {
+    "main": "`io b! ldata a!`.",
+    "boucle": "Reads a mode from the west, `adc.sam`, sends the measurement back to the west, and again."
+   }
+  }
+ }
+}

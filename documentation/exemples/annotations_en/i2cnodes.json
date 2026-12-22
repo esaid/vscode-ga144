@@ -1,0 +1,37 @@
+{
+ "titre": "i2cnodes.ga: an I2C master on two pins",
+ "categorie": "I2C (BMP280)",
+ "resume": "Include file: an I2C master at about 80 kHz. SCL is on 317.17 (pin 52, J21.5), SDA on 217.17 (pin 51, J21.6). The lines are **open drain**: a line is pulled low (`0x20000`) or released (`0`), never driven high. The pull-up resistors bring it back up.\n\nTwo nodes share the work. 317 holds the SCL clock and the timing. 217 holds SDA and the whole protocol (start, stop, writing and reading a byte, ACK). 217 has no loop of its own: it **executes what node 216 sends it**, where the application is written (see `i2cscan.ga`). Clock stretching by the slave is not handled.",
+ "materiel": "4.7 kΩ from each line to 1.8 V, common ground with the module. Never 3.3 V or 5 V on these pins without a level shifter.",
+ "noeuds": {
+  "317": {
+   "role": "SCL clock",
+   "code": {
+    "_debut": "`/a south` (A = towards 217), `/b io`, `/io 0` (at load time, all pins released).",
+    "d": "Wait of 5 µs (2080 `unext` turns).",
+    "scl": "Receives a value from 217, waits 5 µs, writes it to `io` (SCL pulled low or released), waits 5 µs, reads `io` (the actual level of SCL) and sends it back to 217. Then again. A half period thus takes 10 µs."
+   }
+  },
+  "217": {
+   "role": "SDA and protocol, executes the orders of 216",
+   "code": {
+    "_debut": "`/a north` (A = towards 317), `/b io`, `/io 0`, `/p west`: P points to the west port, 217 executes what 216 sends.",
+    "i2c.hi": "Releases SCL: sends 0 to 317 and waits for its reply (the line has gone up).",
+    "i2c.lo": "Pulls SCL low (`0x20000`) and waits for the reply.",
+    "i2c.start": "Start (or repeated start) condition: SDA released, SCL high, then SDA pulled low **while SCL is high**, then SCL low.",
+    "i2c.stop": "Stop condition: SDA low, SCL released, then SDA released while SCL is high.",
+    "i2c.clk": "One clock pulse: SCL high then low.",
+    "i2c.dat": "**`i2c.dat ( w - w )`**: puts bit 17 of w on SDA. Negative (bit set): SDA released; otherwise pulled low.",
+    "i2c.write": "**`i2c.write ( byte - n )`**: `9 for 2* unext` shifts the byte by 10 steps to bring its bit 7 to bit 17. 8 times: one bit on SDA, a pulse, shift. Then SDA released, SCL high, read `io`: the slave pulls SDA low to acknowledge. n = 0 (ACK) or 1 (NACK).",
+    "i2c.rbit": "**`i2c.rbit ( n - n )`**: shifts n, SCL high, reads SDA (bit 17 of `io`), SCL low; sets the low bit of n to 1 if SDA was high.",
+    "i2c.read": "**`i2c.read ( - byte )`**: SDA released, then 8 bits, most significant first. Follow it with `i2c.ack` or `i2c.nack`.",
+    "i2c.ack": "Acknowledges (SDA low during one pulse): the slave will send another byte.",
+    "i2c.nack": "Does not acknowledge: that was the last byte."
+   }
+  }
+ },
+ "a_retenir": [
+  "A node without a loop that executes from its port is a **remote library**: the neighbouring node calls its words by their address (`217.i2c.start` in ga-tools).",
+  "Open drain: never write `0x30000` (driven high) on an I2C line."
+ ]
+}

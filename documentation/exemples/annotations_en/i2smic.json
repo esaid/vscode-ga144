@@ -1,0 +1,46 @@
+{
+ "titre": "i2smic.ga: sound level of the microphone",
+ "categorie": "I2S audio (INMP441 microphone)",
+ "resume": "Includes the I2S receiver (`i2snodes.ga`). Node 208 looks for the minimum and the maximum of each block of 4096 samples and sends them to the PC with one raw sample. `ga144_inmp441.py` displays the level. The line `\\ terminal: inmp441` tells the Terminal button to use this script.\n\nPath: 317 → 217 → 216 … 209 → 208 (computation) → 308 → 408 → 508 → 608 → 708.",
+ "materiel": "INMP441 microphone wired as in `i2snodes.ga`.",
+ "lancement": "`python ga144_inmp441.py COMx examples/i2smic_.ga` or the Terminal button.",
+ "resultat": "Every 4096 samples (about 4 times per second), 4 words: 87381 (marker 0x15555), min / 2, max / 2, one raw sample.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "217": {
+   "role": "wire north → west (from 317)",
+   "code": {
+    "_debut": "`wire north west`."
+   }
+  },
+  "209-216": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "308-608": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "208": {
+   "role": "minimum and maximum of 4096 samples",
+   "code": {
+    "_debut": "`/a east` (samples), `/b north` (towards 708).",
+    "max": "**`max ( a b - m )`**: computes b - a without a native subtraction (`-` is the bit inversion: `- over . + -` gives b - a). If it is negative, keeps a, otherwise a + (b - a) = b.",
+    "min": "The same, keeping the smaller one.",
+    "swap": "`swap` does not exist in ga-tools: `over push push drop pop pop`.",
+    "main": "The first sample (divided by 2 to avoid overflows) is the initial min and max. 4096 times: reads a sample, updates max and min, juggling with `swap` and the return stack. Then sends the marker `0x15555`, the min, the max, and one raw sample."
+   }
+  }
+ }
+}

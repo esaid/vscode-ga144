@@ -1,0 +1,49 @@
+{
+ "titre": "onewire517.ga: a single-wire link, inside the chip",
+ "categorie": "LED, button and pins",
+ "resume": "A “1-wire” link in the manner of the GA144 one-wire boot (block 1436): a bit is a high pulse, short (about 4 ns) for 0, long (about 12 ns) for 1, most significant bit first. Node 517 transmits on its pin 517.17. Analog node 617 **watches that same pin** (analog nodes see the pin of their neighbour) and receives the words with `ow.arcv` from `Libraries/onewire.ga`. No wiring.",
+ "materiel": "None; leave J21.3 (517.17) free.",
+ "lancement": "Compile then Send.",
+ "resultat": "`0 262143 87381 174762 74565 1`.",
+ "noeuds": {
+  "708": {
+   "role": "sends 6 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`, 6 times `@ send drop`, `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "608": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "609-616": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`: from 617 to 608."
+   }
+  },
+  "517": {
+   "role": "transmitter on pin 517.17",
+   "code": {
+    "ow.p0": "The transmit words are copied from `onewire.ga` into 517, because the pre-processor only adds library words to the **last** node (617). A 0: `!b !b` of two values stacked in advance, pin high then low immediately (short pulse).",
+    "ow.p1": "A 1: the same with six nops in between (long pulse).",
+    "ow.bit": "Sends bit 17 of the word (negative = 1), then shifts.",
+    "ow.send": "The 18 bits of the word.",
+    "tx": "Waits about 4 ms (the time for the receiver to forward the previous word), then sends.",
+    "main": "`io b!`, pin low when idle (`0x20000`), then 6 test words.",
+    "halt": "Endless loop."
+   }
+  },
+  "617": {
+   "role": "receiver (analog node)",
+   "code": {
+    "main": "`io b!`. We continue into `loop`.",
+    "loop": "`left ow.arcv`: waits for and measures the 18 pulses. An analog node is woken by a **write** on the port on the side of the watched pin (`left`). The received word is sent west, then again."
+   }
+  }
+ }
+}

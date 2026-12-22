@@ -1,0 +1,37 @@
+{
+ "titre": "fast-ram-node.ga: a 60-word memory node",
+ "categorie": "First steps",
+ "resume": "A ga-tools example: node 508 becomes a 60-word memory. Its code fits in the last 4 words of RAM (`org 60`), and the client needs only 2 words to read or write. The protocol relies on the sign of the first word: a positive address requests a read, an inverted (negative) address announces a write.",
+ "lancement": "Compile then Send.",
+ "resultat": "`2222 1111` then the end.",
+ "noeuds": {
+  "508": {
+   "role": "memory: serves the reads and writes of 608",
+   "code": {
+    "_debut": "`/b north`: B = towards 608. `org 60`: the following code is placed at address 60; addresses 0 to 59 remain for data.",
+    "read": "**Read**: `a!` (A = the received address), `@` reads the RAM, `!b` sends the value back. Then we continue into `main`.",
+    "main": "`@b` reads a word from 608. `-if: read`: if it is positive, it is a read address, jump to `read`. Otherwise it is a write: `-` turns the address back, `a!`, `@b` reads the value, `!` stores it, then `main` starts again."
+   }
+  },
+  "608": {
+   "role": "test client",
+   "code": {
+    "_debut": "`/b south` (towards 508), `/a north` (towards 708).",
+    "write": "**`write ( x a - )`**: `-` inverts the address (it becomes negative), `!b !b` sends the inverted address then the value.",
+    "read": "**`read ( a - x )`**: sends the address and reads the answer.",
+    "main": "Writes 1111 at address 5 and 2222 at address 3, reads back address 3 then 5 and sends each value to 708 (`!`), then 0 to say “done”."
+   }
+  },
+  "708": {
+   "role": "sends to the PC until the 0",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`south a! @` reads a word from 608; if it is not zero, `send` then `main` starts again; otherwise `exit`. B is not set to `io` here: the program relies on the value of B after a reset."
+   }
+  }
+ },
+ "a_retenir": [
+  "`-` (inversion) is reversible and changes the sign of a small address: a single word carries both the address and the kind of request.",
+  "`org n` places the code at the wanted address."
+ ]
+}

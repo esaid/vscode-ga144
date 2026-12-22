@@ -1,0 +1,27 @@
+{
+ "titre": "square_waves.ga: square waves, from slow to fastest",
+ "categorie": "First steps",
+ "resume": "A ga-tools example: several ways to toggle pin 517.17 (J36.2), from 307 Hz to over 100 MHz. The frequencies noted in the source are those measured by the author of ga-tools; the variant is chosen in `main`. It shows what each construct costs: a literal, a `next` loop, an `unext`, a preloaded stack.",
+ "lancement": "Compile then Send; watch 517.17 with an oscilloscope.",
+ "resultat": "A square wave on 517.17 (307 Hz with the variant chosen by default).",
+ "noeuds": {
+  "517": {
+   "role": "generates the signal on pin 517.17",
+   "code": {
+    "_debut": "`boot io b!`: code executed **once, at load time** (ga-tools `boot` directive): B = `io` even before `main`.",
+    "delay": "Wait: 262144 turns of `. . . unext`.",
+    "setup": "Fills the data stack with `0x30000 0x20000` repeated (10 cells). Since the stack is circular, `!b` then writes high and low alternately without computing anything.",
+    "3_2ms": "`setup`, then the loop `loop`: `!b delay`. Half a period ≈ 1.6 ms, i.e. 307 Hz.",
+    "27ns": "Two literals written one after the other, then again: 37.2 MHz. Each literal costs one word fetched from memory.",
+    "17ns": "Preloaded stack and loop `!b` + jump: 58.8 MHz.",
+    "12ns": "`for !b unext`: `!b` repeated by `unext` within a single instruction word, without a memory fetch: 82.7 MHz.",
+    "best": "The return stack is filled with counters `0x3ffff` (9 `push`). The instruction word `!b unext unext` (written by hand with `unext,`) chains the loops without leaving the word: 82.7 MHz with less jitter, 104 MHz with a double `!b` (but an uneven duty cycle).",
+    "main": "Choosing the variant: remove the `\\` in front of the wanted one and put it in front of the others."
+   }
+  }
+ },
+ "a_retenir": [
+  "What costs is fetching a word from memory. An `unext` loop re-executes the instruction word already loaded: it is the fastest loop (about 2.4 ns per turn).",
+  "`boot`: load-time code, executed before `main`, which takes no RAM."
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "titre": "rom.ga: RAM copies of the math ROM",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "The boot nodes (708, 705, 300, 200…) do not have the math ROM of the ordinary nodes. These words are RAM copies of it (cf blocks 1382 to 1398), with the prefix `r.`. Checked in node 708: same results as the ROM in 608. In an ordinary node, call the ROM instead, which costs no RAM.\n\nNot copied: `relay` and `warm` (they must stay at their ROM address), `lsh`/`rsh` (see `logic.ga`) and `clc` (see `maths.ga`).\n\nUse it with `require rom` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "ROM copies",
+   "code": {
+    "r.*.17": "**`r.*.17 ( a b - a a*b )`**: fractional multiplication, 0x20000 = 1.0 (block 1390); 17 steps of `+*`.",
+    "r.*.": "**`r.*.`**: the same with 16 fraction bits (block 1396).",
+    "r.triangle": "Triangle wave (block 1394).",
+    "r.poly": "**`r.poly ( x n - x y )`**: Horner polynomial; the coefficients follow the call and are read through the return address (`pop a!`, then `@+`). It ends with `; ;` so that it is never copied inline.",
+    "r.interp": "Linear interpolation in a table at address 0 (block 1384).",
+    "r.taps": "FIR/IIR filter: coefficient/cell pairs after the call; returns to the caller of the caller (block 1386).",
+    "r.--u/mod": "Unsigned division of h:l by d, passing -d (block 1398), compiled in carry mode.",
+    "r.u/mod": "**`r.u/mod ( h l d - r q )`**.",
+    "r.f*": "Fractional multiplication, 16 bits.",
+    "r.cos": "Cosine, like `cos` from `maths.ga`. It fills node 708 next to `708serial.ga`.",
+    "r.sin": "Sine; does not fit in 708 with the rest."
+   }
+  }
+ }
+}

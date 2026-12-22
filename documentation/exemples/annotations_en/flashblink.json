@@ -1,0 +1,20 @@
+{
+ "titre": "flashblink.ga: a blinking LED, to boot from the flash",
+ "categorie": "First steps",
+ "resume": "The smallest program to try booting from the SPI flash memory. The LED on pin 500.17 blinks forever, 250 ms on then 250 ms off. Since only node 500 has code, the boot stream is short (`--short`).",
+ "lancement": "Compile, then Flash (jumper J26 in place, flash erased) or `python ga144_flash.py COMx write examples/flashblink_.ga`. The program starts again at each power-up.",
+ "resultat": "The LED blinks, nothing is sent to the PC.",
+ "noeuds": {
+  "500": {
+   "role": "blinks the LED on pin 500.17",
+   "code": {
+    "wait": "Wait of about 250 ms: three nested loops of 250 × 1000 × 417 turns. An `unext` loop of 417 turns takes about 1 µs.",
+    "main": "`io b!`: B = `io`, the pin register. No `;`: execution continues into `blink`.",
+    "blink": "`0x30000 !b`: pin 17 driven high (bits 17-16 = `11`), the LED turns on. `wait`. `0x20000 !b`: pin driven low (`10`), the LED turns off. `wait`, then `blink` starts again."
+   }
+  }
+ },
+ "a_retenir": [
+  "In `io`, each pin has 2 control bits: `00` high impedance, `01` weak pull-down, `10` driven low, `11` driven high. For pin 17 these are bits 17-16."
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "titre": "sram-minimal-master.ga: node 107, the entry point of the SRAM",
+ "categorie": "Flash memory and SRAM",
+ "resume": "File to include with `sram.ga`: a minimal version of node 107 of application note AP003. A single master (node 106), no busy waiting and no event signals: maximum speed, minimum power. Each request is atomic and is recognised by the signs of its words (“-” = 18-bit inverse of a 16-bit argument):\n- `+p +a` → read (`ex@`): 107 sends the word back;\n- `-p -a w` → write (`ex!`);\n- `-w1 +p a w2` → compare and swap (`cx?`): if the cell holds w1, write w2 there; the reply says whether it was done.\n\n107 passes reads and writes on to node 7 and performs `cx?` itself with these two primitives.",
+ "noeuds": {
+  "107": {
+   "role": "decodes the requests of node 106",
+   "code": {
+    "cx": "**Compare and swap**: reads the cell (address and page to node 7, word in return), compares it with w1. Different: replies 0. Equal: writes w2 and replies 0xFFFF.",
+    "cmd": "Reads the first word. Positive: read (page, address to node 7, word read sent back to 106). Negative: reads the second one; if it is positive, it is a `cx?`; otherwise a write, passed to node 7 with the word.",
+    "main": "Entry point, placed at 0x17 (`org 0x17`). It continues into `start`: B = `down` (node 7), A = `right` (node 106).",
+    "run": "`cmd` in a loop."
+   }
+  }
+ }
+}

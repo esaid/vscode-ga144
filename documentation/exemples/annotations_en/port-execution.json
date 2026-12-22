@@ -1,0 +1,33 @@
+{
+ "titre": "port-execution.ga: a neighbour as a 64-word memory",
+ "categorie": "First steps",
+ "resume": "Port execution (GreenArrays application note AB004). A node that **executes what arrives on a port** becomes a slave: instruction words are sent to it, and it executes them one by one. Here node 708 uses it as a 64-word random-access memory: it stores 2·i at index i (i = 0 … 10), then reads the 11 values back and sends them to the PC.\n\nThree words are enough on the master side: `set` (sets the address A of the slave), `!next` (writes a word and advances), `@next` (reads a word and advances).",
+ "lancement": "Compile then Send.",
+ "resultat": "`0 2 4 6 8 10 12 14 16 18 20`.",
+ "noeuds": {
+  "608": {
+   "role": "meant as the slave (see the remark: it is actually 709 that serves)",
+   "code": {
+    "main": "`r---` is the “multiport” address that holds only the `right` port. Jumping into a port means executing the words that arrive there. Here `main` jumps there and stays.\n\n**Remark**: for node 608, `right` is the **east** port (towards 609). So it is not linked to 708, which is to the **north**. See “Key points”."
+   }
+  },
+  "708": {
+   "role": "master: writes then reads back the array, sends to the PC",
+   "code": {
+    "set": "**`set ( a - )`**: `@p ! ! ;` fits in a single instruction word. `@p` pushes the next word in memory, which is the instruction word **`@p a!`** (surrounded by `..` so that it is alone in its word). The first `!` sends it to the slave, the second sends the address `a`.\n\nThe slave executes `@p a!`: its `@p` reads the next word **from the port** (the address) and `a!` puts it into its register A.\n\nThe `;` returns before P reaches the data word: 708 never executes it.",
+    "@next": "**`@next ( - n )`** sends the instruction **`@+ !p`** then reads the answer with `@`. The slave reads its RAM at address A and advances A (`@+`), then writes the value to P (`!p`). Since it executes from the port, P **is** that port: the value therefore goes back to 708.",
+    "!next": "**`!next ( n - )`** sends the instruction **`@p !+`** then the value. The slave reads the value from the port (`@p`) and stores it at address A, then advances A (`!+`).",
+    "fetch": "`fetch ( a - n )`: read at any address (`set` then `@next`). Not used by the test.",
+    "store": "`store ( n a - )`: write at any address (`set` then `!next`).",
+    "set-array": "Index 0 on the stack, then 11 turns (`10 for`). `dup dup . +` computes 2·i (the `.` is the nop required before `+`), `over` copies i, `store` stores 2·i at address i, `1 . +` increments the index.",
+    "print-array": "`0 set` sets A of the slave back to 0, then 11 times `@next send`: reads the next word and sends it to the PC. `send` leaves a word on the stack, harmlessly.",
+    "main": "`right a!`: A = the `right` port of 708, which is its **east** port (0x1D5, towards 709). Then the array is filled, read back, and `exit`."
+   }
+  }
+ },
+ "a_retenir": [
+  "**Two unlinked nodes?** `right` is the east port of 708 (towards 709), and `r---` in 608 also listens to the east (towards 609). So 708 and 608 are not neighbours through this port. The example still works (checked on the board, output 0 … 20): most likely because **709**, which is not programmed, waits in `warm` after the reset, and `warm` executes what arrives on any of its ports. 709 serves as the array, and the `main` of 608 is not used. To be confirmed on the board by removing node 608 from the file, or by writing `south a!` in 708 and `: main up ;` in 608 (for 608, north is the `down` port).",
+  "Every idle node (`warm`) is a port slave: without loading any code into it, it can be used as a memory, a relay or a calculator.",
+  "The pattern `@p ! ;` followed by `.. instruction ..` serves to **send an instruction word as data**. It comes back in `relayled.ga`, `ganglia.ga` and the two-chip examples."
+ ]
+}

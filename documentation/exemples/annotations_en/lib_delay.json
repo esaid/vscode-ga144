@@ -1,0 +1,23 @@
+{
+ "titre": "delay.ga: waits",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "Calibrated wait loops. A `for unext` loop runs at about 2.4 ns per turn: `416 for unext` takes about 1 µs. The durations are approximate (they do not account for the call).\n\nUse it with `require delay` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "wait words",
+   "code": {
+    "pause": "A long wait (5001 × 10001 `next` turns), with no precise unit.",
+    "5ms": "5 ms: 6 times 1 ms (`for` runs n + 1 times).",
+    "us": "**`us ( n - )`**: n + 1 microseconds (417 `unext` turns per µs).",
+    "ms": "**`ms ( n - )`**: n + 1 milliseconds.",
+    "50ns": "About 50 ns.",
+    "300ns": "About 300 ns.",
+    "500ns": "About 500 ns.",
+    "1us": "About 1 µs.",
+    "100ms": "100 ms (three nested loops, without calling `us`).",
+    "1s": "1 s.",
+    "end": "`: end delay ;`: end-of-library marker, ignored by the pre-processor."
+   }
+  }
+ }
+}

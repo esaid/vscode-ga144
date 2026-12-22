@@ -1,0 +1,24 @@
+{
+ "titre": "target_sync.ga: booting the Target from the Host",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "First two-chip test. The PC sends the Host (port A) the `708-300` boot stream, prepared by ga-tools: the Host passes it to its node 300, its node 500 resets the Target (J22 pin 1), then node 300 sends the Target its program through the synchronous link (jumpers J34, J35). The Target then prints 100 200 300 400 500 on its own USB port (C).\n\n`chip host` must be the **very first line**: a comment before it creates a third, empty chip.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10). Jumpers J34, J35 and J22 in place.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_sync_.ga`.",
+ "resultat": "`Target: 100 200 300 400 500 [exit]`.",
+ "noeuds": {
+  "host:708": {
+   "role": "Host: nothing to do",
+   "code": {
+    "main": "`io b!` then the end: the Host only forwards the boot stream."
+   }
+  },
+  "target:708": {
+   "role": "Target: sends 5 numbers",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "Sends 100, 200, 300, 400, 500, then `exit` and `halt`.",
+    "halt": "Essential: without this loop, `main` would be run again and again (6 MB received in 30 s)."
+   }
+  }
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "titre": "target_calcule.ga: two chips working together",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "On the EVB002 board, the **Target** chip computes and the **Host** chip prints. Node 001 of the Target computes the squares 1, 4, 9 … 100 as sums of odd numbers (1, 1+3, 1+3+5 …) and sends them through the **SERDES**, the fast serial link between node 001 of the Target and node 701 of the Host. Node 701 stores them, adds them up, and passes them to node 708 of the Host through a chain of wires (702 to 707). 708 sends them to the PC on COM8.\n\nThe SERDES has **no flow control**: a word that arrives while nobody is reading is lost. The sender therefore sends everything in one go, and the receiver stores everything in RAM **before** doing anything else.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_calcule_.ga --both --timing 0` (jumpers J34, J35, J22 as for `target_sync.ga`).",
+ "resultat": "`111 1 4 9 16 25 36 49 64 81 100 385` on COM8 (111 = “the Host is alive”, 385 = the sum).",
+ "materiel": "EVB002: Host on port A (COM8), Target on port C (COM10). The file starts with `chip host` (with nothing before it).",
+ "noeuds": {
+  "host:701": {
+   "role": "receives the squares through the SERDES, stores them, adds them up",
+   "code": {
+    "lis": "**SERDES listening**: `io a! 0x15555 !` then `data a! 0x3FFFE dup !`. These values come from the GreenArrays SERDES test (blocks 542/544). `0x3FFFE` is also the value read on an idle line: seeing it arrive as data means that the word was lost.",
+    "main": "`east b! 111 !b`: the marker 111 goes to 708. `lis`: listen.\n\n`up b! @b drop`: the `up` port of 701 is the SERDES (no neighbour to the north, we are at the edge of the chip). The first word received (1) is dropped. `@b push`: the number of words - 1 (9) goes onto the return stack, as a counter. `40 a! pop for @b !+ next`: the 10 words are stored at addresses 40 to 49, **doing nothing else** between two words.\n\nThen, without hurry: `east b! 40 a! 0` (sum = 0), then `9 for @+ dup !b + next` reads each square back, sends it to 708 and adds it to the sum. The last `!b` sends the sum."
+   }
+  },
+  "host:702-707": {
+   "role": "wires: copy from west to east",
+   "code": {
+    "_debut": "`wire west east` is a ga-tools directive. At load time, A = west and B = east, then the node runs `0x3ffff for @ !b unext`: it reads a word from the west and writes it to the east, forever. Six nodes pass the words from 701 to 708."
+   }
+  },
+  "host:708": {
+   "role": "sends the 12 words to the PC",
+   "code": {
+    "send": "A copy of `send` from `708serial.ga`, with a fixed delay of **960** turns per bit instead of `unext_baud`. The Host chip of this board runs about 6 % too fast, and the library gives wrong bytes.",
+    "_send8": "Sends a byte: start bit, 8 bits, then the stop bit by continuing into `_send1` (see `708serial.ga`).",
+    "_send1": "Sets pin 708.1 for one bit (960 `unext` turns).",
+    "exit": "Code 1: end of the program, for the PC.",
+    "main": "`io b! west a!`: serial output, input = the wire coming from 707. `11 for`: **12** words (111, the 10 squares, the sum). Then `exit` and `halt`.",
+    "halt": "Endless loop. A `main` that ends would make the node run off into random code."
+   }
+  },
+  "target:1": {
+   "role": "computes the squares and sends them through the SERDES",
+   "code": {
+    "dly": "Short wait between two words (13 `unext` turns, about 30 ns). This is the sending pace that worked without loss.",
+    "gap": "Longer wait (61 turns, about 150 ns), after the first word and after the counter: the receiver must have time to move on to the next instruction.",
+    "wait": "About 1.8 s (3000 × 262144 `unext` turns). The Target is loaded before the Host: without this wait, it would send before 701 listens.",
+    "tx": "`data a! 1 !`: the first word (1) leaves through the `data` register. `io a! 0x20000 !`: enables the SERDES transmitter. `up a!`: A = the `up` port, the SERDES as seen from 001 (bottom edge of the Target). `gap 9 ! gap`: the counter (10 words - 1).\n\nThe loop keeps two numbers on the stack, the sum (0) and the current odd number (1). `dup push` puts the odd number aside, `+` adds it to the sum, `dly`, then `dup !` sends the sum (a square). `pop 2 +` moves on to the next odd number. 10 turns. `drop drop` cleans the stack.",
+    "main": "Wait for the Host to be ready, then send."
+   }
+  }
+ },
+ "a_retenir": [
+  "**SERDES = no flow control.** The sender must send in a burst, the receiver must already be reading. Forwarding each word to 708 during reception (the chain is slow) gave lost words (262142 = 0x3FFFE).",
+  "A loop `N for … next` runs **N + 1** times.",
+  "For a burst longer than the RAM of 701 can hold, see `serdes_buffer.ga` (192-word delay line)."
+ ]
+}

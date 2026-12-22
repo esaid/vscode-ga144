@@ -1,0 +1,18 @@
+{
+ "titre": "analog.ga: ADC and DAC of the analog nodes",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "Converters of the analog nodes 117, 617 (right side) and 709, 713, 717 (top), after cf blocks 1432, 1434, 546 and 630. In the node: B = `io`; A = `ldata` for 117 and 617, `data` for 709, 713, 717.\n\nThe ADC is a counter whose frequency **drops** when the voltage rises: a measurement is a number of counts, large near 0 V and small near 1.8 V. The duty-cycle DAC `-dac` is in the ROM of the analog nodes. Examples: `adc617.ga`, `dac617.ga`.\n\nUse it with `require analog` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "converters",
+   "code": {
+    "dac!": "**`dac! ( n - )`**: sets the DAC, n = 0 (no current) to 511 (maximum); the value is written xored with 0x155, as the circuit requires.",
+    "adc.sam": "**`adc.sam ( mode - k )`**: number of ADC counts during 1000 `unext` turns. mode 0 = the pin, 0x2000 = VDD calibration, 0x6000 = VSS calibration; a DAC value in the 9 low bits sets it at the same time.",
+    "adc.pin": "Measurement of the input pin.",
+    "adc.vdd": "Measurement of VDD (1.8 V).",
+    "adc.vss": "Measurement of VSS (0 V).",
+    "adc.mv": "**`adc.mv ( - mv )`**: approximate voltage in mV, by interpolation between VSS and VDD, without linearisation. Needs `require maths` (`muldiv`); about 50 words in the node."
+   }
+  }
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "titre": "sram-demo.ga: writing then reading back the SRAM",
+ "categorie": "Flash memory and SRAM",
+ "resume": "A ga-tools example (application note AP003, block 278). Node 106 writes 2n at address n for n = 0 to 10, then reads back addresses 0 to 15 and sends them to the PC. Addresses 11 to 15 were not written: they return whatever was in the SRAM.\n\nIncludes the driver (`sram.ga`, nodes 7, 8, 9) and node 107 (`sram-minimal-master.ga`). The results go to 708 through relay nodes written by hand (206 → 306 → 307 → 308 → 408 → 508 → 608 → 708).",
+ "lancement": "Compile then Send.",
+ "resultat": "`0 2 4 … 20`, then 5 arbitrary values, then the end.",
+ "noeuds": {
+  "106": {
+   "role": "user of the SRAM",
+   "code": {
+    "_debut": "The node that uses the SRAM (106, 108 or 207 in the note).",
+    "x!": "**`x! ( w a - )`**: write to page 0 (`dup dup or` gives 0), then continues into `ex!`.",
+    "ex!": "**`ex! ( w a p - )`**: sends 107 the inverted page, the inverted address, then the word (`mk!` shares this code).",
+    "x@": "**`x@ ( a - w )`**: read from page 0, then `ex@`.",
+    "ex@": "**`ex@ ( a p - w )`**: sends the page, the address, reads the word.",
+    "cx?": "**`cx? ( w a p n - f )`**: compare and swap (n inverted, page, address, w), reads the result.",
+    "main": "`north a!` (towards 206, the path to the PC), `east b!` (towards 107). 11 writes of 2n at address n, then 16 reads, each word being sent north."
+   }
+  },
+  "708": {
+   "role": "sends 16 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`, 16 times `@ send`, then `exit`."
+   }
+  },
+  "608": {
+   "role": "relay south → north",
+   "code": {
+    "_debut": "Written by hand instead of `wire`: `north b! south a!` then `@ !b` in a loop."
+   }
+  },
+  "508": {
+   "role": "relay south → north",
+   "code": {
+    "_debut": "Same relay."
+   }
+  },
+  "408": {
+   "role": "relay south → north",
+   "code": {
+    "_debut": "Same relay."
+   }
+  },
+  "308": {
+   "role": "relay west → north",
+   "code": {
+    "_debut": "Reads from the west (307), writes to the north."
+   }
+  },
+  "307": {
+   "role": "relay west → east",
+   "code": {
+    "_debut": "Reads from the west (306), writes to the east."
+   }
+  },
+  "306": {
+   "role": "relay south → east",
+   "code": {
+    "_debut": "Reads from the south (206), writes to the east."
+   }
+  },
+  "206": {
+   "role": "relay south → north",
+   "code": {
+    "_debut": "Reads from the south (106), writes to the north (306)."
+   }
+  }
+ }
+}

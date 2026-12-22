@@ -1,0 +1,19 @@
+{
+ "titre": "blink500.ga: 5 blinks with the gpio library",
+ "categorie": "LED, button and pins",
+ "resume": "The recommended first example. The LED on pin 500.17 blinks 5 times, then the node goes back to sleep. `require gpio` asks the pre-processor (`gaparser2`) to append to the node the words of `Libraries/gpio.ga` that the program uses, here `blink`.",
+ "lancement": "Compile then Send: no key to type.",
+ "resultat": "5 blinks of 250 ms.",
+ "noeuds": {
+  "500": {
+   "role": "LED node (pin 500.17)",
+   "code": {
+    "main": "`io b!`: B = `io`, as `blink` requires. `5 blink`: 5 times on for 250 ms (`0x30000 !b`), off for 250 ms (`0x20000 !b`). `warm` (ROM): the node waits on its ports, using nothing, as after a reset. The code of `blink` added by `require` is visible in “Assembled code”."
+   }
+  }
+ },
+ "a_retenir": [
+  "`require <library>` only adds the words that are used, at the end of the node: the 64-word RAM is not cluttered by the rest.",
+  "Ending with `warm` is a clean way to stop a node: it sleeps and can still receive code through its ports."
+ ]
+}

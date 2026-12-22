@@ -1,0 +1,46 @@
+{
+ "titre": "target_serdes_boot.ga: loading the Target through the SERDES",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "Only the Host is loaded by the PC. Its node 500 resets the Target. After the reset, node 001 of the Target runs `cold` from its ROM: it listens to the SERDES and **executes** the words that arrive. So 701 sends it, as a boot frame:\n- a loader executed from the port (`frame`): it copies what follows into RAM at address 5 with `@p !+ unext`;\n- the program `prog`;\n- `call 5` (the word `tail`), which starts it.\n\n`prog` waits a little, then answers 11 22 33 through the SERDES, and the Host prints them.\n\nRules found:\n- the Target reads the words as soon as they arrive, but not during a wait: the wait must be in `prog`, after loading;\n- T must be 0x3FFFE at every read from the SERDES: each word of the loader must leave the stack as it found it (hence `..` and loading at 5 rather than 0);\n- `prog` ends with `stop`, otherwise the Target executes random code.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_boot_.ga --both [--reset-target]`.",
+ "resultat": "`Host: 111 11 22 33`.",
+ "noeuds": {
+  "701": {
+   "role": "sends the boot frame, then listens",
+   "code": {
+    "frame": "These words are not called: they are **data** that `main` sends and that the Target executes from its port. `13 for` (14 words), `5 a!` (load address), `@p !+ unext` (copies the next 14 words).",
+    "prog": "The Target program: waits 300 turns (the time for the Host to start listening), then sends 11 (in `data`), starts the transmission, then 22 and 33 on `up`.",
+    "stop": "Endless loop, at the end of `prog`.",
+    "tail": "`prog` compiled here becomes a `call 5`: the last word sent, which starts the program.",
+    "dly": "Short wait between two words.",
+    "lis": "**`lis`**: puts the SERDES in listening mode: `io` = 0x15555, then 0x3FFFE written to `data` (the line idle).",
+    "main": "Marker 111, 0.6 s wait (the Target comes out of its reset). Then sends the RAM of 701 from address 0: first word through `data`, transmission, and 19 more through `up`. Then `lis`, and prints the three words received."
+   }
+  },
+  "702-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "708": {
+   "role": "sends 4 words to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "`io b! west a!`, then the words received from 707 are sent to the PC, then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "500": {
+   "role": "resets the Target",
+   "code": {
+    "main": "`io b! 0x20000 !b`: pin 500.17 low (reset of the Target, J22 pin 1), for a while, then `0 !b` releases the pin.",
+    "halt": "Endless loop."
+   }
+  }
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "titre": "async.ga: serial reception of 18-bit words, automatic speed",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "Receives 18-bit words on pin .17, each one in 3 bytes 8N1, like the serial boot stream (cf blocks 1424 and 1426). The speed is measured on the start of the first byte. PC side: `python ga144_terminal.py COMx file_.ga --words`. B must point to `io`.\n\n`recv18` and `recvn` use the ROM of node 708. The `r.…` words are RAM copies for the other nodes that have a pin .17 (about 46 words, checked from 19200 to 921600 baud).\n\nUse it with `require async` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "serial reception",
+   "code": {
+    "recv18": "**`recv18 ( - w )`**: one word, through the ROM `18ibits` of 708.",
+    "recvn": "**`recvn ( n - )`**: n + 1 words into RAM at address A, through the ROM `ser-copy`.",
+    "r.wait": "Waits for pin .17 to go high.",
+    "r.sync": "**`r.sync ( x - d )`**: measures d, half of the time spent high, i.e. one bit time when the pin stays high for 2 bits. After about 3 ms high, goes into `warm`.",
+    "r.delay": "Waits one bit time (the counter is already on the return stack: it is entered by a jump) and reads `io`.",
+    "r.start": "Waits for the start bit, then 1.5 bits, and reads the pin: sampling happens in the middle of the bits.",
+    "r.1bit": "Stores the bit read, waits one bit, reads the next one.",
+    "r.2bits": "Two bits.",
+    "r.4bits": "Four bits.",
+    "r.byte": "End of the previous byte, then 8 bits.",
+    "r.18ibits": "The 18 bits: synchronisation, then 2 + 8 + 8 bits. Same role as the ROM `18ibits`.",
+    "r.recv18": "**`r.recv18 ( - w )`**: one word, with the RAM copies."
+   }
+  }
+ },
+ "a_retenir": [
+  "Bytes that arrive while the node is doing something else (transmitting for example) are lost."
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "titre": "sync.ga: synchronous link (clock .17, data .1)",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "The link of the synchronous boot (cf block 1422): 18 bits per word, most significant first, one bit on each clock edge (the first on the falling edge); the clock is high when idle. B = `io`.\n\nReception: node 300 has `sget`, `ser-copy`, `ser-exec` in ROM; `r.sget` and `r.scopy` are copies of them for other nodes. Transmission: the same code as the ga-tools loader for a second chip (block 632). Examples: `sync300.ga` (through ports), `sync_pins.ga` (real pins).\n\nUse it with `require sync` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "synchronous link",
+   "code": {
+    "r.2in": "Receives 2 bits: waits for a falling edge, reads the data (bit 1 of `io`), waits for a rising edge, reads.",
+    "r.6in": "6 bits.",
+    "r.sget": "**`r.sget ( - w )`**: one 18-bit word.",
+    "r.scopy": "**`r.scopy ( n - )`**: n words into RAM at address A.",
+    "s.dly": "Writes to `io` and waits a little.",
+    "s.idle": "Clock high, the idle state: call it before the first word.",
+    "s.1bt": "Writes the value, then the same with the clock inverted: an edge.",
+    "s.fall": "Bit 17 of the word with a falling edge.",
+    "s.rise": "Bit 17 of the word with a rising edge.",
+    "s.send": "**`s.send ( w - )`**: 9 pairs of bits. Leave at least 50 ns between two words. Wrap it in a word of your own (it would be copied inline if used in the middle of a line)."
+   }
+  }
+ }
+}

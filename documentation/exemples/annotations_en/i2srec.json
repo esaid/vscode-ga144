@@ -1,0 +1,79 @@
+{
+ "titre": "i2srec.ga: recording 4 seconds of sound into the SRAM",
+ "categorie": "I2S audio (INMP441 microphone)",
+ "resume": "Records 65536 samples of the microphone (about 4 s) into the external SRAM of the board, then sends them to the PC, which turns them into a WAV file (`ga144_wav.py`). The serial port would be too slow to follow the microphone live, hence the detour through the SRAM. It has 16-bit words: the 16 most significant bits of each sample are kept.\n\nIncludes the I2S receiver (`i2snodes.ga`) and the SRAM driver (`sram.ga`, `sram-minimal-master.ga`, nodes 7, 8, 9 and 107). Node 106 records then reads back.\n\nSamples: 317 → 217 → 216 … 207 → 206 → 106. Results: 106 → 105 → 205 … 605 → 606 → 607 → 608 → 708.",
+ "materiel": "INMP441 microphone wired as in `i2snodes.ga`.",
+ "lancement": "`python ga144_wav.py COMx examples/i2srec_.ga`.",
+ "resultat": "174762 (start of the recording), 87381 (the data follow), then 65536 words; the script writes a WAV file.",
+ "noeuds": {
+  "106": {
+   "role": "recorder: microphone → SRAM → PC",
+   "code": {
+    "_debut": "`/b east`: B = towards node 107, which receives the SRAM requests: write = `-p -a w` (page and address inverted, then the word), read = `p a` then the word read.",
+    "skip": "Drops 16000 samples (about 1 s): the microphone needs this time at startup.",
+    "rec": "65536 times: page 0 inverted (`0x3FFFF`), address inverted (`dup -`), sample read from the north divided by 4 (`2/ 2/`: the 16 high bits), sent to 107. Then address + 1.",
+    "play": "65536 times: page 0, address, reads the word (`@b`) and sends it to 708 (`!`, A = west).",
+    "main": "`north a! skip`. `west a! 0x2AAAA !`: marker 174762 to the PC. `north a! rec`. `west a! 0x15555 !`: marker 87381, then `play`, and the node goes to sleep (`warm`)."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "217": {
+   "role": "wire north → west",
+   "code": {
+    "_debut": "`wire north west`."
+   }
+  },
+  "207-216": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "206": {
+   "role": "wire east → south (to 106)",
+   "code": {
+    "_debut": "`wire east south`."
+   }
+  },
+  "105": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`: from 106 to 205."
+   }
+  },
+  "205-505": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "605": {
+   "role": "wire south → east",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "606-607": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "608": {
+   "role": "wire west → north",
+   "code": {
+    "_debut": "`wire west north`: to 708."
+   }
+  }
+ },
+ "a_retenir": [
+  "During the recording nothing goes to the PC: the microphone sets the pace, and only the SRAM keeps up with this rate."
+ ]
+}

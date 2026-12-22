@@ -1,0 +1,49 @@
+{
+ "titre": "wakeup600.ga: a node that sleeps until the button is pressed",
+ "categorie": "LED, button and pins",
+ "resume": "Same setup as `bouton600.ga` (button between 600.17 and 1.8 V), but node 600 **sleeps** while waiting and uses almost nothing. It reads the left port, which has no neighbour on the pin side: on an edge node, this read suspends the node until pin 17 reaches the expected level (“pin wake-up”).\n\nThe words `wake.press` and `wake.release` come from `Libraries/gpio.ga`. 1 is sent at each press, 0 at each release; the LED 500.17 toggles at each press.",
+ "materiel": "Button between pin 600.17 and 1.8 V.",
+ "lancement": "Compile then Send (or Terminal).",
+ "resultat": "`1` on press, `0` on release; the LED changes state at each press.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC what arrives from 608",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b!`, `south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "608": {
+   "role": "wire west → north",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "601-607": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "500": {
+   "role": "toggles the LED at each 1 received",
+   "code": {
+    "main": "`io b!`, `north a!`, `0x20000` (LED off).",
+    "led": "Reads a state; if it is 1, toggles bit 16 of `io` (the LED); otherwise does nothing."
+   }
+  },
+  "600": {
+   "role": "sleeps until the press, then until the release",
+   "code": {
+    "tell": "**`tell ( v - )`**: writes v to the south (500) and to the east (601), then sets A back to `left`, the port without a neighbour whose read is used for the wake-up.",
+    "main": "`io b!` (B = `io`), `left a!` (A = the wake-up port). We continue into `button`.",
+    "button": "`wake.press`: `0x10000 !b` (weak pull-down, wake-up on high level) then `@ drop`: the node sleeps. When it wakes up, it waits 30 ms and checks that the pin is still high, otherwise it goes back to sleep. `1 tell`. `wake.release`: the same with `0x10800` (WD bit: wake-up on low level). `0 tell`, then again."
+   }
+  }
+ },
+ "a_retenir": [
+  "Reading a port without a neighbour, on the pin side, is the way to wait for a pin **without using power**: the node is suspended as on a communication port.",
+  "Node 600 must stay the **last** one of the file: `require` adds the library words to the last node."
+ ]
+}

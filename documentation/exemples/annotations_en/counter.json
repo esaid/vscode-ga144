@@ -1,0 +1,46 @@
+{
+ "titre": "counter.ga: a seconds clock with the crystal of 715",
+ "categorie": "LED, button and pins",
+ "resume": "A ga-tools example. Node 715 keeps the 32768 Hz crystal oscillating (code of `715crystal.ga`), then node 709 counts the crystal periods on the shared pin and derives the seconds. Everything is sent to the PC by 708: first debugging values (the coordinates of nodes 715 and 710 to 714, the period found), then the seconds counter at each increment. Not tested here: it needs the crystal.",
+ "materiel": "32.768 kHz crystal between 715.17 and ground.",
+ "lancement": "Compile then Send.",
+ "resultat": "The coordinates of the nodes, the trial periods, then 1, 2, 3 … once per second.",
+ "noeuds": {
+  "715": {
+   "role": "crystal oscillator (see 715crystal.ga)",
+   "code": {
+    "-osc": "Excites the crystal for n cycles of period k, then watches whether it goes on alone (0 = yes). See `715crystal.ga`.",
+    "clang": "Looks for the resonant period from 12895, up to 2001 tries per pass.",
+    "prep": "`west a! ! 0 !`: sends the period found then 0 (“oscillation found”) to 714. Then prepares the stack of `io` values and A = `up`.",
+    "run": "Low-power sustain: pulse, release, sleep until the expected level.",
+    "main": "Sends its coordinate (715) to the west for debugging, then `clang`."
+   }
+  },
+  "710-714": {
+   "role": "wires towards the west, which first send their coordinate",
+   "code": {
+    "loop": "`@ !b` in a loop: from east to west.",
+    "main": "`east a! west b!`, `coord !b` (ga-tools replaces `coord` with the coordinate of the node), then `loop`."
+   }
+  },
+  "709": {
+   "role": "counts the crystal periods and the seconds",
+   "code": {
+    "monitor": "Forwards to 708 what arrives from 710 (debugging values), until the 0 that signals that the oscillation was found. Then `io b!`, seconds = 0, periods = 0, and `count`.",
+    "count": "Waits for a rising edge then a falling edge of the crystal pin (writing the wake-up direction to `io`, then an access to the `up` port without a neighbour, which puts the node to sleep). Counts one period; after 32000 periods, increments the seconds and sends them west (to 708), then resets the count to 0.",
+    "main": "`east a! west b!`, sends its coordinate (709), then `monitor`."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b!`, `east a!` (towards 709).",
+    "loop": "`@ send` in a loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "Pin 715.17 is **shared** with nodes 709, 713 and 717: a neighbouring node can watch a pin without driving it."
+ ]
+}

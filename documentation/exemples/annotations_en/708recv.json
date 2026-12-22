@@ -1,0 +1,20 @@
+{
+ "titre": "708recv.ga: receiving bytes from the PC",
+ "categorie": "Libraries",
+ "resume": "The reverse of `708serial.ga`: `recv` waits for a byte typed in the terminal and returns it on the stack. It reads pin 708.17 in 8N1, with the same bit time (`unext_baud`) and the same inverted line: idle, the pin is low, the start bit is high, a data bit of 1 is low.\n\nBit 17 of `io` copies the level of pin 17: when the pin goes high, the value read from `io` becomes **negative**, and that is what `-until` and `-if` test.",
+ "materiel": "Pin 708.17 = RX. B must point to `io`. To type on the keyboard you need `ga144_terminal.py` (the GA144 Terminal command): `ga --port` only listens.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "words to include in node 708",
+   "code": {
+    "recv": "**`recv ( - n )`**\n\n1. `@b begin drop @b -until drop`: reads `io` in a loop while the value is positive (pin low, line idle). It leaves on the rising edge of the **start bit**.\n2. `unext_baud 2/ for unext` waits half a bit, to land in the **middle** of the start bit: every following read will fall in the middle of a bit.\n3. `0 7 for _rxbit next`: an accumulator at 0, then 8 bits read by `_rxbit`.\n4. `_rxdelay` waits one more bit, up to the middle of the stop bit. Without it, a data bit of 0 (pin high) at the end of the byte would be taken for the start of the next byte.",
+    "_rxdelay": "Waits one bit time (`unext_baud` turns of `unext`).",
+    "_rxbit": "**`_rxbit ( n - n )`** waits one bit, shifts the accumulator one step to the right (`2/`), then reads `io`. If the value is negative (pin high = bit 0), `-if drop ;` drops the reading and returns the accumulator unchanged. Otherwise (pin low = bit 1), `drop 0x80 or` sets bit 7. Each bit enters through bit 7 and moves down one step per turn: after 8 turns, the first bit received (the least significant) is indeed in bit 0."
+   }
+  }
+ },
+ "a_retenir": [
+  "`-if` and `-until` test the **sign** of T (bit 17) without removing it from the stack: hence the `drop` after them.",
+  "While `send` is transmitting (about 4 bytes per word), `recv` is not listening: a byte arriving at that moment is lost."
+ ]
+}

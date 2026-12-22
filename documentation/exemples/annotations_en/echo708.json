@@ -1,0 +1,20 @@
+{
+ "titre": "echo708.ga: echoing every key",
+ "categorie": "Serial link and terminal",
+ "resume": "The PC → GA144 direction. Node 708 receives every byte typed in the terminal (pin 708.17) and sends it back to the PC as an 18-bit word (pin 708.1).",
+ "lancement": "GA144 Terminal (`python ga144_terminal.py COMx examples/echo708_.ga`), then type keys.",
+ "resultat": "The code of each key (for example 97 for “a”).",
+ "noeuds": {
+  "708": {
+   "role": "receives a byte, sends it back",
+   "code": {
+    "_debut": "The words `send`/`exit` (`708serial.ga`) and `recv` (`708recv.ga`).",
+    "main": "`io b!`: B = `io` for both libraries. `2 !b`: pin 708.1 driven low, the serial line idle. No `;`: we continue into `echo`.",
+    "echo": "`recv` waits for a byte, `send` sends it back, `drop` drops the rest left by `send`, `echo` starts again."
+   }
+  }
+ },
+ "a_retenir": [
+  "A byte arriving while `send` is transmitting is lost: type slowly, or see `echo18.ga` for whole words."
+ ]
+}

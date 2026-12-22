@@ -1,0 +1,76 @@
+{
+ "titre": "racecar.ga: a number that goes round the chip",
+ "categorie": "First steps",
+ "resume": "A ga-tools example that uses **all 144 nodes**. Each one is a wire (`wire`), and together they form a loop that winds through the whole chip. The number 1 (the “car”) goes round it forever. Node 517 passes it on and toggles pin 517.17 at each lap: the period of the signal measures the time of two laps (840 kHz according to the source, i.e. about 0.6 µs per lap and 4 ns per node).",
+ "lancement": "Compile then Send; measure 517.17 (J36.2) with an oscilloscope.",
+ "resultat": "A square wave on 517.17 (not checked here, it needs an oscilloscope).",
+ "noeuds": {
+  "517": {
+   "role": "starts the car and marks each lap",
+   "code": {
+    "pin": "**`pin ( v - )`**: B = `io` and writes v (pin high or low).",
+    "pass": "**`pass`**: B = west, reads the number from the south (A) and writes it to the west. This is the car passing through 517.",
+    "main": "`south a! west b! 1 !b`: A = south (the lap comes back that way), car 1 leaves to the west. We continue into `loop`.",
+    "loop": "One pass, pin high; one pass, pin low; and again. One period of the signal = two laps."
+   }
+  },
+  "1-16,202-216,402-416,602-616": {
+   "role": "even rows: west → east",
+   "code": {
+    "_debut": "`wire west east`: on rows 0, 2, 4, 6, the nodes pass the car to the east."
+   }
+  },
+  "102-116,302-316,502-516,701-716": {
+   "role": "odd rows: east → west",
+   "code": {
+    "_debut": "`wire east west`: on rows 1, 3, 5, 7, the car comes back to the west."
+   }
+  },
+  "17,217,417,617": {
+   "role": "turns at the east edge (going up)",
+   "code": {
+    "_debut": "`wire west north`: at the end of an even row, go up to the next row."
+   }
+  },
+  "117,317,717": {
+   "role": "turns at the east edge (entering an odd row)",
+   "code": {
+    "_debut": "`wire south west`: arriving from the south and leaving to the west."
+   }
+  },
+  "101,301,501": {
+   "role": "turns on the west side",
+   "code": {
+    "_debut": "`wire east north`: at the end of an odd row, go up."
+   }
+  },
+  "201,401,601": {
+   "role": "turns on the west side (entering an even row)",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "700": {
+   "role": "top left corner",
+   "code": {
+    "_debut": "`wire east south`: the car comes back down through column 0."
+   }
+  },
+  "600-100": {
+   "role": "column 0, going down",
+   "code": {
+    "_debut": "`wire north south`: column 0 brings the car back to the bottom."
+   }
+  },
+  "0": {
+   "role": "bottom left corner",
+   "code": {
+    "_debut": "`wire north east`: the loop starts again on row 0."
+   }
+  }
+ },
+ "a_retenir": [
+  "Node ranges accept lists (`1-16,202-216`) and columns (`600-100`).",
+  "Crossing a node with `@ !b` takes a few nanoseconds: the ports are much faster than the serial link."
+ ]
+}

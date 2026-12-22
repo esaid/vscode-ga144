@@ -1,0 +1,21 @@
+{
+ "titre": "fir708.ga: a FIR filter with the RAM copy of taps",
+ "categorie": "Analog (ADC, DAC, filters)",
+ "resume": "A finite impulse response (FIR) filter with 2 coefficients of 0.5: the average of the last two samples. The input alternates 100, 300, 100, 300 … and the filter removes the oscillation. The ROM word `taps` does not exist in 708: `require rom` adds its RAM copy, `r.taps`.",
+ "lancement": "Compile then Send.",
+ "resultat": "`50 200 200 200 200 200 200 200`.",
+ "noeuds": {
+  "708": {
+   "role": "filters and sends 8 outputs",
+   "code": {
+    "_debut": "Serial output library.",
+    "fir": "**`fir ( y x - y' x' )`**: `1 r.taps` (number of coefficients - 1), then the pairs coefficient, memory cell: `0x10000` (0.5, with 0x20000 = 1.0) and the cell where the filter keeps the previous sample. `r.taps` reads these pairs right after the call and then returns to the **caller** of `fir`: nothing may follow the table.",
+    "main": "`io b!`, first input 100. 8 times: `0 over fir` (y = 0, x = the input), `drop` drops x', `send drop` sends y. Then `0x148 or`: 100 exclusive-or 0x148 = 300, and the other way round, which makes the input alternate. The first result is 50, because the previous sample was 0.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "`or` is an **exclusive or** on the F18A: `x 0x148 or` alternates between two values whose exclusive or is 0x148."
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "titre": "ganglia.ga: messages routed by their path (Ganglia Mark 2)",
+ "categorie": "Ganglia (AN017)",
+ "resume": "Ganglia Mark 2 (GreenArrays application note AN017): a network of nodes, the **ganglia**, that carry a **frame** to a distant node. The frame itself describes its path. At the end, the payload is executed by the destination node, then the reply words come back along the same path.\n\nHere the ganglia are 601, 602, 603, 604 and 502. Node 701 sends three frames:\n1. path E3 (601 → 602 → 603 → 604) and delivery to 605, which reads its RAM[2]: **333**;\n2. path E1 then S1 (601 → 602 → 502, a turn) and delivery to 402, which reads its RAM[1]: **222**;\n3. same path as 1: write 777 into RAM[10] of 605, then read it back: **777**.\n\nThe destinations 605 and 402 have **no code** apart from `warm` and a table of values. The payload is made of port-execution instructions, as in `port-execution.ga`.\n\n**Frame format**: `[focus call] [call pump] [replies - 1] [payload - 1] [path words …] [payload …]`. A path word is `(0x20000 if last) | n << 2 | direction`, with n = the number of ganglia to go through in that direction (E 0, W 1, N 2, S 3). The direction of the last word is also that of the delivery.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/ganglia_.ga --both` (Host only). File written by `source_python/gen_ganglia.py`: modify the generator, not this file.",
+ "resultat": "`111 150 333 222 777` (111 = alive, 150 = marker after the first frame).",
+ "noeuds": {
+  "601": {
+   "role": "entry ganglion (receives the frames from 701)",
+   "code": {
+    "tbl": "Table of 4 words at address 0, one per direction (E, W, N, S). Each one is the instruction **`call <port>`** towards the neighbour in that direction, for example 74101 = 0x12175 = `call 0x175` (the east port of 601). Sent to that neighbour, this word **focuses** it: the neighbour, which waits in `warm`, executes this `call` and starts executing what arrives through that port, since a link has the same port address on both sides. The 9 low bits of the word are also the address of the port, which `aim` puts into B. The values depend on the node: `gen_ganglia.py` computes them.",
+    "aim": "**`aim ( w - w c )`** aims at the neighbour given by the 2 low bits of the path word `w`. `dup 3 and b!`: B = the index in the table (0 to 3). `@b` reads the word `call <port>`. `dup b!`: B = that port (only the 9 low bits matter). `!b` sends the `call` to the neighbour, which is now focused on us. `0x12022` pushes `call 0x22`, that is **`call pump`** (`pump` is at address 0x22 in every ganglion), to be sent next.",
+    "path": "**`path`** copies the rest of the path to the neighbour: `dup !b` sends the current path word. If it has bit 17 (negative = last), `-if drop ;` ends. Otherwise `drop @`, the next word is read on the arrival port A and we start again.",
+    "payload": "**`payload`**: `pop for @ !b unext` copies the words of the payload (counter taken from the return stack) from the arrival port (A) to the neighbour (B). `pop for @b ! unext` passes the **reply** words in the other direction, from the neighbour to the arrival port. The ganglion stays there until the reply has come back.",
+    "whither": "**`whither`**: the frame goes further. `0x3FFFC +` subtracts 4 from the path word, i.e. n - 1: one ganglion fewer to go through. `aim` focuses the neighbour, then `!b` sends it `call pump`, `pop !b pop !b` send it the two counters (a copy of each), `path` copies the path, `payload` the payload and the reply.",
+    "deliver": "**`deliver`**: we are the last ganglion, and the targeted neighbour is the **destination**. `aim` focuses it, but `drop` drops the `call pump`: the destination is not a ganglion, it will execute the payload directly. `pop drop pop drop` drops the copies of the counters that served for the next header, then `payload`.",
+    "turn": "**`turn`** reads a path word. If there are still ganglia to go through (`0xFFC and` non-zero): `whither`. Otherwise, if it is the last word (negative): `deliver`. Otherwise (n = 0 and not last): it is dropped and the next one is read; this is how one turns on the spot. `if` and `-if` do not remove T: hence the `dup` and `drop`.",
+    "pump": "**`pump`**, called by the `call pump` that arrives on the port. `pop a!`: the return address of this call **is** the arrival port, which becomes A. `@ dup push` and `@ dup push` read the two counters (replies, payload) and keep a copy of them, then `push push` stores them. The return stack then holds: replies, payload (for `payload`), payload, replies (for the next header). Then `turn`.\n\nPitfall: `turn` must be **the last word** of `pump` (a jump). A call would add a return address above the counters, and `pop !b` would send this address instead of a counter.",
+    "main": "`warm`: wait on all ports. A frame starts with a `call <port>` that this node executes."
+   }
+  },
+  "602": {
+   "comme": "601",
+   "role": "ganglion (same code, table specific to node 602)"
+  },
+  "603": {
+   "comme": "601",
+   "role": "ganglion (same code, table specific to node 603)"
+  },
+  "604": {
+   "comme": "601",
+   "role": "ganglion: delivers frames 1 and 3 to the east (605)"
+  },
+  "502": {
+   "comme": "601",
+   "role": "ganglion: delivers frame 2 to the south (402)"
+  },
+  "605": {
+   "role": "destination, without code (frames 1 and 3)",
+   "code": {
+    "dat": "Four values at addresses 0 to 3: 111, 222, 333, 444. Frame 1 reads RAM[2] = 333, frame 3 writes 777 into RAM[10] then reads it back.",
+    "main": "`warm`. The payload arrives through the port of 604 and executes here: `@p a!` + address, then `@+ !p` to read (the value goes back through the port) or `@p !+` + value to write."
+   }
+  },
+  "402": {
+   "role": "destination, without code (frame 2)",
+   "code": {
+    "dat": "Same values; frame 2 reads RAM[1] = 222.",
+    "main": "`warm`, the payload arrives from the north (502)."
+   }
+  },
+  "701": {
+   "role": "source: sends the frames, forwards the replies to 708",
+   "code": {
+    "fr": "The three frames, 29 words from address 0. Frame 1 (addresses 0 to 7):\n- `74005` = 0x12115 = `call 0x115`: focuses 601 on its north port, towards 701;\n- `73762` = 0x12022 = `call pump`;\n- `0`: 1 reply word;\n- `2`: 3 payload words;\n- `131084` = 0x2000C: last path word, n = 3, direction E;\n- payload: `19122` = `@p a!`, then `2`, then `31154` = `@+ !p`.\n\nFrame 2 (addresses 8 to 16): path `4` (E, n = 1), then `131079` = 0x20007 (last, S, n = 1); the payload reads address 1.\n\nFrame 3 (addresses 17 to 28): 7 payload words, `@p a!` 10, `@p !+` (22706) 777, then `@p a!` 10 and `@+ !p`.",
+    "rx": "**`rx`** reads the reply word coming back from 601 (`south a! @`), forwards it to 708 (`east b! !b`), then sets B back to the south for the next frame.",
+    "main": "Marker `111`. Then frame 1: `south b! 0 a! 7 for @+ !b next`, 8 words read from RAM and sent to 601. Marker `150`. `rx` reads the reply.\n\nFrame 2: 9 words from address 8. Frame 3: 12 words from address 17. One reply read after each.\n\nOnly one frame at a time: as long as the reply has not been read, 601 stays in `payload`, and a new frame would stay blocked."
+   }
+  },
+  "702-707": {
+   "role": "wires from 701 to 708",
+   "code": {
+    "_debut": "`wire west east`: copies from west to east (ga-tools directive)."
+   }
+  },
+  "708": {
+   "role": "sends the 5 words to the PC",
+   "code": {
+    "send": "`send` with a fixed delay of 960 turns per bit (the Host chip of the EVB002 is 6 % too fast).",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on pin 708.1.",
+    "exit": "End code for the PC.",
+    "main": "5 words: 111, 150, 333, 222, 777. Then `exit` and `halt`.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "An idle node (`warm`) that receives a `call <port>` **focuses** on that port: this is the basic building block, for ganglia as well as for destinations.",
+  "**One frame in progress per source**: the reply must be read before sending the next one.",
+  "If two frames wait **at the same time** on two ports of a ganglion that returns to `warm`, the multiport read mixes them. The fix is an idle loop that polls `io` and reads a single port: see `ganglia_poll.ga` and `ganglia_croise4_poll.ga`.",
+  "For a reply of several words, see `ganglia_multi.ga`; for paths that cross, `ganglia_croise*.ga`."
+ ]
+}

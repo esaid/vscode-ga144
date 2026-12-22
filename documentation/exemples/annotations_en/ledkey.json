@@ -1,0 +1,45 @@
+{
+ "titre": "ledkey.ga: a key turns the LED on or off, through wires",
+ "categorie": "LED, button and pins",
+ "resume": "Every key typed in the terminal toggles the LED on pin 500.17. Node 708 receives the key, sends it back to the PC (echo), then passes it down to node 500 through a chain of **wire** nodes: 708 → 608 → 508 → 507 … 501 → 500. Each wire copies everything that arrives from one port to the other. Compare with `relayled.ga`, which does the same with the ROM `relay`.",
+ "lancement": "GA144 Terminal (`python ga144_terminal.py COMx examples/ledkey_.ga`).",
+ "resultat": "The echo of each key, and the LED changing state.",
+ "noeuds": {
+  "708": {
+   "role": "receives the keys, sends the echo, passes them south",
+   "code": {
+    "_debut": "Serial libraries: output and input.",
+    "main": "`io b!` (B = `io`), `2 !b` (output line idle), `south a!` (A = towards 608). We continue into `loop`.",
+    "loop": "`recv` waits for a key, `dup send drop` sends a copy to the PC, `!` sends the code to 608, then again."
+   }
+  },
+  "608": {
+   "role": "wire north → south",
+   "code": {
+    "_debut": "`wire north south`: ga-tools directive, A = north and B = south at load time, then `@ !b` in a loop."
+   }
+  },
+  "508": {
+   "role": "wire north → west (the turn)",
+   "code": {
+    "_debut": "`wire north west`: reads 608, writes to 507."
+   }
+  },
+  "501-507": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`: each node from 507 to 501 copies from east to west."
+   }
+  },
+  "500": {
+   "role": "toggles the LED at each word received",
+   "code": {
+    "main": "`io b!`, `east a!` (A = towards 501), `0x20000` = LED off. We continue into `toggle`.",
+    "toggle": "`@ drop` waits for a word (the key, its value does not matter). `0x10000 or` (exclusive or) toggles bit 16: `10` ↔ `11`, LED off ↔ on. `dup !b` writes to `io` keeping the state, then again."
+   }
+  }
+ },
+ "a_retenir": [
+  "`wire` makes a wire without writing code. A range `node 501-507` applies the same directive to all the nodes of the range."
+ ]
+}

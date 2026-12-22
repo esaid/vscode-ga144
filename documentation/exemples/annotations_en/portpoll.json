@@ -1,0 +1,38 @@
+{
+ "titre": "portpoll.ga: checking whether a neighbour is writing, without waiting for it",
+ "categorie": "First steps",
+ "resume": "Normally, a node that reads a port sleeps until the neighbour writes. Here node 608 keeps working (it counts) and now and then looks in the `io` register to see whether its neighbour 607 is writing. It reads the port only if there is something.\n\nThe status bits of `io` (F18A databook): Rw = bit 15, Dw = 13, Lw = 11, Uw = 9; a bit is 1 when the neighbour on that port is writing. right/down/left/up depend on the node: for 608 (even row and column), the west (607) is `left`, hence the mask 0x800.",
+ "lancement": "Compile then Send.",
+ "resultat": "Pairs: number of turns counted while waiting, then the value read (1, 2, 3 …).",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC everything that comes from 608",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b!`, `south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "607": {
+   "role": "writes 1, 2, 3 … roughly once per millisecond",
+   "code": {
+    "_debut": "`/a east`: ga-tools directive, A = east (towards 608) at load time.",
+    "main": "Counter at 0, then `loop`.",
+    "loop": "`1 . +` increments, `dup !` writes to 608 (waits until 608 reads), then about 1 ms of waiting (200 × 2080 `unext` turns)."
+   }
+  },
+  "608": {
+   "role": "counts while waiting, reads when 607 writes",
+   "code": {
+    "_debut": "`/b io`: B = `io` at load time.",
+    "report": "**`report ( n - )`**: sends the number of turns to the north (708), reads the value from the west (607), sends it to the north.",
+    "main": "`west a!`, counter at 0. We continue into `poll`.",
+    "poll": "`1 . +`: the “work” done while waiting. `@b 0x800 and` reads `io` and keeps the Lw bit. If it is not zero (607 is writing), `report` then `main` (counter reset to 0). Otherwise `drop poll`."
+   }
+  }
+ },
+ "a_retenir": [
+  "The pending-write bits of `io` make it possible to do something else while waiting, or to choose **one** port to read among several (that is the idle loop of `ganglia_poll.ga`).",
+  "The right/down/left/up name of a port depends on the parity of the row and the column; north/east/south/west do not."
+ ]
+}

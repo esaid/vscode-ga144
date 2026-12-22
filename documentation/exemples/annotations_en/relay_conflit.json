@@ -1,0 +1,49 @@
+{
+ "titre": "relay_conflit.ga: two relay packets waiting at the same node",
+ "categorie": "Relay (ROM relay)",
+ "resume": "Experiment: does the multiport read flaw seen with Ganglia (`ganglia_croise4.ga`) also exist with `relay`? Node R = 704 is the end of a relay chain (0 hops). Two sources each send it a packet `[a relay] 0 1 [@p !b] v`: 703 from the west (111) and 604 from the south (222).\n\nR waits 0.9 s before its `warm`, so that both packets are **already waiting together** on its ports. `warm` reads all the ports in a single read; with two writers, the word read is wrong.\n\nWritten by `source_python/gen_relay_conflit.py`.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10). Only the Host is used.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/relay_conflit_.ga`.",
+ "resultat": "With the wait: a wrong value (238, seen twice) instead of 111 and 222. Without the wait, or with a single packet: `111 222`, correct.",
+ "noeuds": {
+  "704": {
+   "role": "R: end of the chain, delayed",
+   "code": {
+    "main": "B = east (towards 705, the path to the PC), 0.9 s wait, then `warm`: at that moment two writers are already waiting."
+   }
+  },
+  "703": {
+   "role": "source A (west of R, value 111)",
+   "code": {
+    ">relay": "Sends the instruction word `a relay` (A = the port towards R).",
+    ">store": "Sends `@p !b` then the value: R will write it to the east.",
+    "main": "Waits 0.3 s (for the whole chip to be loaded), A = east (R), then the packet: `a relay`, 0 hops, size - 1 = 1, `@p !b` 111.",
+    "halt": "Endless loop."
+   }
+  },
+  "604": {
+   "comme": "703",
+   "role": "source B (south of R, A = north, value 222)"
+  },
+  "705-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`: from R to 708."
+   }
+  },
+  "708": {
+   "role": "sends 2 words to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "`io b! west a!`, then the words received from 707 are sent to the PC, then `exit`.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "`relay` ends with `a push a! ;`: it keeps executing from the port that fed it. The idle loop polling `io`, which fixes the problem for Ganglia, therefore does not apply as is to `relay`. Simple rule: only one upstream neighbour per node of a relay chain."
+ ]
+}

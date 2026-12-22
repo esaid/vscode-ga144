@@ -1,0 +1,57 @@
+{
+ "titre": "flashwriter.ga: PC ↔ flash bridge for ga144_flash.py",
+ "categorie": "Flash memory and SRAM",
+ "resume": "Program loaded by `ga144_flash.py` (and by the Flash button) to write or read back the SPI flash. The PC sends raw SPI **transactions**, and the GA144 executes them and returns what it read:\n- PC → 708 (2 bytes per 16-bit word, high byte first) → 707 → 706 → 705 (flash);\n- reply: 705 → 605 → 606 → 607 → 608 → 708 → PC (4 bytes per word, like `send`).\n\nFor each transaction, 705 first sends WREN (06h, write enable) and deselects the flash at the end, which starts a program or erase operation. The PC polls the status register (05h) to wait for completion.",
+ "materiel": "Jumper J26 in place.",
+ "lancement": "Used by `python ga144_flash.py COMx write|dump|id|erase …`.",
+ "noeuds": {
+  "705": {
+   "role": "executes the SPI transactions",
+   "code": {
+    "sel": "**`sel`**: deselects then selects the flash again (`0 select`), which ends the current command.",
+    "in": "**`in ( d n - d )`**: if n > 0, reads n 16-bit words (16 × `rbit ibit`) and sends them south one by one.",
+    "main": "`io b!`, clock half-period 5. We continue into `loop`.",
+    "loop": "`0x1800 select 8obits drop sel`: sends WREN (06h placed in the high bits, where `8obits` takes them), then ends this command. Reads from 706 (A = east) nout - 1 then nout 16-bit words, each shifted by 2 to bring its bit 15 to bit 17, and sent as two bytes. Reads nin, sends it back to the south, reads nin words, sends 0 to finish, deselects the flash. And again."
+   }
+  },
+  "706-707": {
+   "role": "wires east → west (from 708 to 705)",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "605": {
+   "role": "wire north → east",
+   "code": {
+    "_debut": "`wire north east`."
+   }
+  },
+  "606-607": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "608": {
+   "role": "wire west → north",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "708": {
+   "role": "receives the transactions, sends the replies back",
+   "code": {
+    "send": "A copy of `send` (`708serial.ga`), written here to keep control of the space used.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1, bit time `unext_baud`.",
+    "<<8": "Shifts left by 8 bits.",
+    "word": "**`word ( - w )`**: two bytes received, high byte first.",
+    "main": "`io b!`, `2 !b` (output line idle). We continue into `loop`.",
+    "loop": "Reads n - 1 then n words from the PC and forwards them to 707 (A = west). Then reads from the south the number of reply words and sends to the PC that number plus one words (the data, then the final 0)."
+   }
+  }
+ },
+ "a_retenir": [
+  "The PC keeps all the logic (commands, addresses, waiting for the end of a write); the GA144 only does the electrical side of SPI. This makes it easier to evolve."
+ ]
+}

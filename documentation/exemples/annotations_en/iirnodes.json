@@ -1,0 +1,23 @@
+{
+ "titre": "iirnodes.ga: IIR high-pass filter on two nodes",
+ "categorie": "I2S audio (INMP441 microphone)",
+ "resume": "Include file (not a complete program): a 200 Hz high-pass filter for the I2S microphone (15510 samples per second), in two first-order sections, one per node (216 then 215):\n\n  y = k × (y + x - previous x), with k = exp(-2π × 200 / 15510) = 0.92217 = 120870 / 0x20000.\n\nIt removes the DC component and the low frequencies of the microphone. For another cut-off frequency F, replace both constants with 131072 × exp(-2π F / 15510). Used by `i2sfilt.ga`, `i2sled.ga` and `spectre.ga`.",
+ "noeuds": {
+  "216": {
+   "role": "1st section: reads from the east, writes to the west",
+   "code": {
+    "_debut": "`/b west`: B = towards 215.",
+    "main": "The initial stack: y = 0 and -previous x = 0. We continue into `flt`.",
+    "flt": "**`flt ( y -xp - y' -x )`**: `east a! @` reads a sample, `2/` divides it by 2 so that nothing overflows afterwards. `dup - 1 . +` computes -x (two's complement), `push` keeps it for the next turn. `. + . +`: y + x - xp. `120870 *.17` multiplies by k (ROM `*.17`: fractional multiplication, 0x20000 = 1.0), `push drop pop` cleans the stack. `dup !b` sends y' to 215, `pop` puts -x back on the stack. `*.17` changes A: it is set back to `east` at each sample."
+   }
+  },
+  "215": {
+   "role": "2nd section, same calculation without the division by 2",
+   "code": {
+    "_debut": "`/b west`: B = towards 214 (the rest of the chain).",
+    "main": "y = 0, -xp = 0.",
+    "flt": "Same calculation as 216, without the `2/`."
+   }
+  }
+ }
+}

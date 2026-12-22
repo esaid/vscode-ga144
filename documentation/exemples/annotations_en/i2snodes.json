@@ -1,0 +1,36 @@
+{
+ "titre": "i2snodes.ga: I2S receiver for the INMP441 microphone",
+ "categorie": "I2S audio (INMP441 microphone)",
+ "resume": "Include file: reads an INMP441 digital microphone over I2S, about 15600 samples per second. Three nodes, one per pin:\n- 417 is the **master**: it sets the pace of everything and drives WS (left/right) on its pin 417.17;\n- 517 copies the SCK clock that 417 sends it onto 517.17;\n- 317 reads the data SD on 317.17, one bit at each signal from 417, and assembles the 18 most significant bits of each 24-bit word.\n\n317 writes each (signed) sample to its south port (towards 217). The application must read **all** of them: if nobody reads, the whole chain stops.",
+ "materiel": "SCK = 517.17 (pin 60, J21.3), WS = 417.17 (pin 59, J21.4), SD = 317.17 (pin 52, J21.5). L/R and GND of the microphone to ground, VDD of the microphone at 1.8 V only.",
+ "noeuds": {
+  "517": {
+   "role": "SCK clock",
+   "code": {
+    "_debut": "`/a south` (A = towards 417), `/b io`.",
+    "main": "`@ !b`: writes to `io` every clock level received from 417, forever."
+   }
+  },
+  "317": {
+   "role": "SD data: assembles the samples",
+   "code": {
+    "_debut": "`/a north` (A = towards 417), `/b io`. `/io 0x10000`: weak pull-down, because SD is high impedance half of the time (the microphone only talks on the left channel).",
+    "main": "`dup or` sets the accumulator to 0 (`or` = exclusive or). 18 times: `@ drop` waits for the signal of 417 (just after a rising edge of SCK), `2*` shifts, `@b -if … then` adds 1 if SD is high (bit 17 of `io`). Then `south b! !b io b!`: sends the sample south and sets B back to `io`."
+   }
+  },
+  "417": {
+   "role": "master: clocks SCK, WS and the reading",
+   "code": {
+    "_debut": "`/b io`: B = `io`, for the WS pin.",
+    "half": "Half a period of SCK (191 `unext` turns, about 0.5 µs).",
+    "tick": "One period of SCK: sends “low” then “high” to 517 (A = north).",
+    "sbit": "One period of SCK, and after the rising edge sends a word to 317 (A = south): this is when 317 reads SD.",
+    "first": "**`first ( w - )`**: first period of a half frame. WS changes while SCK is low (`!b` writes the level of WS to the `io` of 417).",
+    "main": "Left channel, WS low: `first`, 18 reads (`sbit`), 13 periods without a read: 32 periods. Right channel, WS high: `first` and 31 periods. 64 SCK per frame, and the most significant bit arrives one period after WS changes, as I2S requires."
+   }
+  }
+ },
+ "a_retenir": [
+  "The nodes are **synchronised by their ports**: 517 and 317 do nothing without a word from 417, and 417 waits until they have read it. No shared clock is needed."
+ ]
+}

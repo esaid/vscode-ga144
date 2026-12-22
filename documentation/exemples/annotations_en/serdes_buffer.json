@@ -1,0 +1,63 @@
+{
+ "titre": "serdes_buffer.ga: a delay line as a SERDES buffer",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "The SERDES has no flow control: every word must be read at once. 701 has only 64 words of RAM and could keep only about ten words. Here the Target sends a burst of 150 pseudo-random words, and 701 pushes each one as soon as it arrives into a **delay line** (application note AB005, see `delayline.ga`) made of nodes 702, 703 and 704: 3 × 64 = 192 words.\n\n191 dummy words pushed afterwards flush the line. Node 705 reads the output, drops the first 192 words (the old content of the RAMs), compares the next 150 with the generator and prints the error mask and 150.\n\nPace of the Target: `dly` 12 (about 70 ns per word) and 10 work, 8 and below hang (701 can no longer keep up).",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10). The Target is loaded through the synchronous link.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/serdes_buffer_.ga --both`.",
+ "resultat": "`Host: 200 201 0 150` (0 = no error).",
+ "noeuds": {
+  "host:701": {
+   "role": "receives the SERDES, fills the line",
+   "code": {
+    "rcv": "**`rcv ( - n )`**: reads a word on the `up` port (the SERDES); `0x3FFFE … or or` removes the idle level of the line to recover the word sent.",
+    "lis": "**`lis`**: puts the SERDES in listening mode: `io` = 0x15555, then 0x3FFFE written to `data` (the line idle).",
+    ">dly": "**`>dly ( n )`**: pushes n into the line (B = 702): the instruction word W1 (0x9D0A), n, then W2 (0x9822).",
+    "main": "Listens immediately (before the Target sends), drops the first word, pushes the 150 words received, then 192 zeros to flush the line."
+   }
+  },
+  "host:702-704": {
+   "role": "delay line (3 × 64 words)",
+   "code": {
+    "main": "B = east, A = 0, the west port on the return stack, then 10 words W2 W1 …: `;` jumps into the west port, and the node then only executes what arrives (see `delayline.ga`)."
+   }
+  },
+  "host:705": {
+   "role": "reads the output and checks",
+   "code": {
+    "ran": "**`ran ( n - n )`**: pseudo-random generator (shift register, polynomial 0x2CD81), the same on both sides.",
+    "swap": "`swap` does not exist in ga-tools.",
+    "<dly": "**`<dly ( - n )`**: reads a word at the output of the line (A = west): W1, the word, W2.",
+    "main": "Marker 200, drops 192 words, marker 201. Then compares 150 words with the generator (seed 12345), accumulating the wrong bits. Sends the mask and 150."
+   }
+  },
+  "host:706-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "sends 4 words to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "`io b! west a!`, then the words received from 707 are sent to the PC, then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "target:1": {
+   "role": "sends a burst of 150 words",
+   "code": {
+    "ran": "**`ran ( n - n )`**: pseudo-random generator (shift register, polynomial 0x2CD81), the same on both sides.",
+    "dly": "Pace: 12 and 10 work, 8 and below lose words.",
+    "gap": "Wait after the first word.",
+    "wait": "About 1.8 s: the Host must be loaded and listening.",
+    "tx": "First word in `data`, transmission, then 150 words of the generator on `up`.",
+    "main": "`wait tx stop`.",
+    "stop": "Endless loop."
+   }
+  }
+ }
+}

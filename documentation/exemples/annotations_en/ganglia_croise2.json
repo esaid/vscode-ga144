@@ -1,0 +1,103 @@
+{
+ "titre": "ganglia_croise2.ga: two sources, two frames in flight crossing at 505",
+ "categorie": "Ganglia (AN017)",
+ "resume": "Two sources each have a frame in progress at the same time:\n- A leaves from 701: 601 then S1 E4 (601 → 501 → 502 → 503 → 504 → 505), delivery to the east to 506: **333**;\n- B leaves from 705: 605 then S2 (605 → 505 → 405), delivery to the south to 305: **555**.\n\nThey cross at 505. 701 writes 111 to the east; wires 702 to 704 carry it to 705, which launches B at once. 701 waits D turns before A. 705 waits H turns before reading the reply of B, and during that time B occupies 505.\n\nWritten by `source_python/gen_ganglia_croise2.py [--delai D] [--hold H]` (D = 0..3000 and H = 0..250000 all give the right result). Control: with `--hold -1` (705 never reads the reply of B), only 111 is printed, since A really waits behind B.",
+ "materiel": "EVB002 board: Host only (COM8).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/ganglia_croise2_.ga --both`",
+ "resultat": "`111 333 555`.",
+ "noeuds": {
+  "601": {
+   "role": "entry ganglion of A",
+   "code": {
+    "tbl": "Table of the 4 words `call <port>` (E, W, N, S) specific to this node, at address 0. These words focus the targeted neighbour and give the address of its port. See `ganglia.ga` for the details of each word of the ganglion.",
+    "aim": "**`aim ( w - w c )`** aims at the neighbour given by the 2 low bits of the path word `w`. `dup 3 and b!`: B = the index in the table (0 to 3). `@b` reads the word `call <port>`. `dup b!`: B = that port (only the 9 low bits matter). `!b` sends the `call` to the neighbour, which is now focused on us. `0x12022` pushes `call 0x22`, that is **`call pump`** (`pump` is at address 0x22 in every ganglion), to be sent next.",
+    "path": "**`path`** copies the rest of the path to the neighbour: `dup !b` sends the current path word. If it has bit 17 (negative = last), `-if drop ;` ends. Otherwise `drop @`, the next word is read on the arrival port A and we start again.",
+    "payload": "**`payload`**: `pop for @ !b unext` copies the words of the payload (counter taken from the return stack) from the arrival port (A) to the neighbour (B). `pop for @b ! unext` passes the **reply** words in the other direction, from the neighbour to the arrival port. The ganglion stays there until the reply has come back.",
+    "whither": "**`whither`**: the frame goes further. `0x3FFFC +` subtracts 4 from the path word, i.e. n - 1: one ganglion fewer to go through. `aim` focuses the neighbour, then `!b` sends it `call pump`, `pop !b pop !b` send it the two counters (a copy of each), `path` copies the path, `payload` the payload and the reply.",
+    "deliver": "**`deliver`**: we are the last ganglion, and the targeted neighbour is the **destination**. `aim` focuses it, but `drop` drops the `call pump`: the destination is not a ganglion, it will execute the payload directly. `pop drop pop drop` drops the copies of the counters that served for the next header, then `payload`.",
+    "turn": "**`turn`** reads a path word. If there are still ganglia to go through (`0xFFC and` non-zero): `whither`. Otherwise, if it is the last word (negative): `deliver`. Otherwise (n = 0 and not last): it is dropped and the next one is read; this is how one turns on the spot. `if` and `-if` do not remove T: hence the `dup` and `drop`.",
+    "pump": "**`pump`**, called by the `call pump` that arrives on the port. `pop a!`: the return address of this call **is** the arrival port, which becomes A. `@ dup push` and `@ dup push` read the two counters (replies, payload) and keep a copy of them, then `push push` stores them. The return stack then holds: replies, payload (for `payload`), payload, replies (for the next header). Then `turn`.\n\nPitfall: `turn` must be **the last word** of `pump` (a jump). A call would add a return address above the counters, and `pop !b` would send this address instead of a counter.",
+    "main": "`warm`: wait on all ports. A frame starts with a `call <port>` that this node executes."
+   }
+  },
+  "501": {
+   "comme": "601",
+   "role": "ganglion (A)"
+  },
+  "502": {
+   "comme": "601",
+   "role": "ganglion (A)"
+  },
+  "503": {
+   "comme": "601",
+   "role": "ganglion (A)"
+  },
+  "504": {
+   "comme": "601",
+   "role": "ganglion (A)"
+  },
+  "505": {
+   "comme": "601",
+   "role": "ganglion where A and B cross; delivers A to the east (506)"
+  },
+  "605": {
+   "comme": "601",
+   "role": "entry ganglion of B"
+  },
+  "405": {
+   "comme": "601",
+   "role": "ganglion (B): delivers to the south (305)"
+  },
+  "506": {
+   "role": "destination, without code",
+   "code": {
+    "dat": "111, 222, 333.",
+    "main": "`warm`: frame A reads RAM[2] = 333."
+   }
+  },
+  "305": {
+   "role": "destination, without code",
+   "code": {
+    "dat": "111, 444, 555.",
+    "main": "`warm`: frame B reads RAM[2] = 555."
+   }
+  },
+  "701": {
+   "role": "source A",
+   "code": {
+    "fr": "Frame A: `7` (S1) then `131088` (last, E4), read of address 2. Codes used in the frames: `74005` = `call 0x115` (focuses the neighbouring ganglion), `73762` = `call pump`, `19122` = `@p a!`, `31154` = `@+ !p` (read and send back), `22706` = `@p !+` (write). A path word is `(0x20000 if last) | n << 2 | direction` (E 0, W 1, N 2, S 3).",
+    "main": "Marker 111 to the east (it triggers 705), wait D (500 `unext` turns here), frame A to 601, reads the reply and forwards it to the east."
+   }
+  },
+  "702-704": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`: from 701 to 705."
+   }
+  },
+  "705": {
+   "role": "source B",
+   "code": {
+    "fr": "Frame B: `131083` (last, S2), read of address 2.",
+    "main": "Waits for 111 from the west, sends B to 605 (B = south), waits H (100000 turns here), reads the reply of B and keeps it. Then forwards 111 and the reply of A, and finally its own."
+   }
+  },
+  "706-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "708": {
+   "role": "sends 3 words to the PC (COM8)",
+   "code": {
+    "send": "`send` with a fixed delay of 960 turns per bit (the Host chip of the EVB002 is 6 % too fast).",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on pin 708.1.",
+    "exit": "End code for the PC.",
+    "main": "3 words, `exit`, `halt`.",
+    "halt": "Endless loop."
+   }
+  }
+ }
+}

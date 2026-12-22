@@ -1,0 +1,21 @@
+{
+ "titre": "600serial.ga: serial output from node 600",
+ "categorie": "Libraries",
+ "resume": "A variant of `708serial.ga` for node 600: the word is sent on pin 600.17, which must be wired to the asynchronous serial input of port C of the board (J30.4 to J23.11). Same 4 bytes per word and same inverted line. An old library: it has no `node` line and does not compile on its own. Include it in `node 600`, with B = `io`.",
+ "materiel": "Wire between J30.4 (pin 600.17) and J23.11 (asynchronous input of port C).",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "words to include in node 600",
+   "code": {
+    "val": "**`val ( b - b v )`**: the level to write to `io` for one bit. Bit 1: `0x20000` (pin 17 driven low). Bit 0: `0x30000` (driven high). The line is inverted like the one of 708. `if` does not drop the flag, hence the `drop` in `out1`.",
+    "out18": "Like `send`: the code byte 0, then 3 bytes of the word, continuing into `out8`.",
+    "out8": "One byte: start, 8 bits (least significant first), stop (the final `1`, continuing into `out1`).",
+    "out1": "Writes the level of the bit to `io`, drops the bit, waits one bit time (`unext_baud`).",
+    "exit": "The code byte 1: end, for the PC."
+   }
+  }
+ },
+ "a_retenir": [
+  "Pins 17 of 600 and of 708 are driven by the same bits 17-16 of `io`; here one only has to prepare `0x20000` / `0x30000` instead of `2` / `3` for pin 1."
+ ]
+}

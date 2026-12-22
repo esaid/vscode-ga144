@@ -1,0 +1,47 @@
+{
+ "titre": "multiport.ga: sleeping on two ports at once",
+ "categorie": "First steps",
+ "resume": "A “multiport” address designates several ports at once: `0x1F5` = `r-l-` = right and left. A read at this address puts node 608 to sleep until **one** of its neighbours 607 or 609 writes.\n\n**Part 1**: 608 gives each neighbour a delay in ms; each one waits for its delay then answers 100 × sender + delay (1 = 607, 2 = 609). The answers arrive in the order of the delays: `201 102 101 202 201 102 101 202`.\n\n**Part 2**: the rule “only one neighbour writes at a time” is broken. 607 writes 255 and 609 writes 3840 before 608 reads even once. 608 sends what it read, then the write requests still pending (0 = both writes were taken, and one of them is lost).",
+ "lancement": "Compile then Send.",
+ "resultat": "`201 102 101 202 201 102 101 202`, then the mixed value and the state of the pending writes.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC what comes from 608",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b!`, `south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "607": {
+   "role": "left neighbour: answers after a delay",
+   "code": {
+    "_debut": "`/a east`: A = towards 608.",
+    "ans": "**`ans`**: reads a delay d, waits d ms (`d-1 for 200 × 2080 unext`), writes 100 + d.",
+    "main": "Four answers, then `@ drop` waits for the signal of part 2, writes 255 and goes to sleep (`warm`)."
+   }
+  },
+  "609": {
+   "role": "right neighbour: the same, 200 + d, then 3840",
+   "code": {
+    "_debut": "`/a west`: A = towards 608.",
+    "ans": "As in 607, with 200 + d.",
+    "main": "Four answers, then 3840 in part 2."
+   }
+  },
+  "608": {
+   "role": "listens to both ports with a single read",
+   "code": {
+    "_debut": "`/b io`: B = `io`.",
+    "out": "Sends a word to the north (708).",
+    "rd": "`0x1F5 a! @`: multiport read, the node sleeps until 607 **or** 609 writes. The word read is sent to 708.",
+    "round": "**`round ( left right - )`**: sends a delay to 609 (east) and one to 607 (west), then reads both ports twice.",
+    "main": "Four rounds with delays 1 and 2 swapped. Then the signal of part 2 (0 to both neighbours), 1 ms of waiting so that both write, a single read `rd`, and the state of bits Rw and Lw of `io` (`@b 0x8800 and`)."
+   }
+  }
+ },
+ "a_retenir": [
+  "A multiport read is safe only if **a single** neighbour writes at a time: two simultaneous writers give a mixed word and a lost write. This is the flaw of `warm` seen in `relay_conflit.ga` and `ganglia_croise4_conflit.ga`.",
+  "With three ports (`r-lu` = 0x1E5), the values read were wrong on this board, cause unknown."
+ ]
+}

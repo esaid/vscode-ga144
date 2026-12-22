@@ -1,0 +1,28 @@
+{
+ "titre": "fibonacci.ga: two nodes working together",
+ "categorie": "First steps",
+ "resume": "The first example to run. Node 608 **computes** the Fibonacci sequence without ever stopping and pushes each number to its north neighbour, node 708. Node 708 reads 15 of them and **sends them to the PC** through the serial link.\n\nNo synchronisation is written: a port between two nodes blocks the writer until the reader has read (and the other way round). 608 therefore advances exactly at the pace at which 708 sends to the PC.",
+ "lancement": "Compile then Send (or `ga fibonacci_.ga --port COMx`).",
+ "resultat": "`1 1 2 3 5 8 13 21 34 55 89 144 233 377 610`, then the end of the program.",
+ "noeuds": {
+  "708": {
+   "role": "reads 15 numbers from the south and sends them to the PC",
+   "code": {
+    "_debut": "Adds the words `send` and `exit` of the serial library (see `708serial.ga`).",
+    "main": "`io b!`: B points to `io`, as `send` requires. `south a!`: A points to the south port, shared with 608.\n\n`14 for … next` makes **15** turns (a `for` loop runs count + 1 times). At each turn, `@` reads a number on port A and waits if there is none yet; `send` sends it to the PC and `drop` drops what `send` leaves on the stack.\n\n`exit` tells the PC that it is finished."
+   }
+  },
+  "608": {
+   "role": "computes the sequence and writes it to the north",
+   "code": {
+    "_debut": "The code placed **before the first word** is compiled at address 0, where the node starts. `north a!`: A = the port towards 708 (same port address on both sides of the link, 0x115 here). `1 0`: the first two terms on the stack. Then execution continues into `lucas`.",
+    "lucas": "Stack at the start: `a b`. `over over` gives `a b a b`, `+` gives `a b (a+b)`, `dup !` writes the sum to 708 and keeps it on the stack, then `lucas` starts again.\n\nSo only the two top items of the stack are used; the old terms pile up below and are simply overwritten (the F18A stack is circular, without overflow).\n\nThe call to `lucas` at the end of the word stays a call (no `;`), and the return stack, circular too, does not overflow either.\n\nWhen 708 has read its 15 numbers, 608 stays blocked forever on the next `!`: it sleeps and uses nothing."
+   }
+  }
+ },
+ "a_retenir": [
+  "Ports are **rendezvous**: `!` waits for the reader, `@` waits for the writer. It is the only synchronisation between nodes.",
+  "A node starts at the address of `main` if there is one, otherwise at address 0 (the code before the first word).",
+  "The `.` (nop) that ga-tools slips in before `+` gives the carry time to propagate: see “Assembled code” of 608."
+ ]
+}

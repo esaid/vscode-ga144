@@ -24,6 +24,9 @@ All notable changes to the "ga144" extension are documented in this file.
 ### Documentation
 - README: new section "Ganglia Mark 2 (AN017)" (frame format, how to run the examples, results, the multiport
   defect of `warm`, the idle loop that reads one port) and the new examples in the EVB002 test table.
+- HTML documentation of all the examples, libraries and the ROM (`source_python/gen_doc_exemples.py`), in French
+  (`documentation/exemples/exemples.html`) and English (`examples.html`, explanations in `annotations_en/`);
+  linked from the README.
 
 ## [1.19.1] - 2026-12-20
 

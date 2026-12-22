@@ -1,0 +1,58 @@
+{
+ "titre": "i2sled.ga: the LED follows the sound level",
+ "categorie": "I2S audio (INMP441 microphone)",
+ "resume": "The brightness of the LED 500.17 follows the level of the sound picked up by the microphone. The samples go through the high-pass filter of `iirnodes.ga` (nodes 216 and 215), then through a chain of wires to node 501, which follows the peak of the signal, and node 500, which modulates the LED. Nothing is sent to the PC; this program can also boot from the flash.\n\nPath: 317 → 217 → 216 (filter) → 215 (filter) → 214 → 314 → 414 → 514 → 513 … 502 → 501 (level) → 500 (LED). Everything runs at the rate of the samples, about 15500 per second.",
+ "materiel": "INMP441 microphone wired as in `i2snodes.ga`.",
+ "lancement": "Compile then Send (or Flash).",
+ "resultat": "The LED lights up more or less brightly depending on the noise.",
+ "noeuds": {
+  "217": {
+   "role": "wire north → west",
+   "code": {
+    "_debut": "`wire north west`: from 317 to filter 216."
+   }
+  },
+  "214": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "314-414": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "514": {
+   "role": "wire south → west",
+   "code": {
+    "_debut": "`wire south west`."
+   }
+  },
+  "502-513": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "500": {
+   "role": "LED by sigma-delta modulation",
+   "code": {
+    "_debut": "`/a east` (level coming from 501), `/b io`.",
+    "main": "Accumulator at 0. We continue into `sd`.",
+    "sd": "**Sigma-delta**: each level received (0 to 0x1FFFF) is added to the accumulator kept on 17 bits (`0x1FFFF and`). If it overflows into bit 17 (negative), the LED is on for this turn, otherwise off. The proportion of turns on equals the level: the higher the level, the brighter the LED looks."
+   }
+  },
+  "501": {
+   "role": "follows the peak of the signal",
+   "code": {
+    "_debut": "`/a east` (filtered samples), `/b west` (towards 500).",
+    "max": "The larger of the two numbers (see `i2smic.ga`).",
+    "out": "**`out ( d - )`**: if d < 8192, sends d × 16; otherwise the maximum 0x1FFFF.",
+    "main": "Peak at 0. We continue into `lvl`.",
+    "lvl": "The peak decays slowly: 1/1024 of it is removed at each sample (ten `2/`). A sample is read, its absolute value taken (`-if - 1 . + then`) and the larger one kept. A threshold of 400, above the noise, is subtracted (0 below it), and the result is sent to 500 by `out`."
+   }
+  }
+ }
+}

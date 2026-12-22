@@ -18,6 +18,10 @@ Pour chaque examples/*.ga (sauf les fichiers produits foo_.ga) :
      Dans les textes, `code` et **gras** sont mis en forme.
 Le JSON produit (exemples.json) reprend tout : source decoupe, explications, code compile. C'est
 la base prevue pour un simulateur ou un debugger.
+
+Version anglaise : les memes fichiers traduits dans documentation/exemples/annotations_en/<nom>.json
+(memes cles, textes en anglais) ; la meme execution ecrit aussi examples.html (une seule compilation
+pour les deux langues). Un fichier absent de annotations_en/ reprend le texte francais.
 """
 import glob
 import html
@@ -34,6 +38,62 @@ EXAMPLES = os.path.join(ROOT, 'examples')
 LIBRARIES = os.path.join(ROOT, 'Libraries')
 OUTDIR = os.path.join(ROOT, 'documentation', 'exemples')
 ANNOT = os.path.join(OUTDIR, 'annotations')
+ANNOT_EN = os.path.join(OUTDIR, 'annotations_en')
+
+LANG = 'fr'   # langue de la page en cours de rendu ('fr' ou 'en'), voir render()
+
+# textes de l'interface en anglais (cle = texte francais) ; tr() choisit selon LANG
+EN = {
+    'Premiers pas': 'First steps',
+    'Liaison série et terminal': 'Serial link and terminal',
+    'LED, bouton et broches': 'LED, button and pins',
+    'Relais (ROM relay)': 'Relay (ROM relay)',
+    'Analogique (ADC, DAC, filtres)': 'Analog (ADC, DAC, filters)',
+    'Audio I2S (micro INMP441)': 'I2S audio (INMP441 microphone)',
+    'I2C (BMP280)': 'I2C (BMP280)',
+    'Mémoire flash et SRAM': 'Flash memory and SRAM',
+    'Carte EVB002 (Host et Target)': 'EVB002 board (Host and Target)',
+    'Ganglia (AN017)': 'Ganglia (AN017)',
+    'Divers': 'Miscellaneous',
+    'Bibliothèques': 'Libraries',
+    'Bibliothèques (Libraries/)': 'Libraries (Libraries/)',
+    'ROM du GA144': 'GA144 ROM',
+    'puce ': 'chip ',
+    'Exemple pas encore expliqué : le code source et le code assemblé sont affichés tels quels.':
+        'Example not explained yet: the source code and the assembled code are shown as they are.',
+    'Lancement': 'How to run',
+    'Résultat attendu': 'Expected result',
+    'Matériel': 'Hardware',
+    'Utilisée par': 'Used by',
+    'aucun exemple (inclusion par <code>include</code> ou copie)':
+        'no example (included with <code>include</code> or copied)',
+    'Compilation impossible : ': 'Compilation failed: ',
+    'nœud ': 'node ',
+    'bibliothèque ': 'library ',
+    'bibliothèque': 'library',
+    'même code que le nœud %s': 'same code as node %s',
+    'Même code que le nœud %s : voir ses explications plus haut.':
+        'Same code as node %s: see its explanations above.',
+    'adresse %02X': 'address %02X',
+    'À retenir': 'Key points',
+    'Code assemblé : %d mot%s sur 64%s': 'Assembled code: %d word%s out of 64%s',
+    ' · départ ': ' · start ',
+    'adr': 'addr', 'mot': 'word', 'instructions (slots)': 'instructions (slots)', 'hex': 'hex',
+    'ga_tools introuvable': 'ga_tools not found',
+    'La ROM du GA144': 'The GA144 ROM',
+    'survoler un nœud pour son type de ROM': 'hover over a node to see its ROM type',
+    'tous les autres nœuds': 'all the other nodes',
+    'bloc %s': 'block %s',
+    'adresse': 'address', 'bloc': 'block', 'pile': 'stack', 'rôle': 'role', 'copie en RAM': 'RAM copy',
+    'GA144 : les exemples expliqués': 'GA144: the examples explained',
+    'Exemples GA144': 'GA144 examples',
+    '%d exemples, %d expliqués': '%d examples, %d explained',
+    'Filtrer…': 'Filter…',
+}
+
+
+def tr(s):
+    return EN.get(s, s) if LANG == 'en' else s
 GAPARSER2 = os.path.join(ROOT, 'ga144_script', 'windows' if os.name == 'nt' else 'linux',
                          'gaparser2.exe' if os.name == 'nt' else 'gaparser2')
 
@@ -272,10 +332,11 @@ def asm_table(d):
                     '<td class="h">%05X</td></tr>' % (i, html.escape(label), html.escape(f), word))
     regs = ' · '.join('%s = %s' % (r.upper(), d.get(r)) for r in ('p', 'a', 'b', 'io')
                       if d.get(r) not in (None, 'None'))
-    return ('<details class="asm"><summary>Code assemblé : %d mot%s sur 64%s</summary>'
-            '<table><tr><th>adr</th><th>mot</th><th>instructions (slots)</th><th>hex</th></tr>%s</table>'
-            '</details>' % (len(ram), 's' if len(ram) > 1 else '',
-                            (' · départ ' + html.escape(regs)) if regs else '', ''.join(rows)))
+    return (('<details class="asm"><summary>' + tr('Code assemblé : %d mot%s sur 64%s') + '</summary>'
+             '<table><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr>%s</table>'
+             '</details>') % (len(ram), 's' if len(ram) > 1 else '',
+                              (tr(' · départ ') + html.escape(regs)) if regs else '',
+                              tr('adr'), tr('mot'), tr('instructions (slots)'), tr('hex'), ''.join(rows)))
 
 
 def chip_map(chips, nodes_src, ann_nodes):
@@ -301,7 +362,7 @@ def chip_map(chips, nodes_src, ann_nodes):
                                  % (html.escape('%03d %s' % (c, re.sub('[`*]', '', used[c]))), c))
                 else:
                     cells.append('<div></div>')
-        title = ('puce ' + chip) if chip and len(chips) > 1 else ''
+        title = (tr('puce ') + chip) if chip and len(chips) > 1 else ''
         out.append('<figure class="map"><div class="grid">%s</div>%s</figure>'
                    % (''.join(cells), ('<figcaption>%s</figcaption>' % html.escape(title)) if title else ''))
     return ''.join(out)
@@ -316,8 +377,8 @@ def render_example(ex):
     h.append('<header><h2>%s</h2><div class="file">%s</div></header>'
              % (html.escape(a.get('titre') or ex['fichier']), html.escape(ex.get('chemin') or 'examples/' + ex['fichier'])))
     if not ex['annotations']:
-        h.append('<p class="todo">Exemple pas encore expliqué : le code source et le code assemblé sont '
-                 'affichés tels quels.</p>')
+        h.append('<p class="todo">%s</p>' % tr('Exemple pas encore expliqué : le code source et le code '
+                                                 'assemblé sont affichés tels quels.'))
     top = []
     if a.get('resume'):
         top.append('<div class="resume">%s</div>' % fmt(a['resume']))
@@ -326,26 +387,28 @@ def render_example(ex):
     facts = []
     for k, label in (('lancement', 'Lancement'), ('resultat', 'Résultat attendu'), ('materiel', 'Matériel')):
         if a.get(k):
-            facts.append('<dt>%s</dt><dd>%s</dd>' % (label, fmt(a[k])))
+            facts.append('<dt>%s</dt><dd>%s</dd>' % (tr(label), fmt(a[k])))
     if facts:
         top.append('<dl class="facts">%s</dl>' % ''.join(facts))
     if ex.get('utilisateurs') is not None:
         us = ex['utilisateurs']
-        top.append('<div class="users"><strong>Utilisée par</strong> : %s</div>' % (
+        top.append('<div class="users"><strong>%s</strong>%s %s</div>' % (
+            tr('Utilisée par'), ':' if LANG == 'en' else ' :',
             ' '.join('<a href="#%s">%s</a>' % (u, html.escape(u)) for u in us) if us else
-            '<span class="todo">aucun exemple (inclusion par <code>include</code> ou copie)</span>'))
+            '<span class="todo">%s</span>' % tr('aucun exemple (inclusion par <code>include</code> ou copie)')))
     carte = '' if ex.get('chemin') else chip_map(ex['chips'], ex['noeuds'], ann_nodes)
     h.append('<div class="top"><div>%s</div>%s</div>' % (''.join(top), carte))
     if ex.get('erreur'):
-        h.append('<p class="err">Compilation impossible : <code>%s</code></p>'
-                 % html.escape(ex['erreur'].splitlines()[-1] if ex['erreur'] else ''))
+        h.append('<p class="err">%s<code>%s</code></p>'
+                 % (tr('Compilation impossible : '), html.escape(ex['erreur'].splitlines()[-1] if ex['erreur'] else '')))
     for n in ex['noeuds']:
         an = ann_nodes.get(n['cle']) or {}
         d = compiled_node(ex['chips'], n)
         syms = ram_symbols(d) if d else {}
         label = n['nom'] if not n['chip'] or len(ex['chips'] or {}) < 2 else '%s · %s' % (n['chip'], n['nom'])
         h.append('<div class="node"><h3><span class="nn">%s</span> %s</h3>'
-                 % (html.escape(ex.get('libnom') or label if n['cle'] == 'bibliotheque' else 'nœud ' + label), fmt(an.get('role', ''))[3:-4] if an.get('role') else ''))
+                 % (html.escape(tr('bibliothèque ') + ex['fichier'][:-3] if n['cle'] == 'bibliotheque' and ex.get('libnom')
+                                else tr(label) if n['cle'] == 'bibliotheque' else tr('nœud ') + label), fmt(an.get('role', ''))[3:-4] if an.get('role') else ''))
         codes = an.get('code') or {}
         blocs = n['blocs']
         if an.get('comme'):
@@ -356,17 +419,17 @@ def render_example(ex):
             # avec un renvoi vers le noeud explique
             if not an.get('role'):
                 h[-1] = h[-1].replace('</h3>', '%s</h3>' % html.escape(
-                    'même code que le nœud %s' % ref))
+                    tr('même code que le nœud %s') % ref))
             own = [b for b in blocs if b['cle'] in codes]
             rest = [b for b in blocs if b['cle'] not in codes]
             blocs = own
             if rest:
                 blocs = own + [{'cle': None, 'lignes': sum((b['lignes'] for b in rest), [])}]
                 codes = dict(codes)
-                codes[None] = 'Même code que le nœud %s : voir ses explications plus haut.' % ref
+                codes[None] = tr('Même code que le nœud %s : voir ses explications plus haut.') % ref
         for b in blocs:
             adr = syms.get(b['cle']) if b['cle'] else None
-            badge = '<div class="adr">adresse %02X</div>' % adr if adr is not None else ''
+            badge = '<div class="adr">%s</div>' % (tr('adresse %02X') % adr) if adr is not None else ''
             expl = codes.get(b['cle'])
             cls = 'blk' + ('' if expl else ' noexpl')
             h.append('<div class="%s"><div>%s<pre class="code">%s</pre></div><div class="expl">%s</div></div>'
@@ -375,8 +438,8 @@ def render_example(ex):
             h.append(asm_table(d))
         h.append('</div>')
     if a.get('a_retenir'):
-        h.append('<div class="retenir"><h3>À retenir</h3><ul>%s</ul></div>'
-                 % ''.join('<li>%s</li>' % fmt(x)[3:-4] for x in a['a_retenir']))
+        h.append('<div class="retenir"><h3>%s</h3><ul>%s</ul></div>'
+                 % (tr('À retenir'), ''.join('<li>%s</li>' % fmt(x)[3:-4] for x in a['a_retenir'])))
     h.append('</section>')
     return '\n'.join(h)
 
@@ -457,17 +520,92 @@ ROM_RAM = {'*.17': ('rom', 'r.*.17'), '*.': ('rom', 'r.*.'), 'triangle': ('rom',
            '4bits': ('async', 'r.4bits'), '2in': ('sync', 'r.2in'), '6in': ('sync', 'r.6in')}
 
 
+# version anglaise de la page ROM
+for _fr, _en in (('Nœuds ordinaires : ROM de calcul', 'Ordinary nodes: math ROM'),
+                 ('Nœuds analogiques', 'Analog nodes'),
+                 ('SERDES (liaison rapide entre puces)', 'SERDES (fast link between chips)'),
+                 ('Démarrage synchrone', 'Synchronous boot'),
+                 ('Démarrage série asynchrone', 'Asynchronous serial boot'),
+                 ('Démarrage SPI (flash)', 'SPI boot (flash)'),
+                 ('Démarrage 1-wire', '1-wire boot'),
+                 ('Contrôleur mémoire externe : adresses', 'External memory controller: addresses'),
+                 ('Contrôleur mémoire externe : commande', 'External memory controller: control'),
+                 ('Contrôleur mémoire externe : données', 'External memory controller: data'),
+                 ('Contrôleur mémoire externe : multiplexeur', 'External memory controller: multiplexer'),
+                 ('Contrôleur mémoire externe : attente', 'External memory controller: idle'),
+                 ('eForth : interpréteur (bitsy)', 'eForth: interpreter (bitsy)'),
+                 ('eForth : piles', 'eForth: stacks')):
+    EN[_fr] = _en
+
+ROM_RESUME_EN = (
+    "Each node has 64 words of **ROM** (addresses 0x80 to 0xBF) in addition to its 64 words of RAM. Their content depends "
+    "on the role of the node: math for the ordinary nodes, boot code for the nodes connected to a boot pin or to the "
+    "external memory, converters for the analog nodes. These words cost no RAM: in ga-tools they are called **by name** "
+    "in a node that has them (`warm`, `*.17`, `--u/mod`…).\n\n"
+    "Beware: a boot node (708, 705, 300, 200…) does **not** have the math ROM. To compute there, use a RAM copy "
+    "(`rom.ga`, prefix `r.`) or do the calculation in an ordinary node.\n\n"
+    "The addresses come from ga-tools. The colorForth sources of these words are in `documentation/etherforth.html` "
+    "(blocks 1382 to 1438, readable with `cf2txt.py`); the “RAM copy” column links to the libraries that reuse their code.")
+
+ROM_NOTES_EN = (
+    '<div class="retenir"><ul><li>Addresses 0x80 to 0xBF are the ROM; ga-tools also accepts addresses outside this '
+    'range (0x2D5 = <code>--u/mod</code>): bit 9 puts the node in carry mode.</li>'
+    '<li>The memory controllers and eForth (nodes 7, 8, 9, 105 to 108) are not used by the examples: '
+    '<code>sram.ga</code> has its own code in RAM.</li></ul></div></section>')
+
+ROM_DESC_EN = {
+    'relay': "Forwards a packet from port to port up to a distant node (see `relayled.ga`). Must stay at the same address in every node: never copy it into RAM.",
+    'warm': "Multiport wait: the node reads all its ports at once and executes what arrives. This is the state of a node without a program. Pitfall: two neighbours writing at the same time give a wrong word (see `ganglia_croise4.ga`).",
+    'cold': "Startup after a reset: the boot node listens to its pin or its link and executes the boot frame it receives.",
+    'poly': "Polynomial by Horner's method; the n + 2 coefficients follow the call in the code. Changes A.",
+    'interp': "Linear interpolation in a table placed at address 0. Changes A.",
+    'taps': "FIR or IIR filter: c + 1 pairs (coefficient, memory cell) follow the call. Returns to the caller of the caller: must end a definition.",
+    '*.17': "Fractional multiplication, 17 fraction bits (0x20000 = 1.0). Changes A.",
+    '*.': "Fractional multiplication, 16 fraction bits (0x10000 = 1.0). Changes A.",
+    'triangle': "Triangle wave; basis of `cos` and `sin` in `maths.ga`.",
+    'clc': "Clears the carry before a chain of additions in carry mode (P9).",
+    '--u/mod': "Unsigned division of the 36-bit number h:l by d, passing -d. Basis of `/mod`, `u/`, `umod`, `u/mod`, `muldiv` in `maths.ga`.",
+    '-u/mod': "Second entry point of the division (block 1398).",
+    '-dac': "One cycle of the duty-cycle digital-to-analog converter (analog nodes), see `analog.ga`.",
+    'ser-exec': "Receives a boot frame and executes it.",
+    'ser-copy': "Receives n words and stores them in RAM at address A.",
+    'sget': "Receives an 18-bit word through the synchronous link (clock .17, data .1).",
+    '6in': "Receives 6 bits (a third of `sget`).",
+    '2in': "Receives 2 bits, one on each clock edge.",
+    'wait': "Waits for pin 17 to go high.",
+    'sync': "Measures the bit time d on the start of the first byte (automatic speed).",
+    'start': "Waits for the start bit, then 1.5 bits, and reads the pin.",
+    'delay': "Waits one bit time and reads the pin. Used by the serial link without a fixed speed (`ga144_autoserial.py`).",
+    '18ibits': "Receives an 18-bit word sent as 3 bytes (or, in 705, 18 bits from the flash).",
+    'byte': "Receives a byte (8 bits). Used by the serial reception of `ga144_autoserial.py`.",
+    '4bits': "Receives 4 bits.", '2bits': "Receives 2 bits.", '1bit': "Receives 1 bit.",
+    'lsh': "Shift left by **n + 1** steps (the one in `logic.ga` shifts n times).",
+    'rsh': "Shift right by **n + 1** steps (the one in `logic.ga` shifts n times).",
+    '8obits': "Sends 8 bits on the SPI line (mode 3).",
+    'ibit': "Adds the bit read to the accumulator.",
+    'half': "Waits half a period of the SPI clock.",
+    'select': "Deselects then selects the flash (/CS).",
+    'obit': "Sends one bit.",
+    'rbit': "One clock edge and reading of one bit.",
+    'spi-boot': "Boot from the SPI flash.",
+    'spi-exec': "Reads a boot frame from the flash and executes it.",
+    'spi-copy': "Reads n 18-bit words from the flash and stores them in RAM at address A.",
+    'rcv': "Receives an 18-bit 1-wire word (RAM copy: `ow.rcv` in `onewire.ga`).",
+    'bit': "Receives one 1-wire bit.",
+}
+
+
 def render_rom(ex):
     try:
         from ga_tools import ga144_rom as R
     except ImportError:
-        return '<section class="ex" id="rom"><p class="err">ga_tools introuvable</p></section>'
+        return '<section class="ex" id="rom"><p class="err">%s</p></section>' % tr('ga_tools introuvable')
     special = set()
     for _, _, nodes, _ in ROM_TYPES[1:]:
         special.update(nodes)
     h = ['<section class="ex" id="%s">' % ex['id'],
-         '<header><h2>La ROM du GA144</h2><div class="file">ga_tools/ga144_rom.py</div></header>',
-         '<div class="resume">' + fmt(
+         '<header><h2>%s</h2><div class="file">ga_tools/ga144_rom.py</div></header>' % tr('La ROM du GA144'),
+         '<div class="resume">' + fmt(ROM_RESUME_EN if LANG == 'en' else
              "Chaque nœud a 64 mots de **ROM** (adresses 0x80 à 0xBF) en plus de ses 64 mots de RAM. Leur contenu dépend du "
              "rôle du nœud : calcul pour les nœuds ordinaires, code de démarrage pour les nœuds reliés à une broche de boot "
              "ou à la mémoire externe, convertisseurs pour les nœuds analogiques. Ces mots ne coûtent pas de RAM : en ga-tools "
@@ -487,20 +625,22 @@ def render_rom(ex):
         for col in range(18):
             n = row * 100 + col
             i, titre = kinds.get(n, (0, ROM_TYPES[0][0]))
-            cells.append('<div class="r%d" title="%03d : %s"><span>%03d</span></div>' % (min(i, 7), n, html.escape(titre), n))
-    h.append('<figure class="map rommap"><div class="grid">%s</div><figcaption>survoler un nœud pour son type de ROM</figcaption></figure>'
-             % ''.join(cells))
+            cells.append('<div class="r%d" title="%03d : %s"><span>%03d</span></div>' % (min(i, 7), n, html.escape(tr(titre)), n))
+    h.append('<figure class="map rommap"><div class="grid">%s</div><figcaption>%s</figcaption></figure>'
+             % (''.join(cells), tr('survoler un nœud pour son type de ROM')))
     for i, (titre, var, nodes, bloc) in enumerate(ROM_TYPES):
         table = getattr(R, var, None)
         if not table:
             continue
-        where = 'tous les autres nœuds' if nodes is None else ', '.join('%03d' % n for n in nodes)
-        h.append('<div class="node"><h3><span class="nn r%d">%s</span> %s</h3>' % (min(i, 7), html.escape(where), html.escape(titre)))
+        where = tr('tous les autres nœuds') if nodes is None else ', '.join('%03d' % n for n in nodes)
+        h.append('<div class="node"><h3><span class="nn r%d">%s</span> %s</h3>' % (min(i, 7), html.escape(where), html.escape(tr(titre))))
         if bloc:
-            h.append('<p class="todo">bloc %s</p>' % bloc)
+            h.append('<p class="todo">%s</p>' % (tr('bloc %s') % bloc))
         rows = []
         for name, adr in sorted(table.items(), key=lambda kv: (kv[1], kv[0])):
             pile, desc = ROM_DESC.get(name, ('', ''))
+            if LANG == 'en' and name in ROM_DESC_EN:
+                desc = ROM_DESC_EN[name]
             ram = ''
             if name in ROM_RAM:
                 lib, w = ROM_RAM[name]
@@ -508,9 +648,10 @@ def render_rom(ex):
             rows.append('<tr><td class="l">%s</td><td class="a">0x%02X</td><td class="a">%s</td><td class="p"><code>%s</code></td><td>%s</td><td>%s</td></tr>'
                         % (html.escape(name), adr, ROM_BLOC.get(name, bloc.split(',')[0] if name not in ('warm',) else '1438'),
                            html.escape(pile), fmt(desc)[3:-4], ram))
-        h.append('<table class="rom"><tr><th>mot</th><th>adresse</th><th>bloc</th><th>pile</th><th>rôle</th><th>copie en RAM</th></tr>%s</table></div>'
-                 % ''.join(rows))
-    h.append('<div class="retenir"><ul><li>Les adresses 0x80 à 0xBF sont la ROM ; ga-tools accepte aussi des adresses '
+        h.append('<table class="rom"><tr>%s</tr>%s</table></div>'
+                 % (''.join('<th>%s</th>' % tr(c) for c in ('mot', 'adresse', 'bloc', 'pile', 'rôle', 'copie en RAM')),
+                    ''.join(rows)))
+    h.append(ROM_NOTES_EN if LANG == 'en' else '<div class="retenir"><ul><li>Les adresses 0x80 à 0xBF sont la ROM ; ga-tools accepte aussi des adresses '
              'hors de cette plage (0x2D5 = <code>--u/mod</code>) : le bit 9 met le nœud en mode retenue.</li>'
              '<li>Les contrôleurs de mémoire et eForth (nœuds 7, 8, 9, 105 à 108) ne sont pas utilisés par les exemples : '
              '<code>sram.ga</code> a son propre code en RAM.</li></ul></div></section>')
@@ -525,6 +666,7 @@ body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;backg
 nav{position:fixed;top:0;left:0;bottom:0;width:270px;overflow:auto;border-right:1px solid var(--line);padding:18px 14px;font-size:13.5px}
 nav h1{font-size:16px;margin:0 0 4px}
 nav .sub{color:var(--mute);font-size:12px;margin-bottom:12px}
+nav a.lang{display:inline-block;font-size:12px;padding:1px 8px;border:1px solid var(--line);border-radius:10px;margin:0 0 8px}
 nav input{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);margin-bottom:10px}
 nav h4{margin:14px 0 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 nav a{display:block;padding:2px 6px;border-radius:4px;color:var(--fg);text-decoration:none}
@@ -586,11 +728,18 @@ links.forEach(a=>a.style.display=a.textContent.toLowerCase().includes(q)?'':'non
 '''
 
 
-def render(examples):
+def render(examples, lang='fr', ann_en=None):
+    """page HTML ; lang = 'en' : annotations anglaises (ann_en, par id) et textes de l'interface traduits"""
+    global LANG
+    LANG = lang
+    if lang == 'en':
+        ann_en = ann_en or {}
+        examples = [dict(ex, annotations=ann_en.get(ex['id']) or ex['annotations'],
+                         categorie=tr(ex['categorie'])) for ex in examples]
     cats = {}
     for ex in examples:
         cats.setdefault(ex['categorie'], []).append(ex)
-    order = [c for c, _ in CATEGORIES] + ['Bibliothèques', LIBCAT, 'ROM du GA144', 'Divers']
+    order = [tr(c) for c, _ in CATEGORIES] + [tr(c) for c in ('Bibliothèques', LIBCAT, 'ROM du GA144', 'Divers')]
     order += [c for c in cats if c not in order]
     nav = []
     for c in order:
@@ -599,19 +748,29 @@ def render(examples):
         nav.append('<h4>%s</h4>' % html.escape(c))
         for ex in sorted(cats[c], key=lambda e: (not e['annotations'], e['fichier'])):
             nav.append('<a href="#%s" data-id="%s"><span class="dot%s"></span>%s</a>'
-                       % (ex['id'], ex['id'], '' if ex['annotations'] else ' off', html.escape(ex['fichier'])))
+                       % (ex['id'], ex['id'], '' if ex['annotations'] else ' off', html.escape(tr(ex['fichier']))))
     done = sum(1 for e in examples if e['annotations'])
     body = '\n'.join(render_example(ex) for ex in sorted(examples, key=lambda e: (not e['annotations'], e['fichier'])))
-    return ('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
+    if lang == 'en':
+        intro = ('Each example: the source code split by node and by word, the explanation next to it, the '
+                 'address of each word and, when “Assembled code” is unfolded, the 18-bit words produced by '
+                 'ga-tools (4 slots per word). The map shows the nodes used (row 7 at the top, column 0 on the left).')
+        other = '<a class="lang" href="exemples.html">Français</a>'
+    else:
+        intro = ('Chaque exemple : le code source découpé par nœud et par mot, '
+                 'l\'explication à côté, l\'adresse de chaque mot et, en dépliant « Code assemblé », '
+                 'les mots de 18 bits produits par ga-tools (4 slots par mot). La carte montre les nœuds '
+                 'utilisés (ligne 7 en haut, colonne 0 à gauche).')
+        other = '<a class="lang" href="examples.html">English</a>'
+    return ('<!DOCTYPE html><html lang="%s"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>GA144 : les exemples expliqués</title><style>%s</style></head><body>'
-            '<nav><h1>Exemples GA144</h1><div class="sub">%d exemples, %d expliqués '
-            '(<span style="color:var(--acc)">●</span>)</div><input id="q" placeholder="Filtrer…">%s</nav>'
-            '<main><p class="intro">Chaque exemple : le code source découpé par nœud et par mot, '
-            'l\'explication à côté, l\'adresse de chaque mot et, en dépliant « Code assemblé », '
-            'les mots de 18 bits produits par ga-tools (4 slots par mot). La carte montre les nœuds '
-            'utilisés (ligne 7 en haut, colonne 0 à gauche).</p>%s</main><script>%s</script></body></html>'
-            % (CSS, len(examples), done, ''.join(nav), body, JS))
+            '<title>%s</title><style>%s</style></head><body>'
+            '<nav><h1>%s</h1>%s<div class="sub">%s '
+            '(<span style="color:var(--acc)">●</span>)</div><input id="q" placeholder="%s">%s</nav>'
+            '<main><p class="intro">%s</p>%s</main><script>%s</script></body></html>'
+            % (lang, html.escape(tr('GA144 : les exemples expliqués')), CSS, html.escape(tr('Exemples GA144')), other,
+               tr('%d exemples, %d expliqués') % (len(examples), done), tr('Filtrer…'), ''.join(nav),
+               html.escape(intro), body, JS))
 
 
 LIBCAT = 'Bibliothèques (Libraries/)'
@@ -624,6 +783,13 @@ def main():
                    if not os.path.basename(f).endswith('_.ga'))
     tmp = tempfile.mkdtemp(prefix='gadoc_')
     examples = []
+    ann_en = {}   # annotations anglaises, par id (hors de exemples.json)
+
+    def load_en(fname, ex_id):
+        path = os.path.join(ANNOT_EN, fname)
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as fh:
+                ann_en[ex_id] = json.load(fh)
     try:
         for f in glob.glob(os.path.join(EXAMPLES, '*.ga')):
             shutil.copy(f, tmp)
@@ -650,6 +816,7 @@ def main():
                     for bk in (nv.get('code') or {}):
                         if bk not in keys[nk]:
                             print('  %s : noeud %s, bloc inconnu %r' % (name, nk, bk))
+            load_en(stem + '.json', re.sub(r'[^A-Za-z0-9_-]', '_', stem))
             cat = (ann or {}).get('categorie') or ('Bibliothèques' if library else categorie_auto(stem))
             examples.append({'id': re.sub(r'[^A-Za-z0-9_-]', '_', stem), 'fichier': name,
                              'categorie': cat, 'entete': entete, 'noeuds': nodes,
@@ -680,6 +847,7 @@ def main():
                     for bk in (nv.get('code') or {}):
                         if bk not in keys:
                             print('  Libraries/%s.ga : bloc inconnu %r' % (stem, bk))
+            load_en('lib_' + stem + '.json', 'lib-' + stem)
             examples.append({'id': 'lib-' + stem, 'fichier': stem + '.ga', 'chemin': 'Libraries/%s.ga' % stem,
                              'libnom': 'bibliothèque ' + stem, 'categorie': LIBCAT, 'entete': entete, 'noeuds': nodes,
                              'annotations': ann, 'chips': None, 'erreur': None,
@@ -693,12 +861,27 @@ def main():
     if CHECK:
         print('%d fichiers, %d avec annotations' % (len(examples), sum(1 for e in examples if e['annotations'])))
         return
+    # annotations anglaises : memes cles que les francaises (sinon le texte serait perdu en silence)
+    for ex in examples:
+        fr, en = ex['annotations'], ann_en.get(ex['id'])
+        if ex.get('special'):
+            continue
+        if fr and not en:
+            print('  %s : pas de traduction dans annotations_en/' % ex['fichier'])
+        elif fr and en:
+            def keys(a):
+                return {(n, b) for n, v in (a.get('noeuds') or {}).items() for b in (v.get('code') or {})} | set(a)
+            if keys(fr) != keys(en):
+                print('  %s : cles differentes entre annotations/ et annotations_en/' % ex['fichier'])
     page = render(examples)   # avant d'ouvrir le fichier : une erreur ne laisse pas une page vide
+    page_en = render(examples, 'en', ann_en)
     with open(os.path.join(OUTDIR, 'exemples.html'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(page)
+    with open(os.path.join(OUTDIR, 'examples.html'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(page_en)
     with open(os.path.join(OUTDIR, 'exemples.json'), 'w', encoding='utf-8', newline='\n') as fh:
         json.dump({'exemples': examples}, fh, ensure_ascii=False, indent=1)
-    print('-> %s' % os.path.join(OUTDIR, 'exemples.html'))
+    print('-> %s, examples.html' % os.path.join(OUTDIR, 'exemples.html'))
 
 
 if __name__ == '__main__':

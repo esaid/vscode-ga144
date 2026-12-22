@@ -1,0 +1,21 @@
+{
+ "titre": "echo18.ga: echo of 18-bit words, speed detected",
+ "categorie": "Serial link and terminal",
+ "resume": "Receives whole 18-bit words and sends them back. Reception uses the **ROM of node 708** (the word `18ibits` of the serial boot, called by `recv18` of `Libraries/async.ga`), which itself measures the duration of a bit on the first byte: the speed of the PC does not need to be known.\n\nThe PC sends each word in 3 bytes. The first one starts with a synchronisation pattern, and the 18 bits are spread over the rest.",
+ "lancement": "`python ga144_terminal.py COMx examples/echo18_.ga --words`, then type a number (decimal or `0x…`) and Enter.",
+ "resultat": "The typed number comes back.",
+ "noeuds": {
+  "708": {
+   "role": "receives a word with the ROM, sends it back",
+   "code": {
+    "_debut": "`send` and `exit` (`708serial.ga`). `recv18` is added by `require async`.",
+    "main": "`io b!`: B = `io`. `2 !b`: output line idle. We continue into `echo`.",
+    "echo": "`recv18`: `dup 18ibits drop push drop pop`, a call to the ROM that returns the received word, surrounded by a few stack manipulations to keep only that word. `send` sends it back, then again."
+   }
+  }
+ },
+ "a_retenir": [
+  "The ROM of 708 holds the whole serial boot (`18ibits`, `ser-copy`): it can be called by name from RAM, without copying it.",
+  "For another node that has a pin 17, `async.ga` provides RAM copies (`r.recv18`, about 46 words)."
+ ]
+}

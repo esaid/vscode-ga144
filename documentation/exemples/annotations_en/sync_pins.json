@@ -1,0 +1,62 @@
+{
+ "titre": "sync_pins.ga: synchronous link on real pins",
+ "categorie": "Serial link and terminal",
+ "resume": "The same protocol as `sync300.ga`, this time on real pins and with two wires. Node 517 produces the clock on its pin and has the data output by node 417. Node 300 receives with `sget` of its ROM, as when it boots a chip through the synchronous link.",
+ "materiel": "Two wires: 517.17 (J21.3) to CLK (300.17), 417.17 (J21.4) to DATA (300.1).",
+ "lancement": "Compile then Send.",
+ "resultat": "`0 262143 87381 174762 74565 1 131072 184807` (checked on the kit, also with 64 words and shorter delays).",
+ "noeuds": {
+  "708": {
+   "role": "sends 8 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! west a!`, 8 times `@ send drop`, `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "700": {
+   "role": "wire south → east",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "701-707": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "400-600": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "300": {
+   "role": "receiver",
+   "code": {
+    "main": "`io b! north a!`. Waits for the clock to be high (`@b … -until`: bit 17 of `io` set) before the first word, otherwise the initial level would be taken for an edge.",
+    "loop": "`sget` (ROM) receives a word, `!` sends it to the north."
+   }
+  },
+  "417": {
+   "role": "data pin",
+   "code": {
+    "main": "A = north (517), B = `io`.",
+    "loop": "`@ !b`: writes to `io` every level sent by 517."
+   }
+  },
+  "517": {
+   "role": "clock and timing",
+   "code": {
+    "d": "Wait of half a bit (33 `unext` turns).",
+    "c": "**`c ( v - )`**: writes the clock to `io` and waits.",
+    "dat": "**`dat ( w - w )`**: sends 417 the level of bit 17 of w (high or low) and waits.",
+    "snd": "**`snd ( w - )`**: 9 times: data, clock low (falling edge), shift, data, clock high (rising edge), shift. 18 bits.",
+    "tx": "1 ms wait, then the word.",
+    "main": "A = south (417), B = `io`. Clock high when idle, 1 s wait (time for everything to be loaded), then 8 words.",
+    "halt": "Endless loop."
+   }
+  }
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "titre": "sramtest.ga: complete test of the SRAM",
+ "categorie": "Flash memory and SRAM",
+ "resume": "Tests the SRAM over the whole 20-bit address space. In each of the 16 pages, 256 addresses are written (a = i × 257, i = 0 to 255, which touches all 16 address bits), i.e. 4096 words, then everything is read back and the wrong words are counted.\n\nThe word written at page p, address a, is a xor p xor m. With m = 0 then m = 0xFFFF, every data bit is tested at 0 and at 1. And since the page changes the 4 low bits of the word, two pages that overlapped (a broken address line a16..a19) would give errors. A last pass reads back with the wrong m, to prove that the errors are indeed detected.",
+ "lancement": "Compile then Send.",
+ "resultat": "`0 0 4096`: no error with m = 0, none with m = 0xFFFF, and 4096 errors when checking on purpose with the wrong m.",
+ "noeuds": {
+  "106": {
+   "role": "writes, reads back and counts the errors",
+   "code": {
+    "addr": "**`addr ( i - a )`**: a = i + i × 256 = i × 257.",
+    "wrp": "**`wrp ( k m - k m )`**: writes the 256 words of page A (inverted page, inverted address, a xor k where k = p xor m), following the protocol of 107.",
+    "rdp": "**`rdp ( k m err - … )`**: reads page A back (page, address, then the word) and adds 1 to err for each word that differs.",
+    "wrall": "Writes the 16 pages (the page number in A, the loop index fetched with `pop dup push`).",
+    "rdall": "Reads the 16 pages back with an error counter at 0.",
+    "report": "Sends the number of errors to 708 (A = north).",
+    "main": "`east b!` (towards 107). Writes and reads back with m = 0, then m = 0xFFFF; then reads back with m = 0 while the memory holds the words of m = 0xFFFF (4096 errors expected). Then `warm`."
+   }
+  },
+  "708": {
+   "role": "sends 3 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "3 times `@ send drop`, then `exit`."
+   }
+  },
+  "608": {
+   "role": "relay south → north",
+   "code": {
+    "_debut": "Relay written by hand (same path as `sram-demo.ga`)."
+   }
+  },
+  "508": {
+   "role": "relays",
+   "code": {
+    "_debut": "South → north."
+   }
+  },
+  "408": {
+   "role": "relays",
+   "code": {
+    "_debut": "South → north."
+   }
+  },
+  "308": {
+   "role": "relays",
+   "code": {
+    "_debut": "West → north."
+   }
+  },
+  "307": {
+   "role": "relays",
+   "code": {
+    "_debut": "West → east."
+   }
+  },
+  "306": {
+   "role": "relays",
+   "code": {
+    "_debut": "South → east."
+   }
+  },
+  "206": {
+   "role": "relays",
+   "code": {
+    "_debut": "South → north."
+   }
+  }
+ },
+ "a_retenir": [
+  "A test that finds no error proves nothing until one has seen it find errors when there are some: hence the last pass with the wrong m."
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "titre": "fir617_ma8.ga: FIR filter, step 2, moving average over 8 samples",
+ "categorie": "Analog (ADC, DAC, filters)",
+ "resume": "The same DAC → ADC loop as `fir617_loop.ga`, this time with a FIR filter in node 616: 8 coefficients of 1/8 (a moving average), computed by the ROM word `taps`. The signal is 290 + 70 cos (period 64) + 30 cos (period 8): the average over 8 samples exactly removes the period-8 component and lets the slow one through.",
+ "materiel": "Jumper J21.1-J21.2 and 75 Ω to ground, J26 in place.",
+ "lancement": "`python ga144_fir.py COMx examples/fir617_ma8_.ga`.",
+ "resultat": "VSS, VDD, then 256 triplets (DAC value, ADC measurement, filter output).",
+ "noeuds": {
+  "708": {
+   "role": "sends 770 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "770 times `@ send drop` (2 + 256 × 3), then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "608": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "609-615": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "516": {
+   "role": "signal generator",
+   "code": {
+    "cs": "Cosine (copy of `cos` from `maths.ga`).",
+    "amp": "s = c × n / 65536.",
+    "main": "`north b!`, phases at 0.",
+    "gen": "70 cos(p1) + 30 cos(p2) + 290 to 616; p1 += 0x400, p2 += 0x2000."
+   }
+  },
+  "616": {
+   "role": "conductor and filter",
+   "code": {
+    "fir": "**`fir ( y x - y' x' )`**: `7 taps` (8 coefficients) followed by the 8 pairs coefficient, memory cell: `0x4000` = 1/8 (0x20000 = 1.0). `taps` (ROM) shifts the samples through the memory cells and returns to the caller of `fir`.",
+    "un": "**`un ( vss - vss )`**: reads the generator, sends the value to the PC, passes it to 617, reads the measurement k and sends it to the PC. `- over . + 1 . +` computes VSS - k (a value that rises with the voltage), `2* 2* 2*` multiplies it by 8 to keep precision. `push 0 pop fir` filters (initial y = 0), `drop` drops x', `!b` sends y.",
+    "main": "`west b! east a!`. Keeps VSS on the stack and forwards it, forwards VDD. 256 × `un`. Then turns the DAC off.",
+    "halt": "Endless loop."
+   }
+  },
+  "617": {
+   "role": "DAC then ADC",
+   "code": {
+    "out": "Sends a measurement to the west.",
+    "main": "Calibrations VSS, VDD, then `boucle`.",
+    "boucle": "DAC value received from 616, `adc.sam`, measurement sent back."
+   }
+  }
+ }
+}

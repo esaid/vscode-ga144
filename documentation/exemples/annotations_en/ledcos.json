@@ -1,0 +1,21 @@
+{
+ "titre": "ledcos.ga: a “breathing” LED (cosine and PWM)",
+ "categorie": "LED, button and pins",
+ "resume": "The brightness of the LED (500.17) follows a cosine: it rises and falls smoothly, about 2.7 s per cycle. Each PWM period is 258 units of about 10 µs (2.6 ms, 390 Hz), of which b+1 are on.\n\nThe cosine comes from `Libraries/maths.ga` (`cos`) and uses the ROM words of node 500 (`triangle`, `poly`, `*.`): that is why the calculation is done in 500 and not in 708, whose ROM does not have these words. `rsh` comes from `logic.ga`.",
+ "lancement": "Compile then Send.",
+ "resultat": "The LED fades in and out, forever.",
+ "noeuds": {
+  "500": {
+   "role": "computes the brightness and does the PWM",
+   "code": {
+    "main": "`io b!` then the initial angle 0. We continue into `loop`.",
+    "loop": "**`loop ( angle - )`**: `dup cos` gives a cosine from -0x10000 to 0x10000 (1.0 = 0x10000). `2/ 0x8000 . +` brings it between 0 and 0x10000: dividing by 2 first, since 0x10000 + 0x10000 = 0x20000 would be the sign bit of an 18-bit word. `-if drop 0 then` replaces a possible negative value with 0. `8 rsh` divides by 256: the brightness b goes from 0 to 256. `pwm` does one period. `0x40 . +` advances the angle: 1024 periods per turn (0x10000 = one turn).",
+    "pwm": "**`pwm ( b - )`**: `0x30000 !b`, LED on for b+1 units (`dup for 4259 for unext next`, 4260 `unext` turns ≈ 10 µs). Then `0x20000 !b`, off for 257 - b units (`- 257 . +` computes 256 - b, and the `for` loop does one more)."
+   }
+  }
+ },
+ "a_retenir": [
+  "A 16-bit angle where 0x10000 = 1 turn: just add, the overflow wraps around by itself (the cosine only looks at the useful bits).",
+  "`-` in ga-tools is the one's complement (bit inversion): `- 257 . +` = 256 - b."
+ ]
+}

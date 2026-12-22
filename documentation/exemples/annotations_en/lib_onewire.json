@@ -1,0 +1,18 @@
+{
+ "titre": "onewire.ga: a single-wire link",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "18-bit words on a pin .17, like the one-wire boot (cf block 1436). A bit is a high pulse, short (about 4 ns) for 0, long (about 12 ns) for 1, most significant first. B = `io` on both sides. The receiver must be waiting before the transmission, and the transmitter must give it time to process each word. Example: `onewire517.ga`.\n\nUse it with `require onewire` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "1-wire link",
+   "code": {
+    "ow.rcv": "**`ow.rcv ( s - s n )`**: receives a word in a node woken by its own pin (s = `left` or `up`, the port without a neighbour). A copy of `rcv` from the ROM of node 200. Untested (it needs an external wire).",
+    "ow.arcv": "The same for an analog node that watches the pin of its neighbour: it is woken by a **write** on that port.",
+    "ow.p0": "A 0: short pulse.",
+    "ow.p1": "A 1: long pulse (six nops).",
+    "ow.bit": "Sends bit 17 of the word, then shifts.",
+    "ow.send": "**`ow.send ( w - )`**: the 18 bits."
+   }
+  }
+ }
+}

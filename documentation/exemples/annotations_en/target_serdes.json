@@ -1,0 +1,78 @@
+{
+ "titre": "target_serdes.ga: SERDES test Host 701 → Target 001",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "The SERDES is a fast serial link between node 701 of the Host and node 001 of the Target (the `up` port of both nodes). This is the GreenArrays test (cf blocks 542, 544) adapted to ga-tools. 701 (master) sends a count n then n pseudo-random words. 001 (slave) checks them with the same generator and sends back two copies of (errors xor 0x31416). 701 combines the two and sends the result to the PC.\n\nThe SERDES has **no flow control**: a word sent while the other side is not listening is lost, hence the short waits.\n\nThe markers 777, 888 (Target) and 111, 201 to 205 (Host) show how far each side went.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_.ga --both`.",
+ "resultat": "`Target: 777`, `Host: 111`, `Target: 250000` (the count received), `Target: 888`, `Host: 201` … `205`, then `Host: 0` = no error. An altered sequence gives 131071: so the 0 really means something.",
+ "noeuds": {
+  "host:701": {
+   "role": "master: sends, then reads the reply",
+   "code": {
+    "ran": "**`ran ( n - n )`**: pseudo-random generator (shift register, polynomial 0x2CD81), the same on both sides.",
+    "dly": "A short wait between two words (12 `unext` turns).",
+    "lis": "**`lis`**: puts the SERDES in listening mode: `io` = 0x15555, then 0x3FFFE written to `data` (the line idle).",
+    "go": "**`go ( n )`**: the first word (0x1201E) is written to `data`, then `io` = 0x20000 starts the transmission, then A = `up`. Sends n, then n `ran` words. Goes back to listening (`lis dly dly lis`), reads the two replies and combines them: 0 if both say “no error”, otherwise a non-zero mask. 0x1201E is a call to address 0x1E of the slave in the original test (001 in its `cold` loop); here the slave has its own code and ignores it.",
+    "main": "B = east (towards 708), marker 111, listen, then `go` with n = 250000.",
+    "loop": "Endless loop."
+   }
+  },
+  "host:702-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "sends the markers and the result to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "`io b! west a!`, then the words received from 707 are sent to the PC, then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "target:1": {
+   "role": "slave: checks the words",
+   "code": {
+    "main": "B = east (towards the PC), marker 777, listen, drops the first word (0x1201E), then `one`.",
+    "ran": "**`ran ( n - n )`**: pseudo-random generator (shift register, polynomial 0x2CD81), the same on both sides.",
+    "rcv": "**`rcv ( - n )`**: reads a word on the `up` port (the SERDES); `0x3FFFE … or or` removes the idle level of the line to recover the word sent.",
+    "dly": "Wait of 50 turns.",
+    "lis": "**`lis`**: puts the SERDES in listening mode: `io` = 0x15555, then 0x3FFFE written to `data` (the line idle).",
+    "one": "Reads n and prints it, then for each word: computes the next value of the generator and adds its wrong bits to an error mask. Marker 888, then sends back (mask xor 0x31416) twice on the SERDES and goes back to listening."
+   }
+  },
+  "target:2-7": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`: from 001 to 008."
+   }
+  },
+  "target:8": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "target:108-608": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire south north`: to 708."
+   }
+  },
+  "target:708": {
+   "role": "sends the markers to the PC (COM10)",
+   "code": {
+    "_debut": "Serial output library (the Target runs at nominal speed).",
+    "main": "Reads the words that arrive and sends them, then `exit`.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "Without flow control, each side must listen **before** the other sends: the first word and the count are followed by a short wait, and the master goes back to listening as soon as it has finished sending."
+ ]
+}

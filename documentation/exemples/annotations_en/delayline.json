@@ -1,0 +1,58 @@
+{
+ "titre": "delayline.ga: a 192-word queue in three nodes without a program",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "Delay line of GreenArrays application note AB005. Nodes 601, 600 and 700 form a ring with 701 (701 → 601 → 600 → 700 → 701). Together they are a **queue of 3 × 64 = 192 words**: every word that 701 pushes into it comes out 192 words later.\n\nThese three nodes run **no program of their own** during the work. Their RAM holds only data, and everything is done by port execution: two instruction words, W1 and W2, travel around the ring and each node executes them on the way.\n\nThe test pushes the numbers 0, 1, 2 … and checks that what comes out equals the pushed number minus 192.",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/delayline_.ga --both --time` (only the Host works, `--time` time-stamps the markers).",
+ "resultat": "`111 201 202 0`: the markers, then the number of errors (0). The time between 201 and 202 gives the speed (about 150 ns per word, limited by the loop of 701).",
+ "noeuds": {
+  "601": {
+   "role": "1st link: reads from the north (701), writes to the west (600)",
+   "code": {
+    "main": "`west b!`: B = the next link. `0 a!`: A = address 0 of the RAM, which serves as a circular buffer.\n\n`north push` puts the address of the **previous** port (701) on the return stack. Then come **ten** values W2 W1 W2 W1 …, which fill the data stack (10 cells), W1 = `0x9D0A` on top. The final `;` “returns” to the address of the port: the node starts **executing what arrives from 701**.\n\nThe `push` must come **before** the ten numbers: after them, pushing one more cell would overwrite the oldest one.\n\nWhat arrives is always `W1 n W2`:\n- **W1 = `!b @p @ .`**: `!b` sends the copy of W1 that is on the stack to the next link (which will execute it), `@p` reads the new word `n` from the port, `@` reads the **oldest** word of the RAM at address A.\n- **W2 = `!b !+ !b .`**: `!b` sends the oldest word to the next link (it is its `n`), `!+` stores `n` at address A then advances A, `!b` sends W2 to the next link.\n\nAfter W2 the stack is back in its initial state, W1 on top: the cycle can repeat forever."
+   }
+  },
+  "600": {
+   "role": "2nd link: reads from the east (601), writes to the north (700)",
+   "code": {
+    "main": "Same code as 601, with B = `north` (towards 700) and the previous port = `east` (601)."
+   }
+  },
+  "700": {
+   "role": "3rd link: reads from the south (600), writes to the east (701)",
+   "code": {
+    "main": "Same code as 601, with B = `east` (towards 701) and the previous port = `south` (600). What 700 “sends to the next link” therefore comes back to 701."
+   }
+  },
+  "701": {
+   "role": "pushes the numbers, reads the output back, counts the errors",
+   "code": {
+    ">dly": "**`>dly ( n - )`** pushes a word into the queue: sends W1, then `n`, then W2 to 601 (B = south).",
+    "swap": "ga-tools has no `swap`: `over push push drop pop pop` exchanges the two top words, going through the return stack.",
+    "<dly": "**`<dly ( - n )`** reads the output of 700 (A = west): W1 (dropped), the word that leaves the queue, W2 (dropped).",
+    "main": "`111` goes to 708 (“alive”), then a wait of about 0.3 s: all the nodes must be loaded before 701 starts.\n\n**Fill**: `south b! west a!`, then 192 turns (`191 for`) push 0 … 191. What comes out is the old content of the RAMs, dropped. Marker `201`.\n\n**Test**: the stack holds `errors i`. At each turn, `dup 192 + >dly` pushes i + 192 and `<dly` reads what comes out, which must equal i. `over or` gives 0 if it is right (`or` = exclusive or). `push swap pop + swap` adds this result to the errors, `1 +` moves on to the next i. 50000 turns.\n\nMarker `202`, then the error counter."
+   }
+  },
+  "702-707": {
+   "role": "wires from 701 to 708",
+   "code": {
+    "_debut": "`wire west east`: A = west, B = east, then `@ !b` in a loop (ga-tools directive)."
+   }
+  },
+  "708": {
+   "role": "sends the 4 words to the PC",
+   "code": {
+    "send": "`send` with a fixed delay of 960 turns per bit (the Host chip of the EVB002 is 6 % too fast), see `708serial.ga`.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on pin 708.1.",
+    "exit": "End code for the PC.",
+    "main": "4 words (`3 for`): 111, 201, 202, the number of errors. Then `exit` and the `halt` loop.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "A node whose stack is **preloaded** and that executes from a port can work without a single instruction in RAM: all of its RAM stays free for data.",
+  "W1 and W2 are **passed on** from one link to the next together with the data: each link receives exactly what it must execute.",
+  "A single shift error would give a huge result (a deliberately falsified run gives 252336): the 0 proves that the 50000 words are exact."
+ ]
+}

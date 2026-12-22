@@ -1,0 +1,42 @@
+{
+ "titre": "adc617.ga: measuring a voltage with the converter of node 617",
+ "categorie": "Analog (ADC, DAC, filters)",
+ "resume": "Analog node 617 has an analog-to-digital converter (ADC) and a digital-to-analog converter (DAC). The GA144 ADC is a **counter** whose frequency drops when the voltage rises: a measurement is a number of counts, large near 0 V and small near 1.8 V. It is calibrated by measuring two internal references, VSS (0 V) and VDD (1.8 V).\n\nThe program sends the two calibrations, then the measurement of pin 617.ai with the DAC set to 0, 127, 254, 381 and 508. The words `adc.sam`, `adc.vss`, `adc.vdd` come from `Libraries/analog.ga`.",
+ "materiel": "J26 in place. Without wiring, the pin floats. With a jumper J21.1-J21.2 (output 617.ao to input 617.ai), the DAC, which is a current source, drives the pin to VDD from 127 on; for intermediate voltages, add 75 Ω to ground (see `dac617.ga`).",
+ "lancement": "Compile then Send.",
+ "resultat": "7 numbers: VSS, VDD, then the 5 measurements.",
+ "noeuds": {
+  "708": {
+   "role": "sends 7 measurements to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`, 7 times `@ send drop`, then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "608": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`: from 609 to 708."
+   }
+  },
+  "609-616": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`: the measurements travel along row 6 from 617 to 608."
+   }
+  },
+  "617": {
+   "role": "analog node: measurement",
+   "code": {
+    "out": "**`out ( k - )`**: A = west, sends the measurement, then A goes back to `ldata`, the register of the ADC counter.",
+    "main": "`io b!` (B = `io`, which controls the mode and the DAC), `ldata a!`. `adc.vss out` and `adc.vdd out`: the two calibrations. Then 5 measurements: `dup adc.sam out` with the DAC at 0, 127, 254, 381, 508. `adc.sam ( mode - k )` writes the mode (0 = the pin, with the DAC value in the 9 low bits) to `io`, reads the counter, waits 1000 `unext` turns, reads the counter again: the difference is the measurement.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "Voltage in mV ≈ (VSS - k) × 1800 / (VSS - VDD): the relation is not quite linear.",
+  "The analog node must be the **last** one of the file: `require` adds the library words there."
+ ]
+}

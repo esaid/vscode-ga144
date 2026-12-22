@@ -1,0 +1,18 @@
+{
+ "titre": "test708serial.ga: trying to include 708serial.ga",
+ "categorie": "Serial link and terminal",
+ "resume": "Three lines that include `708serial.ga` and send 1234. The program is placed in node **707**, which has no serial pin: this file only checks that the library can be included and compiled in a node other than 708. Nothing comes out to the PC. For a real transmission test, use `node 708` and `io b!` at the start of `main` (see `fibonacci.ga`).",
+ "lancement": "Compile only.",
+ "noeuds": {
+  "707": {
+   "role": "node without a serial pin",
+   "code": {
+    "_debut": "Adds `send` and `exit` (see `708serial.ga`).",
+    "main": "`1234 send exit ;`: sends 1234 then the end code. `send` writes to the address in B, without an `io b!` before it; and anyway 707 has no pin connected to the serial adapter."
+   }
+  }
+ },
+ "a_retenir": [
+  "Only node 708 has the TX pin connected to the PC (708.1). The other nodes pass their results to 708 through ports (`wire`, `relay`, …)."
+ ]
+}

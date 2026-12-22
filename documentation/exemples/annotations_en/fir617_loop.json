@@ -1,0 +1,55 @@
+{
+ "titre": "fir617_loop.ga: FIR filter, step 1, the DAC → ADC loop without a filter",
+ "categorie": "Analog (ADC, DAC, filters)",
+ "resume": "First step of a filter on real signals. Node 516 makes a signal (256 + 150 cos, period 64 samples, + 60 cos, period 8). Node 617 outputs it with its DAC and reads it back with its ADC (jumper and resistor). Node 616 conducts: it passes each value of the generator to 617 and sends the value and the measurement to the PC. The script `ga144_fir.py` plots the result.",
+ "materiel": "Jumper J21.1-J21.2 and 75 Ω to ground, J26 in place.",
+ "lancement": "`python ga144_fir.py COMx examples/fir617_loop_.ga`.",
+ "resultat": "VSS, VDD, then 256 pairs (DAC value, ADC measurement).",
+ "noeuds": {
+  "708": {
+   "role": "sends 514 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "514 times `@ send drop` (2 + 256 × 2), then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "608": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "609-615": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "516": {
+   "role": "signal generator",
+   "code": {
+    "cs": "**`cs ( a - c )`**: cosine, a copy of `cos` from `maths.ga` (ROM words `triangle`, `poly`, `*.` of node 516). The angle is on 16 bits (0x10000 = one turn), the result goes from -0x10000 to 0x10000.",
+    "amp": "**`amp ( c n - s )`**: s = c × n / 65536 (`*.` then stack cleanup).",
+    "main": "`north b!` (towards 616), both phases at 0. We continue into `gen`.",
+    "gen": "**`gen ( p1 p2 - )`**: 150 cos(p1) + 60 cos(p2) + 256, written to 616 (waiting as long as 616 does not read). Then p1 += 0x400 (64 samples per period) and p2 += 0x2000 (8 samples), and again."
+   }
+  },
+  "616": {
+   "role": "conductor",
+   "code": {
+    "un": "**`un`**: reads a value of the generator (south), sends it to the PC (`!b`, B = west), passes it to 617 (east), reads the measurement, sends it to the PC.",
+    "main": "`west b! east a!`. Forwards VSS and VDD sent by 617 at startup. 256 × `un`. Then `0` to 617: the DAC is turned off.",
+    "halt": "Endless loop."
+   }
+  },
+  "617": {
+   "role": "DAC then ADC",
+   "code": {
+    "out": "Sends a measurement to the west, A goes back to `ldata`.",
+    "main": "`io b! ldata a!`, sends the calibrations VSS and VDD, then `boucle`.",
+    "boucle": "Reads the DAC value from the west, `adc.sam` sets the DAC to that value (9 low bits of the mode) and measures the pin, `out` sends the measurement back."
+   }
+  }
+ }
+}

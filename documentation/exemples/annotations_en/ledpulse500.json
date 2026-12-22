@@ -1,0 +1,16 @@
+{
+ "titre": "ledpulse500.ga: a blinking LED with the delay and gpio libraries",
+ "categorie": "LED, button and pins",
+ "resume": "The LED on pin 500.17 blinks forever. The words come from two libraries: `io.h` and `io.l` (gpio) turn on and off, `pause` (delay) waits.\n\nNode 708 deliberately has no code: `708serial.ga` without a `main` word would make it execute `send` at startup (the node starts at address 0).",
+ "lancement": "Compile then Send.",
+ "resultat": "The LED blinks, about 0.25 s on and 0.25 s off.",
+ "noeuds": {
+  "500": {
+   "role": "LED node",
+   "code": {
+    "main": "`io b!`: B = `io`, used by `io.h`/`io.l`. We continue into `blink`.",
+    "blink": "`io.h` (`0x30000 !b`) turns on, `pause` (`5000 for 10000 for next …`, a nested `next` loop, of the order of 0.25 s), `io.l` (`0x20000 !b`) turns off, `pause`, then `blink` starts again."
+   }
+  }
+ }
+}

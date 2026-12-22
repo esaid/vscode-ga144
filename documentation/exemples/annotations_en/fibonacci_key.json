@@ -1,0 +1,24 @@
+{
+ "titre": "fibonacci_key.ga: one Fibonacci number per key",
+ "categorie": "First steps",
+ "resume": "`fibonacci.ga` driven from the keyboard. Node 608 computes the sequence as in `fibonacci.ga`; node 708 waits for a key, then reads the next number from 608 and sends it to the PC. 608 stays blocked on its `!` as long as 708 does not read: it computes exactly one number per key.",
+ "lancement": "GA144 Terminal (`python ga144_terminal.py COMx examples/fibonacci_key_.ga`), then type keys.",
+ "resultat": "1, 1, 2, 3, 5, 8, 13, 21 … one number per key.",
+ "noeuds": {
+  "708": {
+   "role": "waits for a key, reads the next number, sends it",
+   "code": {
+    "_debut": "`send`/`exit` and `recv` (serial libraries).",
+    "main": "`io b!` (B = `io`), `2 !b` (output line idle), `south a!` (A = the port towards 608). We continue into `wait_key`.",
+    "wait_key": "`recv drop`: waits for a key, any key. `@` reads the next number from 608, `send drop` sends it, then again."
+   }
+  },
+  "608": {
+   "role": "computes the sequence (same code as fibonacci.ga)",
+   "code": {
+    "_debut": "`north a!`: A = the port towards 708. `1 0`: the first two terms. We continue into `lucas`.",
+    "lucas": "`over over + dup !`: computes the next term and writes it to 708 (waiting until it is read), then again."
+   }
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "titre": "debug.ga: output to the PC (old)",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "An old attempt at a debugging aid: a definition that contains an `include 708serial.ga` and a `main` that sends to the PC. The pre-processor cannot handle a `:` inside a definition correctly (it removes the `: `). Do not use: write `include 708serial.ga` and `main` directly in node 708.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "old",
+   "code": {
+    "db": "The body contains an `include` and the start of a `main`.",
+    "main": "`io b! south a!`, then sends everything that arrives from the south.",
+    "end": "End marker."
+   }
+  }
+ }
+}

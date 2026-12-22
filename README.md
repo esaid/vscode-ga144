@@ -17,6 +17,11 @@ http://esaid.free.fr/tutoriel_arrayforth/tutoriel_arrayforth.html
 homemade your board :
 http://esaid.free.fr/tutoriel_arrayforth/Ga144_pcb/Ga144_kit.html
 
+The examples, libraries and ROM explained (code and explanations side by side) :
+[exemples.html](documentation/exemples/exemples.html) (français),
+[examples.html](documentation/exemples/examples.html) (English).
+See "Documentation of the examples (HTML)" below.
+
 
 ## Version 1.19.1
 
@@ -825,6 +830,21 @@ are described in the header comment of each file.
   long wait (`500 for 262143 for unext next`, about 0.3 s).
 * **Good tests.** Run one frame alone before the pairs, add a control that must stay stuck, use `--time` and repeat
   the reference files ten times.
+
+## Documentation of the examples (HTML)
+
+Every example of `examples/`, every library of `Libraries/` and the GA144 ROM are explained in one page, with
+the source code split by node and by word, the explanation next to each word, the address of each word, the
+assembled 18-bit words (4 slots per word) and a map of the nodes used:
+
+- in French : [documentation/exemples/exemples.html](documentation/exemples/exemples.html)
+- in English : [documentation/exemples/examples.html](documentation/exemples/examples.html)
+
+Each page has a link to the other language. On GitHub these links show the HTML source: open the files from a
+local clone in a browser (they are not in the vsix). Both pages are written by
+`python source_python/gen_doc_exemples.py` (needs `ga_tools`; one compilation of each example for both languages)
+from the explanations in `documentation/exemples/annotations/` (French) and `annotations_en/` (English, same keys).
+It also writes `exemples.json`, all the compiled data, meant as the base of a future simulator.
 
 ## Tests and programs
 

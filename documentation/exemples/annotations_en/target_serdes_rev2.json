@@ -1,0 +1,73 @@
+{
+ "titre": "target_serdes_rev2.ga: 250001 words of the Target checked by the Host",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "The test of `target_serdes.ga` with the roles swapped: the Target sends the count then 250000 pseudo-random words, and the Host checks them with the same generator. The transfer takes about 20 ms.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/target_serdes_rev2_.ga --both`.",
+ "resultat": "`Host: 111 250000 0` (0 = no error; an altered sequence gives 262143).",
+ "noeuds": {
+  "host:701": {
+   "role": "checks the words",
+   "code": {
+    "ran": "**`ran ( n - n )`**: pseudo-random generator (shift register, polynomial 0x2CD81), the same on both sides.",
+    "rcv": "**`rcv ( - n )`**: reads a word on the `up` port (the SERDES); `0x3FFFE … or or` removes the idle level of the line to recover the word sent.",
+    "lis": "**`lis`**: puts the SERDES in listening mode: `io` = 0x15555, then 0x3FFFE written to `data` (the line idle).",
+    "main": "Marker 111, listen, drops the first word, reads the count and prints it. Then, for each word received, compares it with the generator and accumulates the wrong bits. Sends the mask."
+   }
+  },
+  "host:702-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "host:708": {
+   "role": "sends 3 words to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "`io b! west a!`, then the words received from 707 are sent to the PC, then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "target:1": {
+   "role": "sends 250001 words",
+   "code": {
+    "ran": "**`ran ( n - n )`**: pseudo-random generator (shift register, polynomial 0x2CD81), the same on both sides.",
+    "dly": "Sending pace (12 `unext` turns).",
+    "gap": "Longer wait (about 150 ns) after the first word and after the count, the time for the Host to get ready.",
+    "wait": "About 1.8 s: the time for the Host to be loaded and listening.",
+    "tx": "First word (1) in `data`, `io` = 0x20000, then on `up`: the count 250000, then the words of the generator.",
+    "main": "Marker 777, wait, send, marker 888."
+   }
+  },
+  "target:2-7": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`: from 001 to 008."
+   }
+  },
+  "target:8": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west north`."
+   }
+  },
+  "target:108-608": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire south north`: to 708."
+   }
+  },
+  "target:708": {
+   "role": "sends 2 markers to the PC (COM10)",
+   "code": {
+    "_debut": "Serial output library (the Target runs at nominal speed).",
+    "main": "Reads the words that arrive and sends them, then `exit`.",
+    "halt": "Endless loop."
+   }
+  }
+ }
+}

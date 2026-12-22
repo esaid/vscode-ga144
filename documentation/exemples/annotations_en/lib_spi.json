@@ -1,0 +1,17 @@
+{
+ "titre": "spi.ga: reading the SPI flash (node 705)",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "Reading the SPI flash of the board from node 705, with the words of its ROM `select`, `8obits`, `rbit`, `ibit` (mode 3, cf blocks 1428 and 1430). B = `io`; d, the clock half-period (5 is fine), stays on the stack. Jumper J26 in place. Read only: to write, use `ga144_flash.py`.\n\nNode 705 must be the **last** one of the file, and these words are called from `main` (the return stack has only 8 cells and the ROM nests deeply into it). Example: `spiflash.ga`.\n\nUse it with `require spi` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "SPI flash",
+   "code": {
+    "spi.out": "**`spi.out ( d b - d )`**: sends the 8 bits of b (shifted to the top of the word, then `8obits`).",
+    "spi.in": "**`spi.in ( d - d b )`**: receives 8 bits.",
+    "spi.cmd": "**`spi.cmd ( d b - d )`**: starts a transaction (deselect, select) and sends the command b.",
+    "spi.stop": "End of transaction: /CS high (`0x2F !b`).",
+    "spi.read": "**`spi.read ( d ah al - d )`**: command 0x03 (read) at address ah × 65536 + al; then `spi.in` for each byte, then `spi.stop`."
+   }
+  }
+ }
+}

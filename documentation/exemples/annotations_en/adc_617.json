@@ -1,0 +1,37 @@
+{
+ "titre": "adc_617.ga: continuous ADC reading (assembler)",
+ "categorie": "Analog (ADC, DAC, filters)",
+ "resume": "A ga-tools example in assembler syntax: node 617 endlessly measures pin 617.ai (package pin 69), roughly corrects the measurement (offset of 85010 then division by 8) and sends it. 708 first sends 555, then each measurement.",
+ "lancement": "Compile then Send.",
+ "resultat": "`555`, then a stream of measurements (about 5600 to 5750 on the board without wiring).",
+ "noeuds": {
+  "708": {
+   "role": "sends 555 then every measurement",
+   "code": {
+    "_debut": "`boot io b! south a!`: B = `io` and A = south from load time. Then the serial library.",
+    "main": "`555 send`: startup marker. We continue into `loop`.",
+    "loop": "`@ send loop`: without `drop`, the stack keeps the leftovers, harmlessly (it is circular)."
+   }
+  },
+  "608": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "609-616": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "617": {
+   "role": "measurement loop (asm syntax)",
+   "code": {
+    "_debut": "`node 617 ASM`: assembler syntax.",
+    "main": "`@p a! ldata`: A = the ADC counter. `@p b! io`: B = `io`. `@p !b 0x0000`: mode 0 = the pin, DAC off. `jump adc`.",
+    "adc": "`@p dup push 9800`: counter of the `unext` loop. `! @ dup`: starts and reads the counter. `unext`: waits 9801 turns. `! @`: reads again. `- . +`: the difference (the number of counts). `@p - . + 85010`: removes a fixed offset. `2/ 2/ 2/`: divides by 8. `@p b! !b WEST`: sends to 616. `@p b! io`: B back to `io`. `jump adc`."
+   }
+  }
+ }
+}

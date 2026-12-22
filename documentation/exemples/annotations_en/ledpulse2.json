@@ -1,0 +1,21 @@
+{
+ "titre": "ledpulse2.ga: fast pulses on the LED 500.17",
+ "categorie": "LED, button and pins",
+ "resume": "Same idea as `ledpulse.ga`, on the LED of the kit (500.17), with `io.h`, `io.l`, `pause` and `500ns`.\n\nNode 708 includes `708serial.ga` **without** `main`: it then starts at address 0, that is in `send`, and transmits a meaningless word at startup. `ledpulse500.ga` avoids this flaw by putting nothing in 708.",
+ "lancement": "Compile then Send.",
+ "resultat": "The LED blinks (about 0.25 s per state).",
+ "noeuds": {
+  "708": {
+   "role": "useless include (see the summary)",
+   "code": {
+    "_debut": "`send` and `exit` are compiled from address 0. Without `main`, the node executes `send` at startup."
+   }
+  },
+  "500": {
+   "role": "LED node",
+   "code": {
+    "ledpulse": "No `main`: start at address 0. B is `io` after the reset. `io.h` turns on, `pause`, `500ns` (200 `unext` turns), `io.l` turns off, `pause`, `500ns`, and again."
+   }
+  }
+ }
+}

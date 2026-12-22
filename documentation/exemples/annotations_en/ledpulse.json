@@ -1,0 +1,18 @@
+{
+ "titre": "ledpulse.ga: pulses on pin 600.17",
+ "categorie": "LED, button and pins",
+ "resume": "Pulses on pin **600.17** (pin 6 of the kit), with the waits of `Libraries/delay.ga`. The LED of the kit is on 500.17: to see something, connect an LED or a probe to 600.17. The node has no `main`: it starts at address 0, on `ledpulse`. There is no `io b!` either: the program relies on the value of B after a reset, which is the address of `io`.",
+ "lancement": "Compile then Send.",
+ "resultat": "Pin 600.17 alternates between high and low, with waits of about 0.25 s.",
+ "noeuds": {
+  "600": {
+   "role": "generates the pulses",
+   "code": {
+    "ledpulse": "`0x30000 !b`: pin driven high. `pause` (about 0.25 s), then `1us`. `0x20000 !b`: pin driven low. `pause` then `5ms`. `ledpulse` starts again. The `. .` (nops) after `!b` have no effect here; they come from `io.h`/`io.l`."
+   }
+  }
+ },
+ "a_retenir": [
+  "After a reset, B points to `io`: `!b` controls the pins without `io b!`. It is still better to write it, since a node loaded after another program may have another B."
+ ]
+}

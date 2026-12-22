@@ -1,0 +1,150 @@
+{
+ "titre": "spectre.ga: 8-band spectrum analyzer",
+ "categorie": "I2S audio (INMP441 microphone)",
+ "resume": "Spectrum analyzer for the INMP441 microphone: 8 bands centred on 125, 220, 380, 650, 1100, 1900, 3200 and 5500 Hz. Each band is a band-pass filter (Q = 2) made of **two identical sections, one per node**, i.e. 16 computing nodes. Each one computes, with the ROM multiplication `*.17`:\n\n  y = b0 (x - x2) + 2 c1 y1 + c2 y2  (RAM 0 to 3 = x1, x2, y1, y2)\n\nThe second node of each pair keeps the largest absolute value of the output over a block of 1024 samples (RAM 4). All the nodes pass the samples on to the next one. At the end of a block, each pair appends its level behind those of the previous bands, and 216 sends the 8 levels to the PC, about 15 times per second.\n\nFile written by `source_python/gen_spectre.py` (the constants are computed there).\n\nSamples: 317 → 217 (divided by 2) → 117 → 116 … 109 → 108 → 208 … 215. Levels: 215 → 216 → 316 → 315 … 308 → 408 → 508 → 608 → 708.",
+ "materiel": "INMP441 microphone wired as in `i2snodes.ga`.",
+ "lancement": "Terminal button (line `\\ terminal: spectre`) or `python ga144_spectre.py COMx examples/spectre_.ga`.",
+ "resultat": "87381 (marker) then 8 levels, about 15 times per second; the script draws the bars.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "217": {
+   "role": "divides the samples by 2",
+   "code": {
+    "_debut": "`/a north` (from 317), `/b south` (towards 117).",
+    "main": "`@ 2/ !b`: the margin avoids overflows in the filters."
+   }
+  },
+  "117": {
+   "role": "wire north → west",
+   "code": {
+    "_debut": "`wire north west`: towards the first band (116)."
+   }
+  },
+  "108": {
+   "role": "wire east → north (to row 2)",
+   "code": {
+    "_debut": "`wire east north`: from 109 to 208."
+   }
+  },
+  "216": {
+   "role": "collects the levels",
+   "code": {
+    "_debut": "`/a west` (from 215), `/b north` (towards 316).",
+    "main": "Drops the 1024 samples that 215 still passes on, sends the marker `0x15555`, then forwards the 8 levels."
+   }
+  },
+  "316": {
+   "role": "wire south → west",
+   "code": {
+    "_debut": "`wire south west`."
+   }
+  },
+  "309-315": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "308": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "408-608": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "116": {
+   "role": "125 Hz, 1st section",
+   "code": {
+    "_debut": "The 4 cells x1, x2, y1, y2 at 0, at address 0. `/b west`: towards the next node (115).",
+    "lim": "Limits a positive value to 1000.",
+    "clip": "**`clip ( d - d )`**: limits |x - x2| (to ±1000 here). Without it, a loud sound starts an overflow oscillation in the low bands.",
+    "mul": "`*.17` (ROM: fractional multiplication, 0x20000 = 1.0) then stack cleanup.",
+    "step": "**`step ( x - y )`**: one section of the filter. Reads x1 and x2, shifts (x2 ← x1, x1 ← x), computes b0 (x - x2) with x - x2 limited. Reads y1 and y2, shifts (y2 ← y1), adds c2 y2 and 2 c1 y1, plus 2 to compensate for the truncation of `*.17`. Stores y in y1. Here b0 is multiplied by 8 against the rounding noise, and the PC divides the level by the same amount.",
+    "main": "1024 times: reads a sample, passes it to the next node, computes `step` and also sends the output. Then again. From 1100 Hz on (208 and following), the 1st section also forwards, after each block, the levels of the previous bands."
+   }
+  },
+  "115": {
+   "role": "125 Hz, 2nd section and level",
+   "code": {
+    "_debut": "x1, x2, y1, y2 and the peak (RAM 4) at 0. `/b west`.",
+    "mul": "`*.17` and cleanup.",
+    "step": "The same section as 116, with its own b0 (not multiplied).",
+    "max": "The larger of the two numbers.",
+    "keep": "**`keep ( y - )`**: absolute value of y, compared with the peak in RAM 4.",
+    "main": "1024 times: passes the sample to the west, reads the output of 116, `step`, `keep`. Then forwards the levels of the previous bands (none for 125 Hz, one for 220 Hz, etc.: loop `for @ !b unext`), sends its own peak (the level of the band) and resets it to 0."
+   }
+  },
+  "114": {
+   "comme": "116",
+   "role": "220 Hz, 1st section (b0 × 4, limit 3500)"
+  },
+  "113": {
+   "comme": "115",
+   "role": "220 Hz, 2nd section and level (also forwards the previous level)"
+  },
+  "112": {
+   "comme": "116",
+   "role": "380 Hz, 1st section (b0 × 2, limit 12000)"
+  },
+  "111": {
+   "comme": "115",
+   "role": "380 Hz, 2nd section and level"
+  },
+  "110": {
+   "comme": "116",
+   "role": "650 Hz, 1st section (no limiting)"
+  },
+  "109": {
+   "comme": "115",
+   "role": "650 Hz, 2nd section and level"
+  },
+  "208": {
+   "comme": "116",
+   "role": "1100 Hz, 1st section"
+  },
+  "209": {
+   "comme": "115",
+   "role": "1100 Hz, 2nd section and level"
+  },
+  "210": {
+   "comme": "116",
+   "role": "1900 Hz, 1st section"
+  },
+  "211": {
+   "comme": "115",
+   "role": "1900 Hz, 2nd section and level"
+  },
+  "212": {
+   "comme": "116",
+   "role": "3200 Hz, 1st section"
+  },
+  "213": {
+   "comme": "115",
+   "role": "3200 Hz, 2nd section and level"
+  },
+  "214": {
+   "comme": "116",
+   "role": "5500 Hz, 1st section"
+  },
+  "215": {
+   "comme": "115",
+   "role": "5500 Hz, 2nd section: sends the 8 levels to 216"
+  }
+ },
+ "a_retenir": [
+  "One filter per node, in a chain: 16 nodes compute in parallel at the rate of the samples. This is the natural way to spread a processing over the GA144.",
+  "Constants (× 131072): w = 2π f / 15510, a = sin w / 4, b0 = a / (1 + a), c1 = cos w / (1 + a), c2 = -(1 - a) / (1 + a)."
+ ]
+}

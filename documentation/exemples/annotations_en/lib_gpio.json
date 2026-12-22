@@ -1,0 +1,29 @@
+{
+ "titre": "gpio.ga: pins and LED",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "Words for pin 17 of an edge node (the LED of 500.17, a button on 600.17…), with **B = `io`**. In `io`, each pin takes 2 bits: `10` = low, `11` = high, `01` = weak pull-down, `00` = high impedance. So 0x30000 sets pin 17 high and 0x20000 low. When reading, bit 17 of `io` gives the level of the pin.\n\nUse it with `require gpio` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "pin 17",
+   "code": {
+    "io.h": "Pin 17 high (`0x30000 !b`).",
+    "io.l": "Pin 17 low (`0x20000 !b`).",
+    "?pin": "Reads `io` then pushes 1 (incomplete word, of little use).",
+    "io.tog": "**`io.tog ( v - v )`**: toggles the pin; v (0x20000 or 0x30000) stays on the stack for the next time.",
+    "wait.h": "Waits until the pin is high (bit 17 of `io`, tested by `-until`).",
+    "wait.l": "Waits until the pin is low.",
+    "blink": "**`blink ( n - )`**: n flashes of 250 ms on, 250 ms off (`examples/blink500.ga`).",
+    "pwm": "**`pwm ( b - )`**: one PWM period of about 2.6 ms: high for b + 1 steps of 10 µs, low for 257 - b (`ledcos.ga`, `candle.ga`).",
+    "wake.h": "Puts the node to sleep until pin 17 goes high: writes `io` (weak pull-down) then reads the port without a neighbour (A = `left` or `up`). The node uses almost nothing while waiting.",
+    "wake.l": "The same until the pin goes low (WD bit 0x800: wake-up on low level).",
+    "wake.db": "Debounce: 30 ms.",
+    "wake.press": "Sleeps until the button is pressed (between the pin and 1.8 V), then checks 30 ms later; a shorter pulse is ignored (`wakeup600.ga`).",
+    "wake.release": "Sleeps until the button is released, with the same check.",
+    "end": "End-of-library marker."
+   }
+  }
+ },
+ "a_retenir": [
+  "The `wake.*` words write the whole `io` register: the other pins of the node go to high impedance."
+ ]
+}

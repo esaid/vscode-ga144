@@ -1,0 +1,48 @@
+{
+ "titre": "target_big_host.ga: template for loading a bigger program into the Target",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "A **template**, not a program: `source_python/gen_serdes_boot.py` replaces `@FRAME@`, `@SETA@`, `@FETCH@` and `@NW@`, and writes `target_big.ga`. The Target program (`target_big_prog.ga`) does not fit into 701 with the rest. The frame is therefore stored in the RAM of node 601, which has no code (only `warm`), and 701 reads it by **port execution** (application note AB004): it sends 601 the instruction `@p a!` and an address, then for each word the instruction `@+ !p`, and reads the word that 601 sends back.\n\nThen, as in `target_serdes_boot.ga`, 701 sends the words to the Target. Then it listens, stores the 10 squares received and prints them with their sum.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10).",
+ "lancement": "`python source_python/gen_serdes_boot.py examples/target_big_prog.ga examples/target_big_host.ga examples/target_big.ga`, then `python ga144_target.py COM8 COM10 examples/target_big_.ga --both --reset-target`.",
+ "resultat": "`111`, the 10 squares 1 4 9 … 100, then 385.",
+ "noeuds": {
+  "601": {
+   "role": "memory of the frame (data only)",
+   "code": {
+    "_debut": "`@FRAME@` becomes `: frame , w , w …`: the loader, the assembled code of the Target and the final jump. The node executes none of this code; it waits in `warm`."
+   }
+  },
+  "701": {
+   "role": "reads the frame in 601, sends it, receives the reply",
+   "code": {
+    "dly": "Short wait between two words.",
+    "lis": "**`lis`**: puts the SERDES in listening mode: `io` = 0x15555, then 0x3FFFE written to `data` (the line idle).",
+    "main": "Marker 111, 0.6 s wait. B = south (601): `@SETA@` (the instruction `@p a!`) and 0 set A of 601. `@FETCH@` (the instruction `@+ !p`) makes it send back the first word, which leaves through `data`; then `@NW@` other words, each one read from 601 and sent on `up`. Then it listens, reads the count and the words, stores them from address 40, then prints them with their sum."
+   }
+  },
+  "702-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "708": {
+   "role": "sends 12 words to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "_send1": "One bit on 708.1.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "`io b! west a!`, then the words received from 707 are sent to the PC, then `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "500": {
+   "role": "resets the Target",
+   "code": {
+    "main": "Pin 500.17 low for a while (reset of the Target), then released.",
+    "halt": "Endless loop."
+   }
+  }
+ }
+}

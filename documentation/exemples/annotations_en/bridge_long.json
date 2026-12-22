@@ -1,0 +1,90 @@
+{
+ "titre": "bridge_long.ga: transparent bridge between the two chips (AB006), long test",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "The bridge of application note AB006: nodes 300 of both chips, linked by the pins of the synchronous link (300.17 = clock, 300.1 = data), make a write of Host node 400 to its south port **arrive on the south port of Target node 400**, with flow control (the write only completes once the other side has delivered the word). The same code runs in both nodes 300 (block 1904 of the note; arrayForth `xor` = `or`, `inv` = `-`).\n\nHere the Host sends 1 to 20000, and the Target checks them and prints the error mask and the count. About 5 µs per word (200000 words/s), with flow control.",
+ "materiel": "EVB002 board: two GA144, the Host (USB A, COM8) and the Target (USB C, COM10). Jumpers J34 and J35 (synchronous link).",
+ "lancement": "`python ga144_target.py COM8 COM10 examples/bridge_long_.ga --both`.",
+ "resultat": "`Target: 777 0 20000` (0 = no error).",
+ "noeuds": {
+  "host:300": {
+   "role": "bridge, Host side",
+   "code": {
+    "?lo": "Waits until pin 17 is low (`@b -` then `-until`).",
+    "dly": "Wait (41 turns), then writes the value to `io`.",
+    "1bt": "One bit: the value, then the same with the clock inverted.",
+    "wpd": "`0x10001`: weak pull-down on pins 17 and 1 (line released).",
+    "bit": "Sends bit 17 of the word (data on .1) with a clock edge, then shifts.",
+    "18o": "**Sends** an 18-bit word to the other chip, then releases the line.",
+    "18i": "**Receives** a word: 18 times, waits for the clock high then low and reads the data (bit 1 of `io`), accumulated in A. Sends the word north (node 400), then the **acknowledgement** (a pulse on .1) and releases. No `;`: continues into `idl`.",
+    "idl": "**Idle**: reads the multiport `0x165` (left = the pin, up = node 400). If pin 17 went high (the other chip starts a word), receives (`18i`). Otherwise node 400 has written: sends the word (`18o`), waits for the acknowledgement, and starts again.",
+    "main": "`io b!`, line released, waits until it is low, then `idl`."
+   }
+  },
+  "host:400": {
+   "role": "writes into the bridge",
+   "code": {
+    "wait": "0.3 s: the time for the Target to be loaded.",
+    "main": "A = south (the bridge), then writes 1, 2, … 20000.",
+    "halt": "Endless loop."
+   }
+  },
+  "host:708": {
+   "role": "sends the marker 111 to the PC (COM8)",
+   "code": {
+    "send": "A copy of `send` with a loop of 960 instead of 904 (nominal value at 460800 baud): the Host chip of the EVB002 is about 6 % faster.",
+    "_send8": "One byte: start, 8 bits, stop.",
+    "exit": "The end packet that the PC waits for.",
+    "main": "Sends 111 (the Host is loaded and running), then `exit`. The words of the bridge are printed by the Target.",
+    "halt": "Endless loop.",
+    "_send1": "One bit on 708.1."
+   }
+  },
+  "target:300": {
+   "comme": "host:300",
+   "role": "bridge, Target side (same code)"
+  },
+  "target:400": {
+   "role": "reads the bridge",
+   "code": {
+    "swap": "`swap` does not exist in ga-tools.",
+    "main": "Reads 20000 words from the south, compares each one with the expected counter and accumulates the differences, then sends the mask and 20000 to the north.",
+    "halt": "Endless loop."
+   }
+  },
+  "target:500": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "target:600": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "target:700": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "target:701-707": {
+   "role": "wires",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "target:708": {
+   "role": "sends 777 then the received words to the PC (COM10)",
+   "code": {
+    "_debut": "Serial output library (the Target runs at nominal speed).",
+    "main": "Reads the words that arrive and sends them, then `exit`.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "The pin wake-up only happens on a **rising edge** of pin 17, and the multiport `0x165` (left + up) has no name in ga-tools: the address must be written."
+ ]
+}

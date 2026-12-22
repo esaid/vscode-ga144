@@ -1,0 +1,39 @@
+{
+ "titre": "sram.ga: driver of the external SRAM (GreenArrays application note AP003)",
+ "categorie": "Flash memory and SRAM",
+ "resume": "Include file, taken from GreenArrays application note AP003: three nodes at the bottom of the chip drive the external SRAM of the board (16-bit words, 20-bit addresses: a 4-bit page and a 16-bit address).\n- Node 9 puts the **address** on its pins.\n- Node 8 drives the **control pins** (/CE, /WE, two high address bits).\n- Node 7 holds the **data bus** and the timing.\n\nIt is completed by a node 107 that receives the requests (`sram-minimal-master.ga`). Examples: `sram-demo.ga`, `sramtest.ga`, `i2srec.ga`.",
+ "noeuds": {
+  "9": {
+   "role": "address bus",
+   "code": {
+    "_debut": "`node 9` (address bus), code placed at address 0x20 (`org 0x20`).",
+    "main": "Entry point, it continues into `start`.",
+    "start": "B = west (node 8), A = `data` (the address pins), mask 3 on the stack.",
+    "cmd": "Waits for a 16-bit address (a16) coming from 8, shifts it by 2, reads the page (inverted if it is a write), keeps its 2 low bits and puts the 18-bit address on the pins. The code is written so that both cases (read, write) take the same time: the address must be stable when node 8 starts the access."
+   }
+  },
+  "8": {
+   "role": "control pins",
+   "code": {
+    "_debut": "`org 0` then the table of the 8 start commands, indexed by bits 4..2 of the page and by the direction (read/write): each value sets a19, a18, /WE and /CE. The code follows at 0x20.",
+    "main": "Entry point.",
+    "start": "B = `0x1F5` (multiport address right + left: nodes 7 and 9), A = `io`.",
+    "cmd": "Reads the stop command and writes it to the pins (access finished). Then reads a16 and passes it to node 9, reads the page and passes it on, derives the index in the table from it, reads the matching command and writes it to `io`: the access starts."
+   }
+  },
+  "7": {
+   "role": "data bus and timing",
+   "code": {
+    "_debut": "`org 29`: ga-tools cannot fold code beyond 64 words as arrayForth does, hence this address.",
+    "main": "Entry point.",
+    "start": "B = east (node 8). Loads onto the stack the values used at each write (output, `io`, `data`, stop), sets the data pins as inputs, A = north (node 107) and sends a first stop command.",
+    "cmd": "Reads a16 from 107 and passes it to 8, then reads the page. Negative: it is a write (`w16`); otherwise a read (`r16`).",
+    "w16": "**Write**: passes the page to 8, reads the word from 107, puts it on the `data` pins, switches the pins to output, waits about 40 ns, sends the stop to 8, sets the pins back to input.",
+    "r16": "**Read**: passes the page to 8, waits about 50 ns (access time of the SRAM), sends the stop, reads the `data` pins and sends the word back to 107."
+   }
+  }
+ },
+ "a_retenir": [
+  "An “inverted” page tells a write from a read without an extra word: the same trick as the inverted addresses of `fast-ram-node.ga`."
+ ]
+}

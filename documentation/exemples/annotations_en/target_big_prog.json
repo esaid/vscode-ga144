@@ -1,0 +1,18 @@
+{
+ "titre": "target_big_prog.ga: Target program loaded through the SERDES",
+ "categorie": "EVB002 board (Host and Target)",
+ "resume": "The program of node 001 of the Target, assembled by `gen_serdes_boot.py` and sent through the SERDES (see `target_big_host.ga`). It computes the squares of 1 to 10 (1 to 100) as sums of odd numbers and sends them back to the Host. It does not run on its own.",
+ "noeuds": {
+  "1": {
+   "role": "computes and sends back the squares",
+   "code": {
+    "dly": "Sending pace (12 turns).",
+    "gap": "Longer wait after the first word and the count.",
+    "wait": "300 turns: the time for the Host to start listening.",
+    "tx": "First word (1) in `data`, transmission, then on `up`: the count (9: 10 words, since `for` runs n + 1 times), then square = square + odd, odd = odd + 2, ten times.",
+    "main": "`wait tx stop`.",
+    "stop": "Endless loop: the Target must not execute anything random afterwards."
+   }
+  }
+ }
+}

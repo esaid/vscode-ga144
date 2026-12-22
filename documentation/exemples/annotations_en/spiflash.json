@@ -1,0 +1,46 @@
+{
+ "titre": "spiflash.ga: reading the SPI flash memory",
+ "categorie": "Flash memory and SRAM",
+ "resume": "Node 705 is connected to the SPI flash memory of the board, and its ROM holds the SPI primitives (`select`, `8obits`, `rbit`, `ibit`, mode 3). With the words of `Libraries/spi.ga`, it reads the JEDEC identifier of the flash (3 bytes) then the first 8 bytes. Nothing is written.\n\nThe bytes go to the PC through 705 → 605 → 606 → 607 → 608 → 708.",
+ "materiel": "Jumper J26 in place (it connects the flash to node 705).",
+ "lancement": "Compile then Send.",
+ "resultat": "11 bytes: the JEDEC identifier (for example manufacturer, type, capacity), then the first 8 bytes of the flash.",
+ "noeuds": {
+  "708": {
+   "role": "sends 11 words to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`, 11 times `@ send drop`, `exit`.",
+    "halt": "Endless loop."
+   }
+  },
+  "605": {
+   "role": "wire north → east",
+   "code": {
+    "_debut": "`wire north east`: from 705 to 606."
+   }
+  },
+  "606-607": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  },
+  "608": {
+   "role": "wire west → north",
+   "code": {
+    "_debut": "`wire west north`: to 708."
+   }
+  },
+  "705": {
+   "role": "SPI dialogue with the flash",
+   "code": {
+    "main": "`io b!` and `5`: the half-period of the SPI clock, which stays on the stack for all the SPI words. `0x9F spi.cmd`: command “read the JEDEC identifier”. Three `spi.in`, each sent south, then `spi.stop` (/CS released). `0 0 spi.read`: command 0x03 (read) at address 0. Eight bytes sent, then `spi.stop`.",
+    "halt": "Endless loop."
+   }
+  }
+ },
+ "a_retenir": [
+  "Node 705 must stay the **last** one of the file, and its SPI words must be called from `main`: the ROM words nest deeply, and the return stack has only 8 cells."
+ ]
+}

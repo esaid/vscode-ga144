@@ -1,0 +1,19 @@
+{
+ "titre": "715crystal.ga: a crystal oscillator made in software",
+ "categorie": "LED, button and pins",
+ "resume": "A ga-tools example, after colorForth block 980. A watch crystal (32768 Hz) is connected between pin 715.17 and ground, **without any oscillator component**. Node 715 first looks for the resonant frequency by exciting the crystal with longer and longer periods. Once found, it keeps the oscillation going by pushing the pin only briefly every half period, and sleeps the rest of the time.\n\nThe pulses are visible from nodes 709, 713 and 717, which share this pin (see `counter.ga`). Not tested here: it needs the crystal.",
+ "materiel": "32.768 kHz crystal between 715.17 and ground. Do not connect an ordinary probe to it: the load is enough to stop the oscillation.",
+ "lancement": "Compile then Send.",
+ "noeuds": {
+  "715": {
+   "role": "excites the crystal, then keeps it oscillating",
+   "code": {
+    "-osc": "**`-osc ( k n - f )`**: n cycles of period k (in `unext` turns). Half of the time pin high (`0x30000`), half low (`0x20000`), the low bit of k going to the second half. Then `dup or !b` releases the pin (high impedance) and watches during 30000 reads whether the crystal pulls it up by itself. If so, it oscillates: the word returns 0. Otherwise it returns a non-zero value.",
+    "main": "Nothing: we continue into `clang`.",
+    "clang": "Tries the periods from 12895, 5000 cycles each time, increasing k by 1 as long as `-osc` fails (`while … next`). After 201 unsuccessful tries, it starts again. As soon as the crystal answers, execution leaves through `then` and continues into `prep`.",
+    "prep": "Loads onto the stack the sequence of values to write to `io`: pin driven high or low, then released with the wanted wake-up direction (bit 0x800 selects the wake-up on a low level). `up a!`: A = the `up` port, which has no neighbour for a node of row 7 and therefore serves for the pin wake-up.",
+    "run": "`!b !b`: a short pulse then the pin released, `@ drop`: the node sleeps until the crystal brings the pin to the expected level. And again: the oscillator uses almost nothing."
+   }
+  }
+ }
+}

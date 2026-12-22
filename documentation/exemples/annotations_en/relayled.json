@@ -1,0 +1,64 @@
+{
+ "titre": "relayled.ga: turning on an LED through ten nodes with relay",
+ "categorie": "Relay (ROM relay)",
+ "resume": "Every key typed in the terminal toggles the LED on pin 500.17. Node 708 receives the key, sends it back to the PC (echo), then builds a **packet** that goes down the chain 608 → 508 → 507 → … → 501 → 500.\n\nThe nodes of the chain have almost no code: they wait in `warm` and use the **ROM word `relay`** (address 0xA1, the same in all nodes). A packet has the form `[a relay] [hops] [body size - 1] [body …]`. Each node passes it on, decrementing the number of hops; the one that receives 0 hops **executes the body**. Here the body is `@p !b` followed by a value, which writes that value to the `io` of node 500.\n\nUnlike a wire (`wire`), the chain has no special purpose: any code can be sent to node 500.",
+ "lancement": "GA144 Terminal (`ga144_terminal.py`): it is the only tool that forwards the keys.",
+ "resultat": "The echo of each key, and the LED changing state at each key.",
+ "noeuds": {
+  "708": {
+   "role": "receives the keys, sends the echo, builds the packets",
+   "code": {
+    "_debut": "The two serial libraries: `send`/`exit` (`708serial.ga`) and `recv` (`708recv.ga`).",
+    ">relay": "Sends the instruction word **`a relay`**, taking it as data with `@p` (the pattern of `port-execution.ga`). In 608 it executes like this: `a` pushes register A of 608, which `relay` will restore at the end, then the call to `relay` (ROM 0xA1) reads the rest of the packet on the port the call came from.",
+    ">store": "Sends the body: the instruction word **`@p !b`**, then the value `v`. The last node reads `v` from the port (`@p`) and writes it to the address in B (`!b`), that is into `io`.",
+    "led": "**`led ( v - )`**: a complete packet. `>relay`, then `9 !` (9 hops: 608 receives 9, 508 receives 8 … 500 receives 0), then `1 !` (2-word body, size - 1 is written), then `>store`.",
+    "main": "`io b! 2 !b` sets pin 708.1 (TX) low: the serial line idle. `south a!`: the packets leave towards 608.\n\n`0x20000` is the initial state of the LED. In `io`, pin 17 is controlled by bits 17-16: `10` = driven low (LED off), `11` = driven high (LED on).\n\nNo `;`: execution continues into `loop`.",
+    "loop": "`recv` waits for a key, `send` sends its code back (echo), `drop` drops what `send` leaves. `0x10000 or` (exclusive or) toggles bit 16, hence the LED. `dup led` sends the new value and keeps a copy for the next key. `loop` starts again."
+   }
+  },
+  "608": {
+   "role": "first relay: B towards the south (508)",
+   "code": {
+    "main": "`south b!`: B = the next node of the chain, the one `relay` will pass the packet to. `warm` (ROM): wait on all ports and execute what arrives."
+   }
+  },
+  "508": {
+   "role": "relay: B towards the west (507)",
+   "code": {
+    "main": "The same as 608, with B = `west`: the chain runs west along row 5."
+   }
+  },
+  "507": {
+   "comme": "508"
+  },
+  "506": {
+   "comme": "508"
+  },
+  "505": {
+   "comme": "508"
+  },
+  "504": {
+   "comme": "508"
+  },
+  "503": {
+   "comme": "508"
+  },
+  "502": {
+   "comme": "508"
+  },
+  "501": {
+   "comme": "508"
+  },
+  "500": {
+   "role": "last node: executes the body, B = io",
+   "code": {
+    "main": "B = `io`: the body `@p !b` received with 0 hops therefore writes the value to the `io` of 500, and pin 500.17 (the LED) changes state. Then `warm`, like the others."
+   }
+  }
+ },
+ "a_retenir": [
+  "`relay` is in ROM at the **same address in every node**: this is what makes it possible to send `a relay` without knowing where one is. Never copy it into RAM.",
+  "A node of a chain must have **only one neighbour writing to it**: if two packets wait at the same time on two ports of a node that returns to `warm`, the multiport read mixes the words (see `relay_conflit.ga`).",
+  "708 cannot call a word defined in 500: it does not know its address. So instructions are sent (`@p !b`). For more, see `relayflash.ga`."
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "titre": "candle.ga: an LED that flickers like a candle",
+ "categorie": "LED, button and pins",
+ "resume": "The brightness of the LED (500.17) is set by **pulse-width modulation** (PWM, word `pwm` of gpio: a period of about 2.6 ms, on for b+1 units out of 258). Every 20 periods (about 52 ms), a new brightness between 128 and 255 is drawn by the pseudo-random generator `rnd` (maths).",
+ "lancement": "Compile then Send.",
+ "resultat": "The LED flickers irregularly.",
+ "noeuds": {
+  "500": {
+   "role": "LED node",
+   "code": {
+    "main": "`io b!` then `12345`, the seed of the generator (it must never be 0). We continue into `loop`.",
+    "loop": "**`loop ( seed - )`**: `rnd` computes the next number (an 18-bit linear feedback shift register: shift left, and if the sign bit was 1, exclusive-or with 0x2CD81). `dup 0x7F and 128 . +` derives a brightness of 128 to 255 from it, keeping the number for the next turn. `19 for dup pwm next`: 20 periods at that brightness. `drop` drops the brightness, `loop` starts again with the new number."
+   }
+  }
+ }
+}

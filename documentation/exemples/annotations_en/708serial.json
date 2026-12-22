@@ -1,0 +1,22 @@
+{
+ "titre": "708serial.ga: sending words to the PC",
+ "categorie": "Libraries",
+ "resume": "Library included by most examples (`include 708serial.ga` in node 708). The word `send` transmits an 18-bit word to the PC on pin 708.1, as 8N1 asynchronous serial, in 4 bytes: a code (0 = “a word follows”), then bits 0-7, 8-15 and 16-17 of the word. `exit` sends the code 1, which tells the PC (`ga --port`, the extension) that the program has finished.\n\nThe line is **inverted** like the one of the boot ROM: idle it is low, a start bit is high, a data bit of 1 is low.",
+ "materiel": "Pin 708.1 = TX to the USB-serial adapter. Register B of the node must point to `io` (`io b!`) before calling `send`.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "words to include in node 708",
+   "code": {
+    "send": "**`send ( n - n )`**: `0 _send8 drop` first sends byte 0 (the “data word” code) then drops what is left of that 0. Then come `_send8 _send8`, and since `send` has no `;`, execution **continues into** `_send8`: three bytes in all, each taken from the low bits of the word, which each `_send8` shifts 8 bits to the right.\n\nThe word shifted by 24 bits stays on the stack: that is why one almost always writes `send drop`.",
+    "_send8": "**`_send8 ( n - n )`** sends one byte: `0 _send1` is the start bit; the loop `7 for dup _send1 2/ next` sends the 8 low bits, bit 0 first, shifting the word (`2/`) each turn; finally `1`, and execution continues into `_send1`: that is the stop bit. The word stays on the stack, shifted by 8 bits.",
+    "_send1": "**`_send1 ( b - )`** sets the pin for one bit time. `1 and` keeps bit 0, then `3 or`: in ga-tools `or` is an **exclusive or**, so a bit 0 gives 3 (pin 1 driven **high**) and a bit 1 gives 2 (pin driven **low**): that is the line inversion. `!b` writes to `io`.\n\n`unext_baud for unext` waits one bit time: `unext_baud` is a constant computed by ga-tools from the speed (460800 baud by default). The extension replaces it with the value measured on the chip (Test GA144).",
+    "exit": "**`exit`** sends byte 1: the PC knows the program has finished sending and stops listening."
+   }
+  }
+ },
+ "a_retenir": [
+  "One 18-bit word = 4 bytes on the line; at 460800 baud that is about 87 µs per word.",
+  "`send` needs B = `io`; it leaves A free, so node 708 can read a neighbour with `@` while writing to the PC.",
+  "No `;` at the end of `send` and `_send8`: a word that ends without `;` continues into the next word. This is a common arrayForth trick to save space."
+ ]
+}

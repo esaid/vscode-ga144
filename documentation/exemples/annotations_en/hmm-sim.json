@@ -1,0 +1,46 @@
+{
+ "titre": "hmm-sim.ga: code produced by the Chlorophyll compiler",
+ "categorie": "Miscellaneous",
+ "resume": "A 73-node program **generated automatically** by Chlorophyll (a research compiler that spreads a program over the nodes of the GA144). It computes a hidden Markov model (HMM) on sensor data. It was meant for the ga-tools simulator `ga-sim`: it has no node 708 and sends nothing to the PC over the usual link (node 600 transmits on its own pin). The `( core n )` comments give the core number chosen by Chlorophyll.\n\nThe code is generated: it is not explained word by word here, only the input and output nodes. It serves as an example of a large program, for example to try a simulator.",
+ "lancement": "For simulation (`ga --sim` calls an external program `ga-sim`, which is not installed).",
+ "noeuds": {
+  "705": {
+   "role": "left idle",
+   "code": {
+    "_debut": "`warm`: the flash boot node waits on its ports."
+   }
+  },
+  "607": {
+   "role": "data source",
+   "code": {
+    "_debut": "`org 0` then 27 measurement values stored from address 0.",
+    "main": "`up b! dup or a!`: B = the `up` port, A = 0. 27 times `@+ !b` sends the data to the rest of the network, then `warm`."
+   }
+  },
+  "602": {
+   "role": "forwarding",
+   "code": {
+    "_debut": "`/a up org 0`.",
+    "main": "Reads from the `up` port and writes to the `left` port, forever."
+   }
+  },
+  "601": {
+   "role": "forwarding to the output",
+   "code": {
+    "_debut": "`/a right org 0`.",
+    "main": "Relays two results to 600."
+   }
+  },
+  "600": {
+   "role": "serial output on pin 600.17",
+   "code": {
+    "_debut": "`/a io org 0` and one data cell.",
+    "1if": "Sets pin 600.17 high or low according to the bit (131072 / 196608 = 0x20000 / 0x30000).",
+    "emit_1": "One bit, then 905 `unext` turns.",
+    "emit_8": "One byte: start, 8 bits, stop (like `600serial.ga`).",
+    "print": "An 18-bit word in 4 bytes (code 0, then three bytes), same format as `send`.",
+    "main": "Reads and prints two results, and again."
+   }
+  }
+ }
+}

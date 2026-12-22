@@ -1,0 +1,52 @@
+{
+ "titre": "bouton600.ga: reading a button, with debouncing",
+ "categorie": "LED, button and pins",
+ "resume": "A push button between pin 600.17 (pin 6) and **1.8 V** (never 3.3 V). The internal weak pull-down keeps the pin low: released = 0, pressed = 1.\n\nNode 600 accepts a new state only if 30 reads, 1 ms apart, all differ from the old one: bounces and glitches are ignored. The state is sent at startup, then at each change, to two destinations: the PC through the path 600 → 601 … 607 → 608 → 708, and node 500 (south neighbour), which toggles the LED 500.17 at each press.",
+ "materiel": "Button between pin 600.17 and 1.8 V.",
+ "lancement": "Compile then Send (or Terminal).",
+ "resultat": "`0` at startup, then `1` at each press and `0` at each release; the LED changes state at each press.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC what arrives from 608",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b!`, `south a!` (A = towards 608).",
+    "loop": "`@ send drop`: waits for a state, sends it, starts again."
+   }
+  },
+  "608": {
+   "role": "wire west → north (to 708)",
+   "code": {
+    "_debut": "`wire west north`: reads 607, writes to 708."
+   }
+  },
+  "601-607": {
+   "role": "wires west → east",
+   "code": {
+    "_debut": "`wire west east`: the states of 600 travel east along row 6."
+   }
+  },
+  "600": {
+   "role": "reads the button and filters the bounces",
+   "code": {
+    "pin": "**`pin ( - v )`**: reads `io` (B), keeps bit 17 (level of pin 17). If it is not zero, replaces it with 1. Result: 0 or 1.",
+    "tick": "Waits 1 ms (1000 × 417 `unext` turns).",
+    "steady": "**`steady ( old - old d )`**: `d` starts at 1. 30 times: `tick`, `over pin or` gives 1 if the pin differs from the old state (`or` = exclusive or), `and` keeps d = 1 only if all the reads differ.",
+    "tell": "**`tell ( v - v )`**: writes v to the south (500) then to the east (601), and keeps v.",
+    "main": "`io b!`. `0x10000 !b`: pin 17 with weak pull-down (bits `01`). `tick` lets the level settle, `pin tell` sends the initial state. We continue into `input`.",
+    "input": "**`input ( old - )`**: `steady`. If d = 1, `or` makes old exclusive-or 1, that is the new state; `tell` sends it; then we start again with this new state. Otherwise `drop` drops d, and we start again with the old one."
+   }
+  },
+  "500": {
+   "role": "toggles the LED at each press",
+   "code": {
+    "main": "`io b!`, `north a!` (A = towards 600), `0x20000` = LED off.",
+    "led": "**`led ( v - v )`**: `@` reads a state. If it is 1 (press): `drop 0x10000 or dup !b`, toggles the LED. If it is 0 (release): `drop`, nothing. Then again."
+   }
+  }
+ },
+ "a_retenir": [
+  "Node 600 runs all the time (one read per millisecond). For a node that sleeps until the press, see `wakeup600.ga`.",
+  "The GA144 pins are 1.8 V: a button connected to 3.3 V can damage the chip."
+ ]
+}

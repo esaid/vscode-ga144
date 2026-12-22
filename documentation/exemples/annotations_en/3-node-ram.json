@@ -1,0 +1,76 @@
+{
+ "titre": "3-node-ram.ga: a 192-word memory spread over 3 nodes",
+ "categorie": "First steps",
+ "resume": "A ga-tools example (after `nt.ga` by James Bowman). Three nodes **without code** (505, 507, 406) lend their RAM: they execute what arrives on their port (`/p` = P points to the port at startup). Node 506 in the middle is the **controller**: it receives an address from 0 to 191, picks the node (address / 64) and the address inside that node (address mod 64), then sends it the read or write instructions.\n\nThe controller itself executes what arrives from its north port: client 606 calls it with `{ read@506 }`, an instruction word that holds a `call` to the word `read` of node 506.",
+ "lancement": "Compile then Send.",
+ "resultat": "`382 380 378 … 4 2 0` then the end (the test writes 2 × a at address a and reads back in reverse order).",
+ "noeuds": {
+  "505": {
+   "role": "bank 0 (addresses 0 to 63)",
+   "code": {
+    "_debut": "`/p east`: at startup P = the east port (towards 506). The node executes what 506 sends: it is a 64-word RAM without a program."
+   }
+  },
+  "507": {
+   "role": "bank 2 (addresses 128 to 191)",
+   "code": {
+    "_debut": "`/p west`: executes what comes from 506."
+   }
+  },
+  "406": {
+   "role": "bank 1 (addresses 64 to 127)",
+   "code": {
+    "_debut": "`/p north`: executes what comes from 506."
+   }
+  },
+  "506": {
+   "role": "memory controller",
+   "code": {
+    "_debut": "`/b north`: B = towards client 606. `/p north`: 506 too executes what arrives from 606.",
+    "addr": "**`addr ( a - o )`**: `dup` then six `2/`: the bank number (a / 64). `tab` follows immediately, followed by the table of the three ports: west (505), south (406), east (507).",
+    "tab": "`pop` takes the return address, which is the address of the table (the call to `tab` sits just before it). `+,` adds the bank number, `a! @` reads the port of the bank, `a!`: A = that port. `63 and`: the address inside the bank. The return goes past the table, to the caller of `addr`.",
+    "read": "**`read`**: reads the address on B, `addr`, sends the bank `{ @p a! @ !p }` and the address: the bank sets A, reads its RAM and sends the value back. `@ !b` forwards it to the client.",
+    "write": "**`write`**: address, `{ @p a! }` + address, then `{ @p ! }` and the value read on B: the bank stores it.",
+    "read_byte": "Byte read (not used by the test): reads the word, then shifts by 0 or 8 bits depending on the low bit of the address and continues into `hibyte`.",
+    "lo8": "Keeps the 8 low bits and sends them to the client.",
+    "hibyte": "`begin 2/ unext`: shifts the word by the computed number of steps, then `lo8`.",
+    "write_byte": "Write (byte variant, not used by the test).",
+    "erase": "**`erase ( a n - )`**: sets n words to 0 from a, sending each bank `@p a! dup` + address then `or !` (dup or = 0)."
+   }
+  },
+  "606": {
+   "role": "test client",
+   "code": {
+    "_debut": "`/a south` (towards 506), `/b north` (towards 706).",
+    "write": "**`write ( v a - )`**: `{ write@506 }` is an instruction word holding `call write` to the address of `write` **in 506**. 506 executes it from its port, then reads the address and the value sent to it.",
+    "read": "**`read ( a - v )`**: makes 506 call `read`, sends the address, reads the value.",
+    "erase": "Makes 506 call `erase` with a and n.",
+    "out": "Sends a word to 706 (B).",
+    "main": "192 writes: `pop dup push` fetches the loop index, `dup dup dup + over` prepares v = 2a and a, then `write`. Then 192 reads, each one sent by `out`. The `for` loops count down from 191 to 0."
+   }
+  },
+  "708": {
+   "role": "sends the 192 values to the PC",
+   "code": {
+    "_debut": "`/a west`: A = towards 707. Then the serial library.",
+    "main": "192 times `@ send`, then `exit`. B is not set: it is `io` after a reset."
+   }
+  },
+  "706": {
+   "role": "wire south → east",
+   "code": {
+    "_debut": "`wire south east`: from 606 to 707."
+   }
+  },
+  "707": {
+   "role": "wire west → east",
+   "code": {
+    "_debut": "`wire west east`: from 706 to 708."
+   }
+  }
+ },
+ "a_retenir": [
+  "`{ word@node }` (ga-tools) builds a `call` to a word of **another** node: the node executing from its port calls it like a subroutine.",
+  "Putting a table right after a call and reading it with `pop` is a classic trick: the return address points to the table."
+ ]
+}

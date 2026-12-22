@@ -1,0 +1,17 @@
+{
+ "titre": "708serial-ASM.ga: the same library, in assembler",
+ "categorie": "Libraries",
+ "resume": "`708serial.ga` rewritten in the ga-tools assembler syntax (node declared with `asm`): every instruction is written as it will be assembled, with `call`, `jump`, `@p` and the literals spelled out, without the aForth conveniences (`for`, `0`, automatic nops). Useful to see what the compiler produces.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "words to include in node 708 (asm syntax)",
+   "code": {
+    "send": "`dup dup or` puts 0 on the stack (the “word” code), then three calls to `_send8` for bits 0-7, 8-15, 16-17; the last one is done by continuing into `_send8`.",
+    "_send8": "Start bit (`dup dup or call _send1`), then `@p push` / `7`: the loop counter on the return stack.",
+    "_loop": "`dup call _send1 2/`: one bit, then a shift. `next _loop` loops 8 times. `@p` / `1` puts the stop bit on the stack and execution continues into `_send1`.",
+    "_send1": "`@p and @p` with the literals 1 and 3, then `or !b`: the level of the pin (bit 0 → 3, bit 1 → 2, inverted line). `@p` / `unext_baud`, `push unext`: wait one bit time. `;`.",
+    "exit": "`@p jump _send8` with the literal 1: sends the code byte 1 (end) and returns through the `;` of `_send1`."
+   }
+  }
+ }
+}

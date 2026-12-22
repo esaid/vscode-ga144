@@ -1,0 +1,26 @@
+{
+ "titre": "logic.ga: shifts, comparisons, bits",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "Logical operations that the F18A lacks. Reminders: `or` is an **exclusive or**, `-` is the bit **inversion**, and a flag is -1 (0x3FFFF, true) or 0 (false). All these words have been checked on the board.\n\nUse it with `require logic` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "logic words",
+   "code": {
+    "lsh": "**`lsh ( x n - x' )`**: shifts x left by n steps (n ≥ 0). The one in ROM (block 1392) shifts n + 1 times.",
+    "rsh": "**`rsh ( x n - x' )`**: arithmetic shift right by n steps (the sign is kept).",
+    "u2/": "Logical shift right: `2/` then bit 17 cleared.",
+    "ior": "**`ior ( a b - a|b )`**: a true inclusive “or”, a xor (b and not a).",
+    "xor": "Exclusive or: it is the `or` instruction.",
+    "0=": "**`0= ( n - f )`**: true if n = 0.",
+    "0<": "True if n < 0.",
+    "=": "True if a = b (`or` then zero test).",
+    ">": "**`> ( a b - f )`**: true if a > b, signed, as long as a - b fits in 18 bits.",
+    "<": "True if a < b, same limit.",
+    "bit": "**`bit ( n - 1<<n )`**: a mask with only bit n set (n = 0 to 17).",
+    "popcnt": "Number of bits set among the 18.",
+    "rol": "Rotation by one step to the left: bit 17 comes back as bit 0.",
+    "ror": "Rotation by one step to the right: bit 0 comes back as bit 17."
+   }
+  }
+ }
+}

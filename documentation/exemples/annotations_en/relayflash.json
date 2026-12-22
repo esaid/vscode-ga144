@@ -1,0 +1,65 @@
+{
+ "titre": "relayflash.ga: a key flashes the LED N times (ROM relay)",
+ "categorie": "Relay (ROM relay)",
+ "resume": "A key from 1 to 9 typed in the terminal flashes the LED of 500.17 N times. Node 708 reads the key, sends its code back (echo) and sends N with the ROM word `relay` along the chain 608 → 508 → 507 … 502 → 501 (8 hops).\n\nThe body of the packet executed by 501 is `@p !b` followed by N: it writes N to the west, to 500. Node 500 reads N on its east port and flashes. 708 cannot call a word of 500 directly: it does not know its address.\n\nSee `relayled.ga` for the packet format.",
+ "lancement": "Terminal button (`ga144_terminal.py`), then type digits.",
+ "resultat": "Echo of each key; the LED flashes N times. During the flashing the chain is blocked and the keys typed are lost.",
+ "noeuds": {
+  "708": {
+   "role": "reads the keys and sends the relay packets",
+   "code": {
+    "_debut": "Output (`708serial.ga`) and input (`708recv.ga`) libraries.",
+    ">relay": "Sends south (A) the instruction word `a relay`, written as data after `@p !`: this is the word that 608 will execute.",
+    ">store": "**`>store ( v - )`**: sends the instruction word `@p !b` then the value v.",
+    ">flash": "**`>flash ( n - )`**: a complete packet: `a relay`, number of hops (8), body size - 1 (1), then the body.",
+    "main": "`io b!`, output line idle (`2 !b`), A = south.",
+    "loop": "Receives a key, sends it back (echo), keeps `15 and` (the digit). If it is not 0, sends the packet."
+   }
+  },
+  "608": {
+   "role": "link of the chain",
+   "code": {
+    "main": "B = south (the next link), then `warm`: the node waits on its ports and executes what arrives."
+   }
+  },
+  "508": {
+   "comme": "608",
+   "role": "link (B = west)"
+  },
+  "507": {
+   "comme": "608",
+   "role": "link (B = west)"
+  },
+  "506": {
+   "comme": "608",
+   "role": "link (B = west)"
+  },
+  "505": {
+   "comme": "608",
+   "role": "link (B = west)"
+  },
+  "504": {
+   "comme": "608",
+   "role": "link (B = west)"
+  },
+  "503": {
+   "comme": "608",
+   "role": "link (B = west)"
+  },
+  "502": {
+   "comme": "608",
+   "role": "link (B = west)"
+  },
+  "501": {
+   "comme": "608",
+   "role": "last link: executes the body `@p !b` N, which writes N to 500"
+  },
+  "500": {
+   "role": "flashes N times",
+   "code": {
+    "main": "`io b!` (LED), A = east (501).",
+    "loop": "`@ blink`: reads N and flashes N times (`blink` from `gpio.ga`, 250 ms on, 250 ms off)."
+   }
+  }
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "titre": "maths.ga: arithmetic",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "18-bit and double-precision arithmetic, division, square root, fixed point, cosine and pseudo-random numbers. The lower words use the **math ROM** of the ordinary nodes (`--u/mod`, `*.`, `*.17`, `poly`, `triangle`): they do not work in 708 nor in the other boot nodes. For those, see `rom.ga`.\n\nThe words marked `( carry )` (`clc +u -d 2*d +d +s`) need carry mode (P9): the pre-processor compiles them in a `+cy` block, never inline.\n\nUse it with `require maths` at the top of the program. The pre-processor `gaparser2` appends the words used to the end of the **last node** of the file: a word alone on its line is called; a word in the middle of a line is copied in place (inlined), unless it contains a `;` before its end.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "math words",
+   "code": {
+    "max": "**`max ( a b - m )`**: the larger (a - b without a native subtraction, then sign test). The word is defined twice; the first copy contains a stray `: main`, the second one wins.",
+    "negate": "**`negate ( n - -n )`**: inversion then + 1.",
+    "abs": "Absolute value.",
+    "min": "**`min ( a b - m )`**: the smaller.",
+    "1+": "Adds 1 (`. +`: a nop before `+`, which needs the propagation time).",
+    "1-": "Subtracts 1.",
+    "pi": "Pushes 314.",
+    "clc": "Clears the carry before a chain of additions in carry mode.",
+    "+u": "**`+u`**: addition with carry propagation (carry mode).",
+    "-d": "Negation of a double number (low part on top of the stack).",
+    "2*d": "Doubles a double number.",
+    "2/d": "Divides a double number by 2, with `+*` to move the bit from the high word to the low word.",
+    "sign": "Sign-extends a single number to a double.",
+    "+d": "Addition of two double numbers (carry mode).",
+    "+s": "Adds a signed single number to a double.",
+    "*": "**`* ( a b - a*b )`**: product (18 low bits) by 18 steps of `+*`.",
+    "*+": "Variant of the multiplication with `next` instead of `unext`.",
+    "nip": "**`nip ( a b - b )`**.",
+    "2drop": "Drops two items.",
+    "sq": "**`sq ( n - n*n )`**: unsigned square, 18 low bits. Changes A.",
+    "swap": "**`swap ( a b - b a )`**: ga-tools has no `swap`. Three `or` (exclusive ors) exchange the values.",
+    "/mod": "**`/mod ( n d - r q )`**: unsigned division through the ROM `--u/mod`.",
+    "u/": "Quotient only.",
+    "umod": "Remainder only.",
+    "u/mod": "**`u/mod ( h l d - r q )`**: 36-bit dividend h:l; the quotient must fit in 18 bits.",
+    "u*": "**`u* ( u1 u2 - h l )`**: 36-bit unsigned product (`arith_GA144.htm`).",
+    "muldiv": "**`muldiv ( n m d - q )`**: n × m / d with a 36-bit intermediate product (the Forth `*/`).",
+    "sqrt": "**`sqrt ( n - r )`**: integer square root, n < 0x20000, trying r = 1, 2, 3… Slow for large n.",
+    "f*": "Fractional multiplication, 16 fraction bits (ROM `*.`).",
+    "cos": "**`cos ( a - c )`**: angle in 1/65536 of a turn (0x4000 = 90°), result as a 16-bit fraction. Triangle wave (ROM `triangle`) then Hart 3300 polynomial (ROM `poly`). Big: call it (alone on its line), do not copy it inline.",
+    "sin": "**`sin ( a - s )`**: cos (a - 90°).",
+    "rnd": "**`rnd ( n - n' )`**: pseudo-random number, 18-bit shift register (cf block 658), period 262143; n must not be 0.",
+    "f17*": "Fractional multiplication, 17 fraction bits (ROM `*.17`).",
+    "tri": "Triangle wave, in phase with `cos`.",
+    "end": "End marker. The comment before it describes the ROM `interp` and `taps` (tables at address 0, ga-tools `, value` syntax) and multiplication by a constant without `*`."
+   }
+  }
+ },
+ "a_retenir": [
+  "`*.`, `*.17`, `poly`, `interp`, `taps` (and therefore `f*`, `cos`, `sin`) change A: do `a!` again after them."
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "titre": "i2cid.ga: reading the identifier of the sensor",
+ "categorie": "I2C (BMP280)",
+ "resume": "Reads register 0xD0 (identifier) of the device at address 0x76, every second. 88 = BMP280, 96 = BME280, 97 = BME680. Same structure as `i2cscan.ga`: the I2C master is included, the application is in 216.",
+ "materiel": "See `i2cnodes.ga`, with a BMP280 module.",
+ "lancement": "Compile then Send.",
+ "resultat": "Every second: 3 ACK flags (0 = ACK), the identifier (88), then 999.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "308-608": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "208": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "209-215": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "216": {
+   "role": "application",
+   "code": {
+    "_debut": "`/a east /b west`. The `x…` words send an instruction word to 217 (see `i2cscan.ga`).",
+    "x@p": "Sends `@p` (217 will read a data word).",
+    "x!p": "Sends `!p` (217 sends back its top of stack).",
+    "xstart": "Makes 217 call `i2c.start`.",
+    "xstop": "Makes 217 call `i2c.stop`.",
+    "xwrite": "Makes 217 call `i2c.write`.",
+    "xread": "Makes 217 call `i2c.read`.",
+    "xnack": "Makes 217 call `i2c.nack`.",
+    "result": "Fetches the top of stack of 217.",
+    "wr": "**`wr ( byte - )`**: writes a byte on the bus and sends its ACK to the PC.",
+    "main": "Waits 1 s. Start, `0xEC` (0x76 for writing), `0xD0` (register number). Repeated start, `0xED` (0x76 for reading). Reads one byte, NACK (last byte), stop, sends the byte, then 999."
+   }
+  }
+ }
+}

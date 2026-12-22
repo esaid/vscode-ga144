@@ -1,0 +1,57 @@
+{
+ "titre": "i2cscan.ga: looking for devices on the I2C bus",
+ "categorie": "I2C (BMP280)",
+ "resume": "Includes the I2C master (`i2cnodes.ga`) and uses it from node 216. Every second, it sends the idle level of SCL and SDA (1 1 with the pull-up resistors). If both are 1, it also sends the address (7 bits, in decimal) of each device that answers, then 999.\n\nThe results go to the PC through 216 → 215 … 208 → 308 → 408 → 508 → 608 → 708.",
+ "materiel": "See `i2cnodes.ga`: 4.7 kΩ to 1.8 V on SCL (J21.5) and SDA (J21.6).",
+ "lancement": "Compile then Send.",
+ "resultat": "`1 1 118 999` every second with a BMP280 at address 0x76.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "308-608": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`: column 8 goes up from 208 to 708."
+   }
+  },
+  "208": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "209-215": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`: from 216 to 208."
+   }
+  },
+  "216": {
+   "role": "application: drives 217",
+   "code": {
+    "_debut": "`/a east` (A = towards 217), `/b west` (B = towards the path to the PC). The `x…` words send **an instruction word** that 217 executes.",
+    "x@p": "Sends `@p`: 217 will read the next word that 216 sends it (a data word).",
+    "x!p": "Sends `!p`: 217 sends the top of its stack back to 216.",
+    "xsda": "Sends `@b !p`: 217 reads its `io` (level of SDA) and sends it back.",
+    "xscl": "Sends `! @ !p`: 217 passes the top of stack to 317, reads its reply (level of SCL) and sends it back.",
+    "xstart": "Sends `217.i2c.start`, a `call` to the word `i2c.start` of 217.",
+    "xstop": "Makes 217 call `i2c.stop`.",
+    "xwrite": "Makes 217 call `i2c.write`.",
+    "result": "**`result ( - n )`**: makes 217 send back its top of stack and reads it.",
+    "i2c.write": "**`i2c.write ( byte - n )`**: pushes the byte into 217 (`x@p !`), makes it call `i2c.write`, fetches the ACK.",
+    "level": "**`level ( io - f )`**: 1 if bit 17 is set, otherwise 0.",
+    "probe": "**`probe ( adr - adr )`**: start, address × 2 (write bit), stop. If the device acknowledged (n = 0), sends the address to the PC.",
+    "main": "Waits 1 s. Reads the level of SCL (`x@p 0 !` then `xscl`) and of SDA (`xsda`), sends them. If both are 1, tries the addresses 8 to 119. Sends 999 and starts again."
+   }
+  }
+ },
+ "a_retenir": [
+  "I2C address × 2 = the byte sent; bit 0 is 0 for a write, 1 for a read (0x76 → 0xEC / 0xED)."
+ ]
+}

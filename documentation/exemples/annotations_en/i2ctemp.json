@@ -1,0 +1,56 @@
+{
+ "titre": "i2ctemp.ga: temperature of a BMP280",
+ "categorie": "I2C (BMP280)",
+ "resume": "Configures the BMP280, then every second reads its 6 temperature calibration bytes (T1, T2, T3, registers 0x88 to 0x8D) and the 3 bytes of the raw temperature (0xFA to 0xFC). The GA144 does not do the calculation: `ga144_bmp280.py` applies the Bosch formula and prints the degrees. The line `\\ terminal: bmp280` tells the Terminal button of the extension to use this script.",
+ "materiel": "BMP280 module at address 0x76, wired as in `i2cnodes.ga`.",
+ "lancement": "`python ga144_bmp280.py COMx examples/i2ctemp_.ga` or the Terminal button.",
+ "resultat": "Every second, 18 words then 999: 3 ACK, 3 ACK + 6 calibration bytes, 3 ACK + 3 measurement bytes. The script prints the temperature.",
+ "noeuds": {
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial output library.",
+    "main": "`io b! south a!`.",
+    "loop": "`@ send drop` in a loop."
+   }
+  },
+  "308-608": {
+   "role": "wires south → north",
+   "code": {
+    "_debut": "`wire south north`."
+   }
+  },
+  "208": {
+   "role": "wire east → north",
+   "code": {
+    "_debut": "`wire east north`."
+   }
+  },
+  "209-215": {
+   "role": "wires east → west",
+   "code": {
+    "_debut": "`wire east west`."
+   }
+  },
+  "216": {
+   "role": "application",
+   "code": {
+    "_debut": "`/a east /b west`. The `x…` words send an instruction word to 217.",
+    "x@p": "Sends `@p`.",
+    "x!p": "Sends `!p`.",
+    "xstart": "Makes 217 call `i2c.start`.",
+    "xstop": "Makes 217 call `i2c.stop`.",
+    "xwrite": "Makes 217 call `i2c.write`.",
+    "xread": "Makes 217 call `i2c.read`.",
+    "xack": "Makes 217 call `i2c.ack`.",
+    "xnack": "Makes 217 call `i2c.nack`.",
+    "result": "Fetches the top of stack of 217.",
+    "wr": "Writes a byte on the bus, sends the ACK to the PC.",
+    "byte": "Reads a byte on the bus and sends it to the PC.",
+    "reg": "**`reg ( r - )`**: start, `0xEC` (write), register number.",
+    "rd": "**`rd ( n r - )`**: reads n + 2 bytes from register r: `reg`, repeated start, `0xED` (read), n + 1 bytes followed by an ACK, the last one followed by a NACK, stop. The sensor moves to the next register by itself after each byte.",
+    "main": "Once: register 0xF4 (ctrl_meas) = `0x27`: temperature and pressure oversampled × 1, normal mode (continuous measurements). Then every second: `4 0x88 rd` (6 calibration bytes) and `1 0xFA rd` (3 temperature bytes), then 999."
+   }
+  }
+ }
+}

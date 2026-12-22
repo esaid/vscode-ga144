@@ -1,0 +1,74 @@
+{
+ "titre": "3-node-ram-ASM.ga: the memory of 3 nodes, in assembler",
+ "categorie": "First steps",
+ "resume": "The same program as `3-node-ram.ga` (see its explanations), written in the ga-tools assembler syntax (`node … ASM`) for the memory nodes and the controller: every instruction word and every literal appears exactly as it is assembled. The banks are set up by a jump to their port (`jump east`) instead of the `/p` directive.",
+ "lancement": "Compile then Send.",
+ "resultat": "`382 380 … 2 0` then the end, like `3-node-ram.ga`.",
+ "noeuds": {
+  "505": {
+   "role": "bank 0 (addresses 0 to 63)",
+   "code": {
+    "_debut": "`jump east`: jumps into the east port and executes there what 506 sends."
+   }
+  },
+  "507": {
+   "role": "bank 2 (addresses 128 to 191)",
+   "code": {
+    "_debut": "`jump west`."
+   }
+  },
+  "406": {
+   "role": "bank 1 (addresses 64 to 127)",
+   "code": {
+    "_debut": "`jump north`."
+   }
+  },
+  "506": {
+   "role": "controller (asm syntax)",
+   "code": {
+    "_debut": "`boot @p b! north`: load-time code, B = north (606).",
+    "main": "`jump north`: executes what comes from 606.",
+    "addr": "Bank number (six `2/`), then `call tab` followed by the table west, south, east.",
+    "tab": "`pop + a!`: table address + bank; `@ a!`: A = port of the bank; `@p 63 and`: address inside the bank.",
+    "read": "`@p ! !` sends the word `@p a! @ !p` (written on the next line) then the address; `@ !b` forwards the value.",
+    "write": "Sends `@p a! . .` + address, then `@p ! . .` + the value read on B.",
+    "read_byte": "Byte variant (see `3-node-ram.ga`).",
+    "lo8": "`@p and !b` with the literal 255.",
+    "hibyte": "`2/ unext` then `jump lo8`.",
+    "write_byte": "Byte variant.",
+    "erase": "Reads a and n.",
+    "loop": "Loop of `erase`: sends `@p a! dup` + address then `or !` (writes 0), `1 +`, `next loop`."
+   }
+  },
+  "606": {
+   "role": "test client (same code as in 3-node-ram.ga)",
+   "code": {
+    "_debut": "`/a south /b north`.",
+    "write": "Calls `write` of 506 with `{ write@506 }`.",
+    "read": "Calls `read` of 506.",
+    "erase": "Calls `erase` of 506.",
+    "out": "Sends to 706.",
+    "main": "192 writes of 2a, then 192 reads sent to 708."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "`/a west` and the serial library.",
+    "main": "192 × `@ send`, then `exit`."
+   }
+  },
+  "706": {
+   "role": "wire",
+   "code": {
+    "_debut": "`wire south east`."
+   }
+  },
+  "707": {
+   "role": "wire",
+   "code": {
+    "_debut": "`wire west east`."
+   }
+  }
+ }
+}
