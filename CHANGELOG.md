@@ -5,6 +5,8 @@ All notable changes to the "ga144" extension are documented in this file.
 ## [Unreleased]
 
 ### eForth
+- polyForth checked on the homemade kit with the same serial wiring (`polyforth.bin`, 40 boots out of 40), described in
+  the README.
 - `eforth_kit.bin`: eForth image for the homemade kit (SST flash), different from `eforth_evb002.bin` (zeros after the
   boot stream). With the EVB002 image the kit booted only now and then; 40 resets out of 40 with the new one.
 - `examples/test_serie_100.ga`: test of the serial wiring on pins 100.17 and 200.17. README section "eForth in the SPI flash".

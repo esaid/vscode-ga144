@@ -728,6 +728,30 @@ Reset the board, wait a second and type **one space**: eForth measures the speed
 `examples/test_serie_100.ga` checks this wiring before eForth: started from the flash, it sends `100 OK` twice a second
 and echoes the characters received between `<` and `>`.
 
+### polyForth on the same wiring
+
+polyForth also uses pins 100.17 and 200.17: the adapter and the settings above (115200 baud) are the same.
+
+**Here too the kit has its own image**: `polyforth.bin` (1 MB, read back from the kit) for the homemade kit,
+`polyforth_evb002.bin` (16 MB) for the EVB002.
+
+Fit J26, write it, then remove J26:
+
+```
+python ga144_flash.py COM12 --speed 460800 restore polyforth.bin
+```
+
+Reset the board, wait a second and type one space. After some empty lines:
+
+```
+pF/G144.03b1 12/21/18
+hi
+1 2 + . 3 ok
+```
+
+On the kit, 40 resets out of 40 (RTS line) showed the banner. `polyforth.bin` needed no change: its boot stream is
+complete.
+
 ## EVB002 : the Host and Target chips
 
 The GreenArrays EVB002 board carries two GA144 chips. The **Host** is booted through USB
