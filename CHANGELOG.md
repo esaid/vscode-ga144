@@ -2,7 +2,7 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
-## [Unreleased]
+## [1.20.0] - 2026-12-25
 
 ### eForth
 - polyForth checked on the homemade kit with the same serial wiring (`polyforth.bin`, 40 boots out of 40), described in

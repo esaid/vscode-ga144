@@ -23,7 +23,7 @@ The examples, libraries and ROM explained (code and explanations side by side) :
 See "Documentation of the examples (HTML)" below.
 
 
-## Version 1.19.1
+## Version 1.20.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -35,6 +35,12 @@ editor.
 
 ### What's new
 
+- **eForth and polyForth on the homemade kit (1.20.0).** Terminal on pins 100.17 and 200.17; the kit has its own
+  eForth image, `eforth_kit.bin`. See "eForth in the SPI flash".
+- **Faster flash tool (1.20.0).** Erase by 64 KB blocks, blank pages skipped, up to 921600 baud, verification
+  computed in the chip.
+- **More Ganglia and a HTML documentation (1.20.0).** Crossing paths, several reply words, a polling idle loop;
+  all the examples, libraries and the ROM documented in French and English.
 - **Linux fix (1.19.1).** Compile and Send make the bundled Linux binaries executable when needed
   (a vsix packaged on Windows installed them without the exec bit).
 - **EVB002, two chips (1.19.0).** `ga144_target.py` boots a Host + Target program, reads both
@@ -1076,6 +1082,10 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.20.0
+Faster flash tool; eForth image for the homemade kit and polyForth checked on it; new Ganglia examples (crossing
+paths, polling idle loop, relay hazard); HTML documentation of the examples in French and English.
 
 ### 1.19.1
 Linux: the launcher scripts restore the exec bit of `ga144_script/linux/ga` and `gaparser2`.
