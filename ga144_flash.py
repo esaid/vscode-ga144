@@ -16,7 +16,8 @@
                             sent by node 708 (708serial.ga send)
            --delay MS       write: node 705 waits MS ms before loading the nodes
            --short          write (test): load only nodes 605..600 and 500
-           --speed N        speed of the link the program is compiled for (default 460800)
+           --speed N        speed of the link the program is compiled for (default 460800),
+                            and highest speed of the flash bridge (default 921600)
            --timing P       % added to the bits sent by the program (chip faster than nominal,
                             about +5 for an EVB002). A program started from the flash keeps a
                             fixed bit time: Send and Terminal measure it, the flash cannot
@@ -36,6 +37,13 @@ import sys
 import time
 
 BAUD = 460800
+# Speeds of the flash bridge, fastest first (its bit time is measured by the chip,
+# see auto_writer). Not every board accepts the fastest ones: --speed, the speed
+# found by "Test GA144", is then the highest one tried.
+BRIDGE_BAUDS = (921600, 460800, 230400, 115200)
+BLOCK = 65536          # large erase unit (D8h), same on the known chips
+PLAIN = 512            # words: above this flashwriter.ga answers a checksum only
+CHUNK = 65536          # bytes verified by one checksum
 HERE = os.path.dirname(os.path.abspath(__file__))
 WRITER = os.path.join(HERE, 'examples', 'flashwriter.ga')
 SECTOR = 4096          # erase unit (20h), same on the known chips
@@ -67,6 +75,14 @@ except ImportError:
 # (unext_baud). --speed N sets the speed it is compiled for and --timing P (%) lengthens its
 # bits for a chip faster than nominal (the EVB002 is about 5 % fast), as Send does.
 LINK = {'--speed': BAUD, '--timing': 0}
+SPEED_GIVEN = []    # not empty when --speed is on the command line
+
+
+def bridge_bauds():
+    if not SPEED_GIVEN:
+        return BRIDGE_BAUDS
+    top = LINK['--speed']
+    return (top,) + tuple(b for b in BRIDGE_BAUDS if b < top)
 
 
 def program_baud():
@@ -74,6 +90,8 @@ def program_baud():
 
 
 def take_link_options(args):
+    if '--speed' in args:
+        SPEED_GIVEN.append(True)
     for option in LINK:
         if option in args:
             i = args.index(option)
@@ -296,6 +314,11 @@ def auto_writer():
         text, reason = ga144_autoserial.transform_text(text, WRITER)
         if text is None:
             return WRITER
+        # the include gives the 4-byte send of 708serial.ga: keep the writer's one
+        text, n = re.subn(r': send 0 _send8 drop _send8 _send8 ', ': send _send8 ', text)
+        if n != 1:
+            return WRITER
+        text = text.replace(' : exit 1 _send8 ;', '')
         out = os.path.join(HERE, 'examples', 'flashwriter_auto_.ga')
         with open(out, 'w', encoding='utf-8') as f:
             f.write(text)
@@ -304,26 +327,43 @@ def auto_writer():
         return WRITER
 
 
+def checksum(data):
+    """The one of node 607 (flashwriter.ga): 16-bit words, high byte first, and a 0."""
+    data = data + b'\xff' * (len(data) % 2)     # as programmed (rest of the page)
+    s1 = s2 = 0
+    for i in range(0, len(data) + 2, 2):
+        w = (data[i] << 8) | data[i + 1] if i < len(data) else 0
+        s1 = (s1 + w) & 0xFFFF
+        s2 = (s2 + s1) & 0xFFFF
+    return [s1, s2]
+
+
 class Bridge:
     """Talks to examples/flashwriter.ga running on the chip."""
 
+    retries = 0          # transactions sent again because of lost bytes
+
     def __init__(self, ga_tools, port_name):
-        chip = compile_file(ga_tools, WRITER if os.environ.get("GA_FIXED") else auto_writer())
-        self.ga = ga_tools.GA144Serial([chip], port_name, BAUD)
-        self.port = self.ga.serial
-        self.port.timeout = 3
-        for attempt in range(4):         # the first boot sometimes fails
-            self.ga.write_bootstream('708')
-            time.sleep(1.0)
-            self.port.reset_input_buffer()
-            try:
-                ident = self.jedec()
-                break
-            except IOError:
-                pass
-        else:
-            raise IOError('the flash bridge does not answer (J26 must be IN, see the docstring)')
-        self.identify(ident)
+        source = WRITER if os.environ.get("GA_FIXED") else auto_writer()
+        for baud in bridge_bauds():
+            chip = compile_file(ga_tools, source, baud)
+            self.ga = ga_tools.GA144Serial([chip], port_name, baud)
+            self.port = self.ga.serial
+            self.port.timeout = 3
+            for attempt in range(2):     # the first boot sometimes fails
+                self.ga.write_bootstream('708')
+                time.sleep(1.0)
+                self.port.reset_input_buffer()
+                try:
+                    ident = self.jedec()
+                    if self.jedec() == ident:
+                        print('bridge: %d baud' % baud)
+                        self.identify(ident)
+                        return
+                except IOError:
+                    pass
+            self.port.close()
+        raise IOError('the flash bridge does not answer (J26 must be IN, see the docstring)')
 
     def identify(self, ident):
         """Set the name and size of the flash installed on the board."""
@@ -339,21 +379,29 @@ class Bridge:
         print('flash: %s, id 0x%04X, %d MB' % (self.name, ident, self.size >> 20))
 
     def tx(self, out, nin):
-        """One SPI transaction: out = 16-bit words to send, nin words to read."""
-        assert 1 <= len(out) and len(out) + 2 <= 0x10000
+        """One SPI transaction: out = 16-bit words to send, nin words to read.
+        Above PLAIN words the reply is the checksum of the words read (2 words)."""
+        assert 1 <= len(out) and len(out) + 2 <= 0x10000 and 0 <= nin <= 0xFFFF
         words = [len(out) - 1] + list(out) + [nin]
         data = bytearray()
         for w in [len(words) - 1] + words:
             data += bytes([(w >> 8) & 0xFF, w & 0xFF])
-        self.port.write(bytes(data))
-        self.port.flush()
-        res = []
-        for _ in range(nin + 1):
-            b = self.port.read(4)
-            if len(b) < 4 or b[0] != 0:
-                raise IOError('no reply from the flash bridge (got %r)' % bytes(b))
-            res.append(b[1] | (b[2] << 8) | ((b[3] & 3) << 16))
-        return res[:nin]
+        n = nin if nin <= PLAIN else 2
+        # A fast link can lose bytes. Reads and status change nothing: ask again.
+        for attempt in range(3 if out[0] >> 8 in (0x03, 0x05, 0x9F) else 1):
+            if attempt:
+                time.sleep(0.1)
+                self.port.reset_input_buffer()
+                self.retries += 1
+            self.port.write(bytes(data))
+            self.port.flush()
+            reply = self.port.read(2 * n + 2)  # n words then a 0, low byte first
+            if len(reply) == 2 * n + 2 and reply[-2:] == bytes(2):
+                break
+        else:
+            raise IOError('no reply from the flash bridge (got %d bytes: %r)'
+                          % (len(reply), bytes(reply[:8])))
+        return [reply[2 * i] | (reply[2 * i + 1] << 8) for i in range(n)]
 
     def status(self):
         return self.tx([0x0500], 1)[0] >> 8
@@ -377,16 +425,23 @@ class Bridge:
             self.tx([0x3100], 0)        # status register 2 = 0
             self.wait()
 
-    def erase(self, nbytes):
-        for a in range(0, nbytes, SECTOR):
-            self.tx([0x2000 | (a >> 16), a & 0xFFFF], 0)
+    def erase(self, nbytes, addr=0):
+        """Erase the sectors that hold the first nbytes, by 64 KB blocks when possible."""
+        end = addr + (nbytes + SECTOR - 1) // SECTOR * SECTOR
+        a = addr
+        while a < end:
+            op, size = (0xD800, BLOCK) if a % BLOCK == 0 and end - a >= BLOCK else (0x2000, SECTOR)
+            self.tx([op | (a >> 16), a & 0xFFFF], 0)
             self.wait()
+            a += size
 
-    def program(self, data):
+    def program(self, data, addr=0):
         data = bytes(data) + b'\xff' * (-len(data) % PAGE)
         for a in range(0, len(data), PAGE):
             page = data[a:a + PAGE]
-            words = [0x0200 | (a >> 16), a & 0xFFFF]
+            if page == b'\xff' * PAGE:   # already in this state after the erase
+                continue
+            words = [0x0200 | ((addr + a) >> 16), (addr + a) & 0xFFFF]
             words += [(page[i] << 8) | page[i + 1] for i in range(0, PAGE, 2)]
             self.tx(words, 0)
             self.wait()
@@ -394,12 +449,29 @@ class Bridge:
     def read(self, nbytes, addr=0):
         out = bytearray()
         n = (nbytes + 1) // 2
-        step = 64
+        step = PLAIN
         for i in range(0, n, step):
             a = addr + 2 * i
             for w in self.tx([0x0300 | (a >> 16), a & 0xFFFF], min(step, n - i)):
                 out += bytes([w >> 8, w & 0xFF])
         return bytes(out[:nbytes])
+
+    def verify(self, data, addr=0):
+        """Compare the flash with data. Return None, or the offset of the first
+        wrong byte. Large chunks are read by the chip, which sends a checksum."""
+        for start in range(0, len(data), CHUNK):
+            chunk = data[start:start + CHUNK]
+            n = (len(chunk) + 1) // 2
+            a = addr + start
+            if n > PLAIN and self.tx([0x0300 | (a >> 16), a & 0xFFFF], n) == \
+                    checksum(chunk):
+                continue
+            back = self.read(len(chunk), a)    # short chunk, or find the error
+            if back != chunk:
+                return start + next(i for i in range(len(chunk)) if back[i] != chunk[i])
+            if n > PLAIN:
+                raise IOError('wrong checksum at 0x%X but the data read back is right' % a)
+        return None
 
     def listen(self, seconds):
         """Print the words sent by 708serial.ga send (4 bytes, 1 = exit)."""
@@ -480,6 +552,8 @@ def main():
             if not 0 < n <= bridge.size:
                 sys.exit('size must be 1 .. %d bytes' % bridge.size)
             data = bridge.read(n)
+            if bridge.verify(data) is not None:
+                sys.exit('verify FAILED, nothing saved (try a lower --speed)')
             with open(rest[0], 'xb') as out:
                 out.write(data)
             print('saved %d bytes to %s' % (len(data), rest[0]))
@@ -491,8 +565,9 @@ def main():
             bridge.unprotect()
             bridge.erase(len(image))
             bridge.program(image)
-            if bridge.read(len(image)) != image:
-                sys.exit('verify FAILED')
+            bad = bridge.verify(image)
+            if bad is not None:
+                sys.exit('verify FAILED at byte %d' % bad)
             print('restored and verified %d bytes' % len(image))
         elif cmd == 'erase':
             n = int(rest[0], 0) if rest else SECTOR
@@ -510,10 +585,9 @@ def main():
             bridge.unprotect()
             bridge.erase(len(image))
             bridge.program(image)
-            back = bridge.read(len(image))
-            if back != image:
-                bad = next(i for i in range(len(image)) if back[i] != image[i])
-                sys.exit('verify FAILED at byte %d (%02X, expected %02X)' % (bad, back[bad], image[bad]))
+            bad = bridge.verify(image)
+            if bad is not None:
+                sys.exit('verify FAILED at byte %d' % bad)
             print('verified, resetting: the program now starts from the flash')
             bridge.reset()
             bridge.listen(listen)
@@ -524,6 +598,9 @@ def main():
             print(__doc__)
             sys.exit(1)
     finally:
+        if bridge.retries:
+            print('warning: %d transactions repeated, a lower --speed may be safer'
+                  % bridge.retries)
         # closing the port resets the chip (RTS drop), the program restarts from the flash
         bridge.port.close()
 

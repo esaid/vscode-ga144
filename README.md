@@ -688,6 +688,46 @@ releases it. With the capacitor, a pulse `p` restarts the program.
 After the modification, check : the program starts at power-up (J26 OUT, USB charger),
 the reset button works, and `Flash` still works from the PC (J26 IN).
 
+## eForth in the SPI flash
+
+eForth (`btc:20110826 ga144:20110826`) starts from the flash and answers on a serial terminal, without any PC tool.
+
+**The image of the homemade kit is not the image of the EVB002. Write the right file for your board.**
+
+| File | Board | Content |
+|---|---|---|
+| `eforth_evb002.bin` | EVB002 (Winbond W25Q128FW) | first 64 KB of the flash, as read back from the board |
+| `eforth_kit.bin` | homemade kit (SST25WF080B) | the same with zeros from 0x2400 to 0x26FF instead of `0xFF` (768 bytes) |
+
+Why: the flash of `eforth_evb002.bin` is programmed up to 0x2400, but the boot stream goes on to 0x25CF. The boot ROM
+reads `0xFF` there, the flash stays selected and drives pin 705.17 high at the next reset, so the ROM does not boot
+from it. On the kit, `eforth_evb002.bin` started 5 times out of 36 resets; `eforth_kit.bin` started 40 times out of 40
+(resets by the RTS line). The kit image has not been tried on the EVB002.
+
+### Writing it (kit)
+
+Fit J26, then:
+
+```
+python ga144_flash.py COM12 restore eforth_kit.bin
+```
+
+This erases what is at the beginning of the flash (polyForth or your program): save it first. Then remove J26.
+
+### Terminal
+
+eForth does not use node 708 but pins **100.17 (TX)** and **200.17 (RX)**, so it needs a second USB serial adapter:
+
+- **1.8 V** signals only (3.3 V or 5 V on 200.17 can damage the GA144);
+- 100.17 to RXD, 200.17 to TXD, common ground;
+- same polarity as the port of node 708: TXD and RXD inverted (FT232R: set in the EEPROM with FT_PROG);
+- 115200 baud, 8N1.
+
+Reset the board, wait a second and type **one space**: eForth measures the speed on it and prints its banner and `ok`.
+
+`examples/test_serie_100.ga` checks this wiring before eForth: started from the flash, it sends `100 OK` twice a second
+and echoes the characters received between `<` and `>`.
+
 ## EVB002 : the Host and Target chips
 
 The GreenArrays EVB002 board carries two GA144 chips. The **Host** is booted through USB

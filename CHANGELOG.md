@@ -4,6 +4,15 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+### eForth
+- `eforth_kit.bin`: eForth image for the homemade kit (SST flash), different from `eforth_evb002.bin` (zeros after the
+  boot stream). With the EVB002 image the kit booted only now and then; 40 resets out of 40 with the new one.
+- `examples/test_serie_100.ga`: test of the serial wiring on pins 100.17 and 200.17. README section "eForth in the SPI flash".
+
+### Flash tool
+- `ga144_flash.py` is faster: erase by 64 KB blocks, blank pages not programmed, bridge up to 921600 baud,
+  verification by checksum computed in the chip.
+
 ### Added
 - Ganglia: two crossing paths. `examples/ganglia_croise.ga` (one source, sequential frames, crossing at 502) and
   `examples/ganglia_croise2.ga` (two sources 701 and 705, simultaneous frames, crossing at 505, with a delay and a

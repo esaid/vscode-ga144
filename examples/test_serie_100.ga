@@ -1,0 +1,24 @@
+\ Test of the serial wiring used by eForth: TX = pin 100.17, RX = pin 200.17
+\ (same polarity as the port of node 708, 115200 baud 8N1).
+\ Node 100 sends "100 OK" twice a second. A character received on 200.17 is
+\ sent back between < and >. Started from the flash (no PC needed):
+\   python ga144_flash.py COM12 --speed 115200 write examples/test_serie_100.ga
+
+node 200
+include 708recv.ga
+\ 0x145: the port towards node 100
+: main io b! 0x145 a!
+: rx recv ! rx ;
+
+node 100
+: bit ( m w - w )
+    over and if drop 0x25555 !b ; then drop 0x35555 !b ;
+: putc ( c - )
+    2* 0x200 or 9 for 1 bit 2/ unext_baud for unext next drop ;
+\ a character is waiting on the port of node 200 (io bit 9)
+: poll
+    @b 0x200 and if drop 0x145 a! @ 60 putc putc 62 putc ; then drop ;
+: msg 49 putc 48 putc 48 putc 32 putc 79 putc 75 putc 13 putc 10 putc ;
+: pause 499 for poll 999 for 416 for unext next next ;
+: main io b! 0x25555 !b
+: go pause msg go ;

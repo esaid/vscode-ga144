@@ -2,12 +2,16 @@
 \
 \  Host -> 708 (serial, 2 bytes per 16-bit word, high byte first)
 \       -> 707 -> 706 -> 705 (flash)  then the reply comes back through
-\  705 -> 605 -> 606 -> 607 -> 608 -> 708 -> serial (send, 4 bytes per word).
+\  705 -> 605 -> 606 -> 607 -> 608 -> 708 -> serial (2 bytes per word, low
+\  byte first).
 \
 \  Host to 708 : n-1, then n words that 708 forwards to 705
 \  Transaction : nout-1, nout words of 16 bits written to the flash
 \                (high byte first), nin, then nin words of 16 bits are read
-\  Reply       : nin, then nin+1 words (nin words of 16 bits read, then a 0)
+\  Reply       : nin <= 512: the nin words read, then a 0
+\                nin >  512: s1 s2 then a 0. Node 607 keeps the words and sends
+\                only their checksum: over the nin words and the final 0,
+\                s1 = s1 + w, s2 = s2 + s1 (low 16 bits). Used to verify.
 \
 \  705 sends WREN (06h) before each transaction and deselects the flash
 \  at the end (this starts a program or an erase). The host polls the
@@ -29,15 +33,23 @@ wire east west
 
 node 605
 wire north east
-node 606-607
+node 606
 wire west east
+
+\ reply path: nin, then nin+1 words. 0x3FDFF is -513
+node 607
+: main west a! east b!
+: loop
+    @ dup 0x3FDFF . + -if drop dup !b for @ !b next loop ; then
+    drop 2 !b
+    push 0 dup pop for @ . + dup push . + pop next
+    !b !b 0 !b loop ;
 node 608
 wire west north
 
 node 708
-: send ( n - n )
-    0 _send8 drop
-    _send8 _send8
+: send ( n - n ) \ 2 bytes, low first: falls into _send8 after one
+    _send8
 : _send8 ( n - n )
     0 _send1
     7 for dup _send1 2/ next 1
