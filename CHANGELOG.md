@@ -2,7 +2,7 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
-## [Unreleased]
+## [1.21.0] - 2026-12-27
 
 ### PSRAM APS6404L, test on kit2
 - Test on a hand-wired board: 8 MB PSRAM on nodes 007 and 008. **The SRAM must not be mounted** (same nodes).

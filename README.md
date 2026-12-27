@@ -23,7 +23,7 @@ The examples, libraries and ROM explained (code and explanations side by side) :
 See "Documentation of the examples (HTML)" below.
 
 
-## Version 1.20.0
+## Version 1.21.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -35,6 +35,8 @@ editor.
 
 ### What's new
 
+- **PSRAM library, a test on one board (1.21.0).** `require psram` drives an 8 MB APS6404L on a hand-wired kit,
+  up to 5.1 MB/s. **The SRAM must not be mounted** (nodes 007 and 008). See "PSRAM APS6404L on kit2 (test)".
 - **eForth and polyForth on the homemade kit (1.20.0).** Terminal on pins 100.17 and 200.17; the kit has its own
   eForth image, `eforth_kit.bin`. See "eForth in the SPI flash".
 - **Faster flash tool (1.20.0).** Erase by 64 KB blocks, blank pages skipped, up to 921600 baud, verification
@@ -939,7 +941,7 @@ The master is node **407** (`south b!`), with `require psram` and `include psram
 
 Nodes used by the memory: 006, 007, 008, 106, 107, 207, 307. CE# stays low less than the time of one access, so below
 the 8 us limit of the data sheet (tCEM), but not below the 3 us of the extended temperature range.
-`Libraries/psram.ga` is in this repository; it is not in the 1.20.0 VSIX.
+`Libraries/psram.ga` is included in the extension from version 1.21.0.
 
 ### Tests
 
@@ -1141,6 +1143,10 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.21.0
+`Libraries/psram.ga` and a memory test for a PSRAM wired on nodes 007 and 008 of a test board (the SRAM must not be
+mounted); schematic.
 
 ### 1.20.0
 Faster flash tool; eForth image for the homemade kit and polyForth checked on it; new Ganglia examples (crossing

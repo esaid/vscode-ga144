@@ -24,3 +24,6 @@ examples/*.ga_
 **/*.wav
 *.png
 .gitignore
+# local PSRAM programs with wrong results
+examples/psram_diag.ga
+examples/psram_qpi.ga
