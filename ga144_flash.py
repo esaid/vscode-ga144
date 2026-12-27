@@ -53,6 +53,7 @@ FLASH_SIZE = 1 << 20   # smallest known flash: a boot stream must fit in it
 FLASH_CHIPS = {
     0x1614: ('SST25WF080B', 1 << 20),              # kit version 1
     0x6018: ('Winbond W25Q128FW', 16 << 20),       # kit version 2, not tested
+    0x7018: ('ISSI IS25WP128', 16 << 20),          # kit2
 }
 SPI_EXEC = 0xB6        # ROM address of spi-exec in node 705
 TRAILER = 16           # zero bytes after the boot stream, see pack18
@@ -286,6 +287,10 @@ def load_stream(name):
     """Read a stream file, refuse what node 705 could not boot."""
     with open(name, 'rb') as src:
         image = src.read()
+    if len(image) > FLASH_SIZE:
+        sys.exit('%s is not a boot stream but a full flash image (%d bytes): write it from '
+                 'a terminal with "python ga144_flash.py <port> restore <file>"'
+                 % (name, len(image)))
     # the ROM boots only if the top 6 bits of the first word are in 2 .. 0x21
     if not 3 <= len(image) <= FLASH_SIZE or not 2 <= image[0] >> 2 <= 0x21:
         sys.exit('%s is not a boot stream' % name)

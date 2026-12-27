@@ -23,7 +23,7 @@ The examples, libraries and ROM explained (code and explanations side by side) :
 See "Documentation of the examples (HTML)" below.
 
 
-## Version 1.21.0
+## Version 1.21.1
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -35,6 +35,8 @@ editor.
 
 ### What's new
 
+- **ISSI IS25WP128 flash (1.21.1).** Recognised by `ga144_flash.py` (16 MB), and a clearer message when a full flash
+  image is given to **Flash**.
 - **PSRAM library, a test on one board (1.21.0).** `require psram` drives an 8 MB APS6404L on a hand-wired kit,
   up to 5.1 MB/s. **The SRAM must not be mounted** (nodes 007 and 008). See "PSRAM APS6404L on kit2 (test)".
 - **eForth and polyForth on the homemade kit (1.20.0).** Terminal on pins 100.17 and 200.17; the kit has its own
@@ -545,6 +547,7 @@ starts it by itself at each reset and power-up.
 |-------|--------------|------|-------------|
 | kit version 1 | SST25WF080-75-4I-SAF | 8 Mbit (1 MB) | **yes**, all the flash tests |
 | kit version 2 | Winbond W25Q128FWSIG | 128 Mbit (16 MB) | **yes**, on an EVB002: `id`, `save`, `restore` (144 KB) and a write test |
+| kit2 (PSRAM test board) | ISSI IS25WP128 | 128 Mbit (16 MB) | `id`, `save`, a write test, and a program flashed with **Flash** |
 
 The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2). Reading it
 was tried on an **EVB002** (`id` shows `0x6018`, `save` copied the 16 MB). Writing was tried
@@ -567,7 +570,8 @@ full image, from a terminal. A partial restore is possible: `restore` erases and
 the length of the file, so a file cut at `0x24000` bytes rewrites the boot stream and the
 nucleus only. **Do not restore
 `polyforth_evb002.bin` on another board** (other flash, other chip): it is a backup of that
-EVB002. On the EVB002 the chip is about 5 % fast, which is why `ga144_flash.py` no longer
+EVB002. Do not restore a polyForth image on kit2 either: polyForth needs the external SRAM and drives nodes 007 and
+008, where the PSRAM is wired. On the EVB002 the chip is about 5 % fast, which is why `ga144_flash.py` no longer
 times its serial bits with a fixed loop but with the bit time measured by the ROM of node
 708 (same method as **Send** and **Terminal**), so `id`, `dump` and `save` work on any board.
 
@@ -1143,6 +1147,9 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.21.1
+ISSI IS25WP128 flash recognised; clearer message for a full flash image.
 
 ### 1.21.0
 `Libraries/psram.ga` and a memory test for a PSRAM wired on nodes 007 and 008 of a test board (the SRAM must not be
