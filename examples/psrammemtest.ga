@@ -1,0 +1,85 @@
+\ Memory test of the 8 MB PSRAM of kit2, after teensy41_psram_memtest (Paul
+\ Stoffregen) : 13 fixed patterns then 44 pseudo random sequences, each written
+\ over the whole memory then read back, and a last negative control.
+\ Run with : python source_python/psrammemtest.py COM11
+\ 32 bit patterns become two 16 bit words ( low half at the even address ).
+\ Random : 16 bit xorshift ( 7 9 8 ) instead of 32 bit, seeds 0x2D31 + 1487 k.
+\ Node 506 generates, 507 compares, 508 runs the passes, 407 moves blocks of
+\ 8 words.
+\ Sent : 1 k page blk got expected  ( first error of a pass ),
+\        2 errors ( end of a pass, stops at 0x1FFFF ),  3 ( end ).
+require psram
+include psramnodes.ga
+
+node 506
+, 0x8421 , 0x5A69  , 0x5555 , 0x5555  , 0x3333 , 0x3333  , 0x0F0F , 0x0F0F
+, 0x00FF , 0x00FF  , 0xFFFF , 0x0000  , 0xAAAA , 0xAAAA  , 0xCCCC , 0xCCCC
+, 0xF0F0 , 0xF0F0  , 0xFF00 , 0xFF00  , 0x0000 , 0xFFFF  , 0xFFFF , 0xFFFF
+, 0x0000 , 0x0000
+: xs ( x - x' )
+  dup 6 for 2* unext or 0xFFFF and
+  dup 8 for 2/ unext or
+  dup 7 for 2* unext or 0xFFFF and ;
+: rand ( seed - )  63 for 65535 for xs dup !b next next drop ;
+: pat ( i - )      \ high word first : it goes to the odd address a+7
+  a! @+ @  63 for 32767 for dup !b over !b next next drop drop ;
+: serve  @b -if - pat serve ; then rand serve ;
+: main  east b!  serve ;
+
+node 507                            \ compares ; commands from node 508
+, 0 , 0                             \ page, block ( addresses 0 and 1 )
+: rpt ( w - )    east a! ! west a! ;
+: chk ( k - )
+  @b @  over over or if drop
+    push push  rpt  0 a! @+ @ west a!  push rpt pop rpt  pop rpt  pop rpt ; then
+  drop drop drop drop ;
+: wr ( c - )     ! 63 for 65535 for @ !b next next ;
+: rd ( c - )
+  !  63 for pop dup push  0 a! !
+    8191 for pop dup push  1 a! !  west a!
+      7 for pop dup push chk next
+    next
+  next  8 rpt ;
+: serve  east a! @ @  push west a!  wr  pop rd  serve ;
+: main  south b!  serve ;
+
+node 508                            \ passes, counts, keeps the first error
+: inc ( n - n' ) dup 0x1FFFF or if drop 1 . + ; then drop ;
+: chk ( n - n' )
+  @b dup 8 or if drop
+    over if drop drop  @b drop @b drop @b drop @b drop  inc chk ; then
+    drop  1 ! !  @b ! @b ! @b ! @b !  inc chk ; then
+  drop drop ;
+: pass ( w r - ) push !b pop !b  0 chk  2 ! ! ;
+: main
+  west b!  north a!
+  12 for pop dup push 2* - dup pass next
+  0x2D31  43 for dup dup pass 1487 . + 0xFFFF and next drop
+  0x1234 0x4321 pass                  \ control : must count errors
+  3 !  warm
+
+node 608 : main south a! north b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! south a! relay ;
+
+node 407
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0     \ buffer 0..7, page at 8
+: wpage
+  8191 for
+    north a!  7 for @ next
+    pop dup push 2* 2* 2*  8 a! @  psram8!
+  next ;
+: rpage          \ the server gives a+7 first : the order they were made
+  8191 for
+    64 !b  8 a! @ !b  pop dup push 2* 2* 2* !b
+    north a!  7 for @b ! next
+  next ;
+: main
+  south b!
+: loop
+  63 for pop dup push  8 a! !  wpage  next
+  63 for pop dup push  8 a! !  rpage  next
+  loop ;

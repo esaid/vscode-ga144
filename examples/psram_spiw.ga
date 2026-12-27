@@ -1,0 +1,89 @@
+\ APS6404L PSRAM on kit2 : write 4 bytes at address 0 in SPI mode, read them back.
+\ 12 34 56 78.  Expected on the terminal : 4660 22136
+\ Then run psram_qrd.ga ( the PSRAM keeps its content ).
+
+node 7
+: clk ( - )      0x1555E !b 0x1555A !b ;
+: sel ( - )      0x1555A !b ;
+: desel ( - )    0x1555B !b 100 for unext ;
+: bit ( x - 2x ) \ send bit 17 of x on d00
+  -if 1 ! clk 2* ; then 0 ! clk 2* ;
+: snd ( x s n - ) \ shift x left s+1 times, send n+1 bits
+  push for 2* unext pop for bit next drop ;
+: byte ( b - )   9 7 snd ;
+: half ( w - )   1 15 snd ;           \ 16 bits
+: low7 ( b - )   10 6 snd ;           \ 7 bits
+: rbit ( x - x' ) \ falling edge, sample d02, rising edge
+  0x1555A !b 10 for unext 2* @ 0x1555E !b 4 and if drop 1 or ; then drop ;
+: dir ( io - )   io a! ! data a! ;
+: turn ( - )     \ last address bit ( 0 ), then bus input before SCLK falls
+  0 ! 0x1555E !b 0x14555 dir ;
+: main
+  east b!  0x15555 dir
+  north push ;
+
+node 107
+: x@p @p !b ;
+    .. @p ..
+: x!p @p !b ;
+    .. !p ..
+: xsel @p !b ;
+    .. 7.sel ..
+: xdesel @p !b ;
+    .. 7.desel ..
+: xbyte ( b - ) x@p !b @p !b ;
+    .. 7.byte ..
+: xhalf ( w - ) x@p !b @p !b ;
+    .. 7.half ..
+: xlow7 ( b - ) x@p !b @p !b ;
+    .. 7.low7 ..
+: xrbit @p !b ;
+    .. 7.rbit ..
+: xturn @p !b ;
+    .. 7.turn ..
+: xdir ( io - ) x@p !b @p !b ;
+    .. 7.dir ..
+: cmd ( b - )    xsel xbyte xdesel ;
+: rst ( - )      0x66 cmd 0x99 cmd ;
+: wr ( - )       \ write 02, address 0, 4 bytes
+  xsel 2 xbyte 0 xhalf 0 xbyte
+  0x1234 xhalf 0x5678 xhalf xdesel ;
+: rd2 ( a/2 - w ) \ read 03, 2 bytes at address a ( even, below 256 )
+  xsel 3 xbyte 0 xhalf xlow7 xturn
+  x@p 0 !b 15 for xrbit next x!p @b
+  xdesel 0x15555 xdir ;
+: main
+  south b!  north push ;
+
+node 207
+: put ( v - )    @p !b !b ;          \ push v on the stack of node 107
+    .. @p ..
+: xrst @p !b ;
+    .. 107.rst ..
+: xwr @p !b ;
+    .. 107.wr ..
+: xrd @p !b ;
+    .. 107.rd2 ..
+: x!p @p !b @b ;
+    .. !p ..
+: rd ( a/2 - )   put xrd x!p ! ;
+: main
+  south b! north a!
+  1000 for 500 for unext next        \ more than 150 us after power up
+  xrst xwr
+  0 rd  1 rd
+  warm
+
+node 8
+: main west a! io b! : loop @ !b loop ;
+
+node 307 : main south a! north b! : loop @ !b loop ;
+node 407 : main south a! north b! : loop @ !b loop ;
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;

@@ -1,0 +1,16 @@
+\ PSRAM of kit2, words of the master node 407 ( with include psramnodes.ga ).
+\ Test on one hand wired board (kit2).  DO NOT MOUNT THE SRAM : nodes 007
+\ and 008 drive the PSRAM here.
+\ The PSRAM needs 10 uF on its supply, see psramnodes.ga.
+\ b must point to node 307 ( south b! ).  16 bit words, page p = 0..63.
+
+: psram@ ( a p - w ) !b !b @b ;
+: psram! ( w a p - ) - !b !b !b ;
+: psram8@ ( a p - w7 w6 w5 w4 w3 w2 w1 w0 ) 64 !b !b !b @b @b @b @b @b @b @b @b ;
+\ psram8! fills the 10 cells of the data stack ( 8 words, a, p ).  Keep nothing
+\ else there.  A page written as the literal 0 needs one cell more ( ga-tools
+\ builds 0 with dup dup or ) and silently spoils w7 .  Use a non zero address
+\ to fetch the page, or give page 0 as  1 2/
+: psram8! ( w7 w6 w5 w4 w3 w2 w1 w0 a p - ) a! 128 !b  a !b  7 !b  !b  !b !b !b !b  !b !b !b !b ;
+\ 16 words from the RAM of the master, address r : r goes to a ( multiple of 16 ).
+: psram16! ( r a p - ) 128 !b !b 15 !b !b a! 15 for @+ !b unext ;

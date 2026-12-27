@@ -2,6 +2,14 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [Unreleased]
+
+### PSRAM APS6404L, test on kit2
+- Test on a hand-wired board: 8 MB PSRAM on nodes 007 and 008. **The SRAM must not be mounted** (same nodes).
+- `Libraries/psram.ga`, `examples/psramnodes.ga`: `psram@`, `psram!`, `psram8@`, `psram8!`, `psram16!` in QPI mode.
+- `examples/psrammemtest.ga`: memory test after `teensy41_psram_memtest`, passed on the whole 8 MB.
+- Schematic `documentation/kit2/kit2_aps6404l.svg`, README section "PSRAM APS6404L on kit2 (test)".
+
 ## [1.20.0] - 2026-12-25
 
 ### eForth

@@ -1,0 +1,39 @@
+\ Whole PSRAM of kit2 : 64 pages of 65536 words of 16 bits ( 8 MB ).
+\ Run with : python source_python/psram8m.py COM11
+\ For m = 0 then 0xFFFF : write everything, then read everything.
+\ The word at a, p is a xor p<<10 xor p xor m : all pages differ.
+\ Sent : the number of wrong words of each page ( 63 first ), 64 per pass,
+\ then page 0 checked with the wrong m ( expected 65536 ).
+\ kit2 needs 10 uF on the PSRAM supply, see psramnodes.ga.
+\ The master talks to psramnodes.ga like psram! and psram@ do ( -p a w , p a ).
+include psramnodes.ga
+
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;
+
+node 407
+: key ( m p - m p ) \ A = p<<10 xor p xor m
+  dup 9 for 2* unext over or  push over pop or a! ;
+: wpage ( p - p )
+  65535 for dup - !b  pop dup push dup !b  a or !b  next ;
+: rpage ( p - n p )
+  push 0 pop
+  65535 for
+    dup !b  pop dup push dup !b  a or  @b or
+    if drop push 1 . + pop dup then drop
+  next ;
+: out ( n - )    north b! !b south b! ;
+: pass ( m - )
+  63 for pop dup push  key wpage drop  next
+  63 for pop dup push  key rpage drop out  next  drop ;
+: main
+  south b!
+  0 pass  0xFFFF pass
+  0 a!  0 rpage drop out             \ page 0 holds a xor 0xFFFF
+  warm

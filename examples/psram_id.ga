@@ -1,0 +1,82 @@
+\ APS6404L PSRAM on kit2 : read the ID in SPI mode ( command 9F )
+\ CE# = 008.1   SCLK = 008.3   SIO0 = d00   SIO1 = d02   ( node 007 bus )
+\ Expected on the terminal :  3421  ( 0x0D5D = maker 0D, good die 5D )
+\ then the first 16 bits of the EID ( any value ).  0 0 = no answer.
+\
+\ node 007 : bus and bit level.  It executes the words sent by node 107.
+\            east = node 008 ( CE#, SCLK ), north = node 107
+\ node 107 : the sequence.  south = node 007, north = towards node 708
+\ io of node 007 : 0x15555 = bus is output, 0x14555 = bus is input
+\ values for the io of node 008 ( pin 1 = CE#, pin 3 = SCLK ) :
+\   0x1555B  CE# high, SCLK low
+\   0x1555A  CE# low,  SCLK low
+\   0x1555E  CE# low,  SCLK high
+
+node 7
+: clk ( - )      0x1555E !b 0x1555A !b ;
+: sel ( - )      0x1555A !b ;
+: desel ( - )    0x1555B !b 100 for unext ;
+: bit ( x - 2x ) \ send bit 17 of x on d00
+  -if 1 ! clk 2* ; then 0 ! clk 2* ;
+: byte ( b - )   2* 2* 2* 2* 2* 2* 2* 2* 2* 2*  7 for bit next drop ;
+: rbit ( x - x' ) \ falling edge, sample d02, rising edge
+  0x1555A !b 10 for unext 2* @ 0x1555E !b 4 and if drop 1 or ; then drop ;
+: dir ( io - )   io a! ! data a! ;
+: turn ( - )     \ last address edge, then bus input before SCLK falls
+  0x1555E !b 0x14555 dir ;
+: zero ( - )     0 ! ;
+: main
+  east b!  desel  data a! zero  0x15555 dir
+  north push ;                       \ execute what node 107 sends
+
+node 107
+: x@p @p !b ;
+    .. @p ..
+: x!p @p !b ;
+    .. !p ..
+: xsel @p !b ;
+    .. 7.sel ..
+: xdesel @p !b ;
+    .. 7.desel ..
+: xclk @p !b ;
+    .. 7.clk ..
+: xbyte ( b - ) x@p !b @p !b ;
+    .. 7.byte ..
+: xrbit @p !b ;
+    .. 7.rbit ..
+: xzero @p !b ;
+    .. 7.zero ..
+: xturn @p !b ;
+    .. 7.turn ..
+: xdir ( io - ) x@p !b @p !b ;
+    .. 7.dir ..
+: cmd ( b - )    xsel xbyte xdesel ;
+: r16 ( - w )    x@p 0 !b 15 for xrbit next x!p @b ;
+: main
+  south b! north a!
+  1000 for 500 for unext next        \ more than 150 us after power up
+  0x66 cmd  0x99 cmd                 \ reset enable, reset
+  xsel 0x9F xbyte
+  xzero 22 for xclk next  xturn      \ 24 address bits
+  r16 r16
+  xsel xdesel  0x15555 xdir
+  over ! !                           \ the two words, towards node 708
+  warm
+
+node 8
+: main west a! io b! : loop @ !b loop ;
+
+node 207 : main south a! north b! : loop @ !b loop ;
+node 307 : main south a! north b! : loop @ !b loop ;
+node 407 : main south a! north b! : loop @ !b loop ;
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: hang hang ;
+: main
+io b! west a!
+1 for @ send drop next
+exit hang ;

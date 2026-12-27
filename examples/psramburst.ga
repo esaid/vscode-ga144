@@ -1,0 +1,28 @@
+\ Order of the words of psram8! / psram8@ and mix with psram! / psram@ ( kit2 ).
+\ psram8! : the word on top goes to address a.  psram8@ : the word on top is
+\ the word at a.  a is a multiple of 8.
+\ Expected : 111 222 257 2056 then 257 514 21845 1028 1285 1542 1799 2056
+require psram
+include psramnodes.ga
+
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;
+
+node 407
+: out ( n - )    north b! !b south b! ;
+: eight  7 for out next ;
+: main
+  south b!
+  111 out
+  0x0808 0x0707 0x0606 0x0505 0x0404 0x0303 0x0202 0x0101 64 3 psram8!
+  222 out
+  64 3 psram@ out  71 3 psram@ out
+  0x5555 66 3 psram!
+  64 3 psram8@ eight
+  warm

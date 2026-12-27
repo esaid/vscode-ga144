@@ -1,0 +1,27 @@
+\ psram16! : 16 words from the RAM of the master ( 407 ), read back with two
+\ psram8@ ( kit2 ).  Expected : 111 222 then 256 513 770 ... 4111 ( 16 words ).
+require psram
+include psramnodes.ga
+
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;
+
+node 407
+, 0x0100 , 0x0201 , 0x0302 , 0x0403 , 0x0504 , 0x0605 , 0x0706 , 0x0807
+, 0x0908 , 0x0a09 , 0x0b0a , 0x0c0b , 0x0d0c , 0x0e0d , 0x0f0e , 0x100f
+: out ( n - )    north b! !b south b! ;
+: eight  7 for out next ;
+: main
+  south b!
+  111 out
+  0 64 3 psram16!
+  222 out
+  64 3 psram8@ eight
+  72 3 psram8@ eight
+  warm

@@ -1,0 +1,34 @@
+\ Speed of psram! and psram@ ( kit2 ).  Run with :
+\   python source_python/psram_speed.py COM11
+\ 1048576 writes, then the same reads, then the same loop without memory.
+\ A marker is sent before and after each one ; the PC times them.
+\ The word at address a of page 0 is a.  Last value : wrong words read.
+require psram
+include psramnodes.ga
+
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;
+
+node 407
+: out ( n - )    north b! !b south b! ;
+: writes ( - )
+  15 for 65535 for  pop dup push dup 0 psram!  next next ;
+: reads ( - n )
+  0 15 for 65535 for
+    pop dup push dup 0 psram@ or
+    if drop 1 . + 0 then drop
+  next next ;
+: empty ( - )
+  15 for 65535 for  pop dup push dup 0 drop drop drop  next next ;
+: main
+  south b!
+  0 0 psram@ drop                    \ the memory is initialised
+  500 for 262143 for unext next
+  1 out writes  2 out  reads  3 out  empty  4 out
+  out  warm

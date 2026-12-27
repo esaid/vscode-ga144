@@ -1,0 +1,94 @@
+\ APS6404L PSRAM on kit2 : read back in SPI mode ( 03 ) what psram_full.ga wrote.
+\ Run after psram_full.ga without power cut ( psram_full.py does both ).
+\ 4096 words of 16 bits are sent raw, the PC checks them.
+
+node 7
+: clk ( - )      0x1555E !b 0x1555A !b ;
+: sel ( - )      0x1555A !b ;
+: desel ( - )    0x1555B !b 100 for unext ;
+: out ( v - )    ! clk ;
+: ser ( v - )    \ bits 7 5 2 0 of v, one by one on d00
+  dup 6 for 2/ unext out  dup 4 for 2/ unext out  dup 2/ 2/ out  out ;
+: dir ( io - )   io a! ! data a! ;
+: turn ( - )     \ last 4 address bits ( 0 ), bus input before SCLK falls
+  0 out 0 out 0 out  0 ! 0x1555E !b 0x14555 dir ;
+: rbit ( x - x' ) \ falling edge, sample d02, rising edge
+  0x1555A !b 10 for unext 2* @ 0x1555E !b 4 and if drop 1 or ; then drop ;
+: main
+  east b!  0x15555 dir
+  north push ;
+
+node 107
+: x@p @p !b ;
+    .. @p ..
+: x!p @p !b @b ;
+    .. !p ..
+: xsel @p !b ;
+    .. 7.sel ..
+: desel @p !b ;
+    .. 7.desel ..
+: turn @p !b ;
+    .. 7.turn ..
+: xrbit @p !b ;
+    .. 7.rbit ..
+: xdir ( io - ) x@p !b @p !b ;
+    .. 7.dir ..
+: nib ( v - )    x@p !b a !b ;       \ A = call of 7.out or 7.ser
+: q4 ( - )       @p a! ;
+    .. 7.out ..
+: s4 ( - )       @p a! ;
+    .. 7.ser ..
+: ssel ( - )     xsel s4 ;
+: qoff ( - )     xsel q4  165 nib 33 nib desel ;          \ F5
+: sread ( - )    \ 16 bits, send them north
+  x@p 0 !b 15 for xrbit next x!p
+  desel 0x15555 xdir  north a!  ! ;
+: main
+  south b!  north push ;
+
+node 207
+: put ( v - )    @p !b !b ;          \ push v on the stack of node 107
+    .. @p ..
+: ssel @p !b ;
+    .. 107.ssel ..
+: turn @p !b ;
+    .. 107.turn ..
+: qoff @p !b ;
+    .. 107.qoff ..
+: sread @p !b ;
+    .. 107.sread ..
+: nib ( v - )    put @p !b ;
+    .. 107.nib ..
+: adr ( i - )
+  dup 5 for 2/ unext nib  dup 3 for 2/ unext nib  dup 2/ 2/ 2/ nib
+  dup 2/ nib  nib ;
+: srd ( i - )    ssel 0 nib 5 nib  adr turn sread  @b ! ;   \ 03
+: main
+  south b! north a!  north push ;
+
+node 307
+: put ( v - )    @p !b !b ;          \ push v on the stack of node 207
+    .. @p ..
+: xqoff @p !b ;
+    .. 207.qoff ..
+: xsrd @p !b ;
+    .. 207.srd ..
+: main
+  south b! north a!
+  1000 for 500 for unext next
+  xqoff
+  4095 for pop dup push put  xsrd  @b ! next
+  warm
+
+node 8
+: main west a! io b! : loop @ !b loop ;
+
+node 407 : main south a! north b! : loop @ !b loop ;
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;

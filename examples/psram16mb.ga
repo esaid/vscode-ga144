@@ -1,0 +1,53 @@
+\ Whole PSRAM of kit2 : written by bursts of 16 words, read by bursts of 8.
+\ Run with : python source_python/psram8m.py COM11 psram16mb
+\ Same data and same answer as psram8mb.ga.  Node 507 makes the data ; the
+\ master sends it straight to the server ( protocol of psram16!, but from a
+\ port, not from its RAM ).
+require psram
+include psramnodes.ga
+
+node 507
+: key ( m p - k ) dup 9 for 2* unext or or ;
+: gen16 ( v - )  15 for dup pop dup push 15 or or !b next drop ;
+: wp ( m p - )   key  4095 for dup pop dup push 2* 2* 2* 2* or gen16 next drop ;
+: chk ( n v - n )
+  7 for @b over or  pop dup push 7 or or
+    if drop push 1 . + pop dup then drop
+  next drop ;
+: rp ( m p - )
+  key 0  8191 for over pop dup push 2* 2* 2* or chk next
+  north b! !b south b! drop ;
+: pass ( m - )
+  63 for dup pop dup push wp next  63 for dup pop dup push rp next  drop ;
+: main
+  south b!  0 pass  0xFFFF pass
+  0 0 rp                             \ page 0 holds data of m = 0xFFFF
+
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;
+
+node 407
+, 0 , 0   \ page at 1
+: wpage
+  4095 for
+    128 !b  1 a! @ !b  15 !b  pop dup push 2* 2* 2* 2* !b
+    north a!  15 for @ !b next
+  next ;
+: rpage
+  8191 for
+    pop dup push 2* 2* 2*  1 a! @  psram8@
+    north a!  7 for ! next
+  next ;
+: pass
+  63 for pop dup push  1 a! !  wpage  next
+  63 for pop dup push  1 a! !  rpage  next ;
+: main
+  south b!
+  pass pass
+  0 1 a! !  rpage
+  warm

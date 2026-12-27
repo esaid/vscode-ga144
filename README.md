@@ -901,6 +901,65 @@ are described in the header comment of each file.
 * **Good tests.** Run one frame alone before the pairs, add a control that must stay stuck, use `--time` and repeat
   the reference files ten times.
 
+## PSRAM APS6404L on kit2 (test)
+
+**This is a test made on one hand-wired board ("kit2"), not a supported feature of the kit or of the extension.**
+
+> **Warning: do not mount the SRAM.** The PSRAM is wired to pins of nodes **007** (data bus) and **008** (control
+> lines), which are the nodes that drive the external SRAM of a GA144 board. On a board with its SRAM mounted, the two
+> memories would fight on the same lines. Do not run these programs on such a board.
+
+An APS6404L-SQH (64 Mbit = 8 MB, 1.8 V, quad SPI) used from the GA144 in QPI mode.
+Schematic: [documentation/kit2/kit2_aps6404l.svg](documentation/kit2/kit2_aps6404l.svg) (labels in French).
+
+### Wiring
+
+| PSRAM | GA144 | Note |
+|---|---|---|
+| CE# | 008.1 | the pull-up of the board (R2, 5.1 kohm) is kept |
+| SCLK | 008.3 | the pull-up R1 is removed, 47 ohm in series |
+| SIO0, SIO1, SIO2, SIO3 | d00, d02, d05, d07 (bus of node 007) | |
+| VDD (pin 8), VSS (pin 4) | 1.8 V, ground | 100 nF + 10 uF close to the chip |
+
+Without the 10 uF, reads were wrong while the serial TX pin was driven. Without the 47 ohm resistor on SCLK, extra
+clock pulses appeared with some data patterns (the programs also limit which bus lines switch).
+
+### Words
+
+The master is node **407** (`south b!`), with `require psram` and `include psramnodes.ga`. 16 bit words,
+`a` = 16 bit address, `p` = page 0..63.
+
+| Word | Stack | Time per access | Throughput |
+|---|---|---|---|
+| `psram!` | `( w a p - )` | 1.19 us | 1.7 MB/s |
+| `psram@` | `( a p - w )` | 1.88 us | 1.1 MB/s |
+| `psram8!` | `( w7 .. w0 a p - )` | 3.56 us, 8 words | 4.5 MB/s |
+| `psram8@` | `( a p - w7 .. w0 )` | 5.49 us, 8 words | 2.9 MB/s |
+| `psram16!` | `( r a p - )`, 16 words from RAM address `r` | 6.26 us, 16 words | 5.1 MB/s |
+
+Nodes used by the memory: 006, 007, 008, 106, 107, 207, 307. CE# stays low less than the time of one access, so below
+the 8 us limit of the data sheet (tCEM), but not below the 3 us of the extended temperature range.
+`Libraries/psram.ga` is in this repository; it is not in the 1.20.0 VSIX.
+
+### Tests
+
+Pre-compile with `gaparser2`, then (serial port of the kit, here COM11):
+
+```
+python source_python/psrammemtest.py COM11          # 57 patterns + a control, 8 MB, about 5 minutes
+python source_python/psram8m.py COM11 [psram8mb|psram16mb]   # quick test of the 8 MB
+python source_python/psram_speed.py COM11 [psram_speedb]     # speed
+```
+
+`psrammemtest.ga` follows [teensy41_psram_memtest](https://github.com/PaulStoffregen/teensy41_psram_memtest) (the same
+13 fixed patterns, 44 pseudo random 16 bit sequences). Result on kit2: all 58 passes passed. A few runs of
+`psram8m.py` gave no answer, and one showed a wrong value of the negative control only, probably the serial link (not
+proven).
+
+Other examples: `psramtest.ga`, `psramburst.ga`, `psram16.ga` (words), and the first bring-up steps `psram_id.ga`,
+`psram_spi.ga`, `psram_spiw.ga`, `psram_qrd.ga`, `psram_full.ga` + `psram_fullr.ga`, `psram_tx.ga` (effect of the
+TX pin).
+
 ## Documentation of the examples (HTML)
 
 Every example of `examples/`, every library of `Libraries/` and the GA144 ROM are explained in one page, with

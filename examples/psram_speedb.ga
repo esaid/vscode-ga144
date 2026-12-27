@@ -1,0 +1,28 @@
+\ Speed of psram8! and psram8@ ( kit2 ).  Run with :
+\   python source_python/psram_speed.py COM11 psram_speedb
+\ 131072 blocks written, then read ( no data check, see psram8mb.ga ).
+require psram
+include psramnodes.ga
+
+node 507   \ waits 0.3 s before passing the first marker
+: main south a! north b!  500 for 262143 for unext next : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;
+
+node 407
+: out ( n - )    north b! !b south b! ;
+: eight ( - ) 0 dup dup dup dup dup dup dup ;
+: eat   7 for drop next ;
+: writes
+  1 for 65535 for  eight  pop dup push 8191 and 2* 2* 2*  0 psram8!  next next ;
+: reads
+  1 for 65535 for  pop dup push 8191 and 2* 2* 2*  0 psram8@  eat  next next ;
+: main
+  south b!
+  1 out writes  2 out  reads  3 out  4 out
+  0 out  warm

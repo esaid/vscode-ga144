@@ -1,0 +1,33 @@
+\ PSRAM of kit2 : effect of the serial TX pin ( 708.1 ) on the reads.
+\ Page 5 ( 65536 words ) is written once, then read 3 times before anything is
+\ sent ( TX = weak pulldown ) and 3 times after ( TX driven low ).
+\ Terminal : 6 error counts.  First 3 ( last read first ) = TX released,
+\ last 3 = TX driven.  Board without any fix : 0 0 0 then about 450 each.
+include psramnodes.ga
+
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;          \ TX stays driven after a send
+: main io b! west a! relay ;
+
+node 407
+: key ( m p - m p ) \ A = p<<10 xor p xor m
+  dup 9 for 2* unext over or  push over pop or a! ;
+: wpage ( p - p )
+  65535 for dup - !b  pop dup push dup !b  a or !b  next ;
+: rpage ( p - n p )
+  push 0 pop
+  65535 for
+    dup !b  pop dup push dup !b  a or  @b or
+    if drop push 1 . + pop dup then drop
+  next ;
+: out ( n - )    north b! !b south b!  500 for 1000 for unext next ;
+: main
+  south b!
+  0 5 key wpage  rpage rpage rpage  drop  out out out
+  5 rpage rpage rpage  drop  out out out
+  warm

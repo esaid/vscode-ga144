@@ -1,0 +1,111 @@
+\ APS6404L PSRAM on kit2 : write and read back in SPI mode ( 02 and 03 )
+\ CE# = 008.1   SCLK = 008.3   SIO0 = d00   SIO1 = d02   ( see psram_id.ga )
+\ 4096 words of 16 bits spread over the 8 MB : byte address = i * 2048 + 2i mod 256
+\ The word written is i xor m.  Results on the terminal :
+\    errors with m = 0            expected 0
+\    errors with m = 0xFFFF       expected 0
+\    check with the wrong m       expected 4096 ( proves errors are detected )
+\
+\ node 007 : bits.          east = node 008, north = node 107
+\ node 107 : transactions.  south = node 007, north = node 207
+\ node 207 : test loop.     south = node 107, north = towards node 708
+\ 107 executes the words sent by 207, 007 executes the words sent by 107.
+
+node 7
+: clk ( - )      0x1555E !b 0x1555A !b ;
+: sel ( - )      0x1555A !b ;
+: desel ( - )    0x1555B !b 100 for unext ;
+: bit ( x - 2x ) \ send bit 17 of x on d00
+  -if 1 ! clk 2* ; then 0 ! clk 2* ;
+: snd ( x s n - ) \ shift x left s+1 times, send n+1 bits
+  push for 2* unext pop for bit next drop ;
+: byte ( b - )   9 7 snd ;
+: half ( w - )   1 15 snd ;           \ 16 bits
+: low7 ( b - )   10 6 snd ;           \ 7 bits
+: rbit ( x - x' ) \ falling edge, sample d02, rising edge
+  0x1555A !b 10 for unext 2* @ 0x1555E !b 4 and if drop 1 or ; then drop ;
+: dir ( io - )   io a! ! data a! ;
+: turn ( - )     \ last address bit ( 0 ), then bus input before SCLK falls
+  0 ! 0x1555E !b 0x14555 dir ;
+: main
+  east b!  0x15555 dir
+  north push ;
+
+node 107
+: x@p @p !b ;
+    .. @p ..
+: x!p @p !b ;
+    .. !p ..
+: xsel @p !b ;
+    .. 7.sel ..
+: xdesel @p !b ;
+    .. 7.desel ..
+: xbyte ( b - ) x@p !b @p !b ;
+    .. 7.byte ..
+: xhalf ( w - ) x@p !b @p !b ;
+    .. 7.half ..
+: xlow7 ( b - ) x@p !b @p !b ;
+    .. 7.low7 ..
+: xrbit @p !b ;
+    .. 7.rbit ..
+: xturn @p !b ;
+    .. 7.turn ..
+: xdir ( io - ) x@p !b @p !b ;
+    .. 7.dir ..
+: cmd ( b - )    xsel xbyte xdesel ;
+: rst ( - )      0x66 cmd 0x99 cmd ;
+: adr ( i c - i ) \ select, command c, then the first 23 address bits
+  xsel xbyte dup 2* 2* 2* xhalf ;
+: wr ( d i - )   2 adr 2* xbyte xhalf xdesel ;
+: rd ( i - d )
+  3 adr xlow7 xturn
+  x@p 0 !b 15 for xrbit next x!p @b
+  xsel xdesel 0x15555 xdir ;
+: main
+  south b!  north push ;
+
+node 207
+: put ( v - )    @p !b !b ;           \ push v on the stack of node 107
+    .. @p ..
+: xrst @p !b ;
+    .. 107.rst ..
+: xwr @p !b ;
+    .. 107.wr ..
+: xrdc @p !b ;
+    .. 107.rd ..
+: x!p @p !b @b ;
+    .. !p ..
+: xrd ( - d )    xrdc x!p ;
+: wrall ( m - m )
+  4095 for pop dup push over over or put put xwr next ;
+: rdall ( m - m ) \ count the words that differ and send the count
+  0 4095 for
+    over pop dup push or  pop dup push put  xrd
+    or if drop 1 . + 0 then drop
+  next ! ;
+: pass ( m - )
+  wrall  500 for 262143 for unext next  rdall drop ;
+: main
+  south b! north a!
+  1000 for 500 for unext next        \ more than 150 us after power up
+  xrst
+  0 pass  0xFFFF pass
+  0 rdall drop                       \ memory still holds i xor 0xFFFF
+  warm
+
+node 8
+: main west a! io b! : loop @ !b loop ;
+
+node 307 : main south a! north b! : loop @ !b loop ;
+node 407 : main south a! north b! : loop @ !b loop ;
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: hang hang ;
+: main
+io b! west a!
+2 for @ send drop next
+exit hang ;

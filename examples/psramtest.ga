@@ -1,0 +1,40 @@
+\ Test of psram@ and psram! ( kit2 ).  4096 words : 64 pages x 64 addresses,
+\ the same addresses in every page.  The word written is a xor p xor m.
+\ Terminal :  errors with m = 0         expected 0
+\             errors with m = 0xFFFF    expected 0
+\             check with the wrong m    expected 4096
+require psram
+include psramnodes.ga
+
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;
+
+node 407
+: loc ( i - a p ) \ a = j xor j<<5 xor j<<10 with j = i/64,  p = i and 63
+  dup 5 for 2/ unext
+  dup 4 for 2* unext over or  4 for 2* unext or
+  over 63 and  push push drop pop pop ;
+: val ( a p - w ) or a or ;          \ m is in A
+: wr ( - )
+  4095 for
+    pop dup push loc val
+    pop dup push loc  psram!
+  next ;
+: rd ( - n )
+  0 4095 for
+    pop dup push loc over over val push  psram@
+    pop or if drop 1 . + 0 then drop
+  next ;
+: out ( n - )    north b! !b south b! ;
+: pass ( m - )   a! wr rd out ;
+: main
+  south b!
+  0 pass  0xFFFF pass
+  0 a! rd out                        \ memory still holds a xor p xor 0xFFFF
+  warm

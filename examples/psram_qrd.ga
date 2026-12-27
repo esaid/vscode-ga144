@@ -1,0 +1,86 @@
+\ APS6404L PSRAM on kit2 : read address 0, 1 and 2 in QPI mode, raw bus values.
+\ Run psram_spiw.ga first.  No computation in the chip : the nibbles sent are
+\ constants ( bus bits 0, 2, 5, 7 ), the 18 bit values read are sent as they are.
+\ Order : EB at address 0, 1, 2 then 0B at address 0, 1, 2 ; 4 values each,
+\ LAST nibble first.
+\ Nibble to bus value : 0=0 1=1 2=4 3=5 4=32 5=33 6=36 7=37 8=128 9=129
+\                       A=132 B=133 C=160 D=161 E=164 F=165
+
+node 7
+: clk ( - )      0x1555E !b 0x1555A !b ;
+: sel ( - )      0x1555A !b ;
+: desel ( - )    0x1555B !b 100 for unext ;
+: out ( v - )    ! clk ;
+: bit ( x - 2x ) \ SPI : send bit 17 of x on d00
+  -if 1 out 2* ; then 0 out 2* ;
+: in ( - v )     100 for unext @ clk ;
+: dir ( io - )   io a! ! data a! ;
+: qrd ( a lo hi w - v v v v ) \ w+1 wait cycles, a = last address nibble
+  push sel out out  4 for 0 out next  out
+  0x14555 dir  pop for clk next
+  in in in in  desel  0x15555 dir ;
+: main
+  east b!  0x15555 dir
+  north push ;
+
+node 107
+: put ( v - )    @p !b !b ;          \ push v on the stack of node 7
+    .. @p ..
+: x!p @p !b @b ;
+    .. !p ..
+: xsel @p !b ;
+    .. 7.sel ..
+: xdesel @p !b ;
+    .. 7.desel ..
+: xout @p !b ;
+    .. 7.out ..
+: xbit @p !b ;
+    .. 7.bit ..
+: xqrd @p !b ;
+    .. 7.qrd ..
+: f5 ( - )       xsel 165 put xout 33 put xout xdesel ;   \ leave QPI
+: e35 ( - )      xsel 0xD400 put 7 for xbit next xdesel ; \ 35 in SPI mode
+: q ( a lo hi w - ) \ read 4 nibbles, send them, LAST nibble first
+  push push push put  pop put  pop put  pop put  xqrd
+  x!p x!p x!p x!p ! ! ! ! ;
+: init ( - )     f5 e35 ;
+: eb ( a - )     133 164 5 q ;
+: ob ( a - )     133 0 3 q ;
+: main
+  south b! north a!  north push ;
+
+node 207
+: xinit @p !b ;
+    .. 107.init ..
+: xeb @p !b ;
+    .. 107.eb ..
+: xob @p !b ;
+    .. 107.ob ..
+: xf5 @p !b ;
+    .. 107.f5 ..
+: put ( v - )    @p !b !b ;          \ push v on the stack of node 107
+    .. @p ..
+: four ( - )     3 for @b ! next ;   \ forward 4 values to node 708
+: eb ( a - )     put xeb four ;
+: ob ( a - )     put xob four ;
+: main
+  south b! north a!
+  1000 for 500 for unext next
+  xinit
+  0 eb 1 eb 4 eb  0 ob 1 ob 4 ob
+  xf5
+  warm
+
+node 8
+: main west a! io b! : loop @ !b loop ;
+
+node 307 : main south a! north b! : loop @ !b loop ;
+node 407 : main south a! north b! : loop @ !b loop ;
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;

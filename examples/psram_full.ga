@@ -1,0 +1,117 @@
+\ APS6404L PSRAM on kit2 : 4096 words over the 8 MB, written and read in QPI.
+\ CE# = 008.1   SCLK = 008.3   SIO0..3 = d00 d02 d05 d07
+\ Run with : python source_python/psram_full.py COM11  ( then psram_fullr )
+\
+\ Nothing is compared or converted in the chip.  The values driven on the bus are
+\ plain shifts of i ( 0..4095 ), the memory takes bits 0, 2, 5, 7 of them.
+\ Address nibbles : i>>6 i>>4 i>>3 i>>1 i 0   ( all different, spread over 8 MB )
+\ Data nibbles    : i>>4 i>>3 i>>1 i          ( each xor m, m = 0 then 0x3FFFF )
+\ For each m : QPI write 38, then QPI read EB ( 4 raw values, last nibble first ).
+\
+\ node 007 : bus.  008 : CE#, SCLK.  107 : primitives.  207 : transactions.
+\ 307 : loops.  Each node executes the words sent by the node above it.
+\ "out" keeps the 14 unused bus lines still : without the mask, 32 words of
+\ the m = 0x3FFFF pass got one extra SCLK pulse ( first nibble stored twice ).
+\ A SPI command byte is sent as two "ser" values : one nibble value each.
+
+node 7
+: clk ( - )      0x1555E !b 0x1555A !b ;
+: sel ( - )      0x1555A !b ;
+: desel ( - )    0x1555B !b 100 for unext ;
+: out ( v - )    0xA5 and ! clk ;   \ only the 4 memory lines switch
+: ser ( v - )    \ bits 7 5 2 0 of v, one by one on d00
+  dup 6 for 2/ unext out  dup 4 for 2/ unext out  dup 2/ 2/ out  out ;
+: dir ( io - )   io a! ! data a! ;
+: in ( - v )     20 for unext @ clk ;
+: qin ( - )      0x14555 dir  5 for clk next ;       \ bus input, 6 waits
+: qend ( - )     desel 0x15555 dir ;
+: main
+  east b!  0x15555 dir
+  north push ;
+
+node 107
+: x@p @p !b ;
+    .. @p ..
+: x!p @p !b @b ;
+    .. !p ..
+: xsel @p !b ;
+    .. 7.sel ..
+: desel @p !b ;
+    .. 7.desel ..
+: qin @p !b ;
+    .. 7.qin ..
+: qend @p !b ;
+    .. 7.qend ..
+: xin @p !b ;
+    .. 7.in ..
+: nib ( v - )    x@p !b a !b ;       \ A = call of 7.out or 7.ser
+: q4 ( - )       @p a! ;
+    .. 7.out ..
+: s4 ( - )       @p a! ;
+    .. 7.ser ..
+: qsel ( - )     xsel q4 ;
+: two ( lo hi - ) xsel nib nib desel ;
+: init ( - )     q4 33 165 two  s4 36 36 two  129 129 two  33 5 two ; \ F5 66 99 35
+: qread ( - )    \ 6 wait cycles, 4 nibbles, send them north
+  qin  3 for xin x!p next
+  qend  north a!  ! ! ! ! ;
+: main
+  south b!  north push ;
+
+node 207
+: put ( v - )    @p !b !b ;          \ push v on the stack of node 107
+    .. @p ..
+: qsel @p !b ;
+    .. 107.qsel ..
+: desel @p !b ;
+    .. 107.desel ..
+: init @p !b ;
+    .. 107.init ..
+: qread @p !b ;
+    .. 107.qread ..
+: nib ( v - )    put @p !b ;
+    .. 107.nib ..
+: adr ( i - )
+  dup 5 for 2/ unext nib  dup 3 for 2/ unext nib  dup 2/ 2/ 2/ nib
+  dup 2/ nib  nib  0 nib ;
+: dat ( i m - )
+  over 3 for 2/ unext over or nib  over 2/ 2/ 2/ over or nib
+  over 2/ over or nib  over over or nib  drop drop ;
+: wr ( i m - )   qsel 5 nib 128 nib  over adr  dat desel ;     \ 38
+: rd ( i - )     qsel 164 nib 133 nib  adr qread               \ EB
+  @b ! @b ! @b ! @b ! ;
+: main
+  south b! north a!  north push ;
+
+node 307
+: put ( v - )    @p !b !b ;          \ push v on the stack of node 207
+    .. @p ..
+: xinit @p !b ;
+    .. 207.init ..
+: xwr @p !b ;
+    .. 207.wr ..
+: xrd @p !b ;
+    .. 207.rd ..
+: wait ( - )     500 for 262143 for unext next ;
+: wrall ( m - m ) 4095 for pop dup push put  dup put  xwr next ;
+: rdall ( - )    4095 for pop dup push put  xrd  @b ! @b ! @b ! @b ! next ;
+: pass ( m - )   wrall drop wait rdall ;
+: main
+  south b! north a!
+  wait                               \ more than 150 us after power up
+  xinit
+  0 pass  0x3FFFF pass
+  warm
+
+node 8
+: main west a! io b! : loop @ !b loop ;
+
+node 407 : main south a! north b! : loop @ !b loop ;
+node 507 : main south a! north b! : loop @ !b loop ;
+node 607 : main south a! north b! : loop @ !b loop ;
+node 707 : main south a! east b! : loop @ !b loop ;
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! west a! relay ;

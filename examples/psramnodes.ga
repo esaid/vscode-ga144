@@ -1,0 +1,144 @@
+\ PSRAM APS6404L of kit2, QPI mode : server for one master node ( 407 ).
+\ Test on one hand wired board (kit2).  DO NOT MOUNT THE SRAM : nodes 007
+\ and 008 drive the PSRAM here.
+\ Include file, then "require psram" in the master for psram@ psram!
+\ psram8@ psram8! psram16! ( bursts, a multiple of 8 or 16 ).
+\ CE# = 008.1   SCLK = 008.3   SIO0..3 = d00 d02 d05 d07
+\ HARDWARE : 10 uF between VDD ( pin 8 ) and VSS ( pin 4 ) of the PSRAM, with
+\ the 100 nF.  Without it, reads were wrong while serial TX was driven.
+\ 16 bit words, a = 16 bits, p = page 0..63 ( byte address = p * 131072 + 2a ).
+\
+\ node 006 : splits the words written, builds the words read.
+\ node 106 : buffer of the words read.
+\ node 007 : bus.  Write : runs the instructions sent by 006 from the port.
+\            Read  : sends raw samples to 006.   008 : CE#, SCLK.
+\ Command and address are two 16 bit words, written like data.
+\ node 107 : runs the words sent by 207, 007 runs the words sent by 107.
+\ node 207 : transactions.   307 : server, it reads from the master ( north ) :
+\      p a      fetch, then it writes the word back
+\     -p a w    store  ( - is the bitwise not )
+\   64 p a      8 words back, a+7 first
+\  128 p n a w0..wn   store n+1 words ( 8 or 16 )
+\ 8 words are read in one CE# cycle.  Node 006 sends each word to 106, which
+\ keeps them ( the stack of 006 is too small ).  Node 006 sets the pace : the "8 for unext" of raw costs
+\ almost nothing, it is kept as settling margin.
+\ Only the 4 memory lines ever switch ( table values ) : when the unused bus
+\ lines switched too, SCLK got extra pulses.
+\ Same reason for "0 !" in qrd : releasing the bus while d05 and d07 were high
+\ ( last address nibble C or E ) gave one more clock and shifted the word read.
+
+node 6
+, 0 , 1 , 4 , 5 , 32 , 33 , 36 , 37
+, 128 , 129 , 132 , 133 , 160 , 161 , 164 , 165
+: g ( v - n )    \ bus bits 0 2 5 7 to bits 0 1 2 3
+  dup 1 and  over 2/ 2 and or  over 2/ 2/ 2/ 4 and or
+  push 2/ 2/ 2/ 2/ 8 and  pop or ;
+: collect ( n - )  \ 4n+4 raw bus samples -> n+1 words, to node 106
+  north b! dup !b
+  for  0 3 for 2* 2* 2* 2* @ g or next  !b  next ;
+: feed ( n - )   \ 007 : put nibble n on the bus, one clock
+  15 and b! @b .. @p ! ! ;
+    .. @p 7.bus ..
+: byte ( x - )   dup 2/ 2/ 2/ 2/ feed  feed ;
+: split ( w - )  \ then ";" sends node 007 back to its caller
+  dup 7 for 2/ unext byte  byte  @p ! ;
+    .. ; ..
+: serve          \ w -> write it,  -n -> collect n+1 words
+  @ -if - collect serve ; then split serve ;
+: main east a!  serve ;
+
+node 106   \ keeps the words read until CE# is high, then last one first
+: main
+  south a!  east b!
+: loop  @ dup push for @ next  pop for !b next  loop ;
+
+node 7
+: clk ( - )      0x1555E !b 0x1555A !b ;
+: sel ( - )      0x1555A !b ;
+: desel ( - )    0x1555B !b 8 for unext ;
+: dir ( io - )   io a! ! data a! ;
+: bus ( v - )    ! clk ;
+: wrw ( w - )    west a! ! data a!  west push ;    \ 006 does the rest
+: raw ( - )      \ sample, send it to node 006, one clock
+  @ west b! !b east b! clk 8 for unext ;
+: qrd ( n - )    \ 6 wait cycles, n+1 words kept by 006 until CE# is high
+  0 !  0x14555 dir  5 for clk next
+  dup - west b! !b east b!  2* 2* 3 or
+  for raw next  desel  0x15555 dir ;
+: main
+  east b!  0x15555 dir
+  north push ;
+
+node 8
+: main west a! io b! : loop @ !b loop ;
+
+node 107
+: x@p @p !b ;
+    .. @p ..
+: xsel @p !b ;
+    .. 7.sel ..
+: desel @p !b ;
+    .. 7.desel ..
+: put ( v - )    x@p !b a !b ;       \ A = call of 7.nib
+: q4 ( - )       @p a! ;
+    .. 7.bus ..
+: ser ( n - )    \ SPI, 4 clocks on d00, bit 3 first
+  3 for dup 2/ 2/ 2/ 1 and put 2* next drop ;
+: two ( lo hi - ) xsel ser ser desel ;
+: init ( - )     q4  xsel 165 put 33 put desel  \ F5
+  6 6 two  9 9 two  5 3 two ;                \ 66 99 35
+: xqrd ( n - )   x@p !b @p !b ;
+    .. 7.qrd ..
+: qread ( n - )  dup xqrd  for west a! @ north a! ! next ; \ last first
+: xwrw ( w - )   x@p !b @p !b ;
+    .. 7.wrw ..
+: main
+  south b!  north a! @ drop          \ 207 waits after power up
+  init  north push ;
+
+node 207
+: arg ( v - )    @p !b !b ;          \ push v on the stack of node 107
+    .. @p ..
+: xsel @p !b ;
+    .. 107.xsel ..
+: desel @p !b ;
+    .. 107.desel ..
+: qread ( n - )  arg @p !b ;
+    .. 107.qread ..
+: wdat ( w - )   0xFFFF and arg @p !b ;
+    .. 107.xwrw ..
+: head ( a p c - )  \ command and address : two 16 bit words
+  push 2* over 14 for 2/ unext 1 and or  pop or wdat  2* wdat ;
+: rbeg ( a p - ) xsel 0xEB00 head ;
+: wbeg ( a p - ) xsel 0x3800 head ;
+: fwd ( - )      @b ! ;                          \ one word up
+: main
+  south b!
+  1000 for 500 for unext next        \ more than 150 us after power up
+  0 !b  north a!  north push ;
+
+node 307
+: arg ( v - )    @p !b !b ;          \ push v on the stack of node 207
+    .. @p ..
+: rbeg @p !b ;
+    .. 207.rbeg ..
+: wbeg @p !b ;
+    .. 207.wbeg ..
+: qread ( n - )  arg @p !b ;
+    .. 207.qread ..
+: fwd @p !b ;
+    .. 207.fwd ..
+: wdat ( w - )   arg @p !b ;
+    .. 207.wdat ..
+: desel @p !b ;
+    .. 207.desel ..
+: writes ( p n - ) push @ arg arg wbeg  pop for @ wdat next  desel ;
+: reads ( p a n - )  push arg arg rbeg  pop dup qread  for fwd @b ! . next ;
+: serve          \ -p a w : store.  p a : fetch.  64 / 128 then p a : 8 words
+  @ -if - 0 writes serve ; then
+  dup 64 and if drop drop @
+    @ 7 reads serve ; then drop
+  dup 128 and if drop drop @ @ writes serve ; then drop
+  @ 0 reads serve ;
+: main
+  south b! north a!  serve
