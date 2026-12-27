@@ -6,7 +6,7 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ### Flash tool
 - The ISSI IS25WP128 (16 MB, id `0x7018`) is recognised. Tried on a test board (kit2): `id`, `save` of the 16 MB,
-  program and erase in a free block. A program was written to it with the **Flash** button.
+  program and erase in a free block. A program written with the **Flash** button starts from it.
 - Clear message when `write` is given a full flash image: use `restore`.
 
 ## [1.21.0] - 2026-12-27

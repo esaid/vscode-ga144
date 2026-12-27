@@ -547,7 +547,7 @@ starts it by itself at each reset and power-up.
 |-------|--------------|------|-------------|
 | kit version 1 | SST25WF080-75-4I-SAF | 8 Mbit (1 MB) | **yes**, all the flash tests |
 | kit version 2 | Winbond W25Q128FWSIG | 128 Mbit (16 MB) | **yes**, on an EVB002: `id`, `save`, `restore` (144 KB) and a write test |
-| kit2 (PSRAM test board) | ISSI IS25WP128 | 128 Mbit (16 MB) | `id`, `save`, a write test, and a program flashed with **Flash** |
+| kit2 (PSRAM test board) | ISSI IS25WP128 | 128 Mbit (16 MB) | `id`, `save`, a write test, a program flashed with **Flash** and **started from the flash** |
 
 The flash memory can be replaced by the W25Q128FWSIG (the one of kit version 2). Reading it
 was tried on an **EVB002** (`id` shows `0x6018`, `save` copied the 16 MB). Writing was tried
