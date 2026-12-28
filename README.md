@@ -35,6 +35,8 @@ editor.
 
 ### What's new
 
+- **SRAM tests (in the repository, after 1.21.1).** A test of the whole external SRAM and a speed measurement,
+  compared with the PSRAM. See "External SRAM : test and speed".
 - **ISSI IS25WP128 flash (1.21.1).** Recognised by `ga144_flash.py` (16 MB), and a clearer message when a full flash
   image is given to **Flash**.
 - **PSRAM library, a test on one board (1.21.0).** `require psram` drives an 8 MB APS6404L on a hand-wired kit,
@@ -907,6 +909,44 @@ are described in the header comment of each file.
 * **Good tests.** Run one frame alone before the pairs, add a control that must stay stuck, use `--time` and repeat
   the reference files ten times.
 
+## External SRAM : test and speed
+
+Test made on a homemade kit (SRAM ISSI IS61WV102416ALL, 1M x 16), driven by the SRAM cluster of `sram.ga`
+(nodes 007, 008, 009) and `sram-minimal-master.ga` (node 107). The test programs `srammemtest.ga` and `sram_speed.ga` are not in the 1.21.1 vsix : take
+them from the repository.
+
+Pre-compile with `gaparser2`, then (serial port of the kit, here COM12) :
+
+```
+python source_python/srammemtest.py COM12            # whole SRAM, 57 patterns + a control, about 25 s
+python source_python/psram_speed.py COM12 sram_speed # speed
+```
+
+`srammemtest.ga` uses the 13 fixed patterns and 44 pseudo random 16 bit sequences of
+[teensy41_psram_memtest](https://github.com/PaulStoffregen/teensy41_psram_memtest), each written over the
+1048576 words then read back, and a last negative control (the words read are compared with another sequence).
+Result : **58 passes, all passed**, twice (the control counts 131071, the counter is saturated). The first error
+of a pass is reported with its page, address, value read and value expected. Data retention after a long wait is
+not tested.
+
+`sram_speed.ga` makes 1048576 writes then as many reads, timed by the PC, 3 identical runs, no wrong word.
+
+### SRAM against PSRAM
+
+Time of one access, and per 16 bit word (PSRAM measured on another board, see the next section) :
+
+| Access | SRAM | PSRAM |
+|---|---|---|
+| write, 1 word | **0.12 us, 16.4 MB/s** | `psram!` 1.19 us, 1.7 MB/s |
+| write, 8 words | | `psram8!` 3.56 us (0.45 us per word), 4.5 MB/s |
+| write, 16 words | | `psram16!` 6.26 us (0.39 us per word), 5.1 MB/s |
+| read, 1 word | **0.22 us, 9.0 MB/s** | `psram@` 1.88 us, 1.1 MB/s |
+| read, 8 words | | `psram8@` 5.49 us (0.69 us per word), 2.9 MB/s |
+
+The SRAM is about 9 to 10 times faster word by word, and about 3 times faster than the PSRAM bursts. The bursts
+need consecutive words, aligned on a multiple of 8 or 16. The SRAM driver works word by word, without bursts.
+These times are measured from the program : they include the loop (about 0.03 us) and the transfers between nodes.
+
 ## PSRAM APS6404L on kit2 (test)
 
 **This is a test made on one hand-wired board ("kit2"), not a supported feature of the kit or of the extension.**
@@ -1014,6 +1054,7 @@ holds the pin low (pressed = 1).
 | program | what it does | state |
 |---------|--------------|-------|
 | `sram-demo.ga` `sramtest.ga` | external SRAM, 4096 words | OK (serial) |
+| `srammemtest.ga` `sram_speed.ga` | whole external SRAM (1M x 16), speed | OK (serial) |
 | `spiflash.ga` | id and first bytes of the SPI flash | OK (serial) |
 | `ga144_flash.py` | start from the flash, also at power-up | OK (user) |
 | `adc617.ga` `adc_617.ga` | analog to digital converter | OK (serial) |
@@ -1062,7 +1103,7 @@ holds the pin low (pressed = 1).
 |------|---------|
 | `i2cnodes.ga` | `i2cscan.ga` `i2cid.ga` `i2ctemp.ga` `i2cpress.ga` |
 | `i2snodes.ga` `iirnodes.ga` | `i2smic.ga` `i2srec.ga` `i2sfilt.ga` `i2sled.ga` `spectre.ga` |
-| `sram.ga` `sram-minimal-master.ga` | `sram-demo.ga` `sramtest.ga` |
+| `sram.ga` `sram-minimal-master.ga` | `sram-demo.ga` `sramtest.ga` `srammemtest.ga` `sram_speed.ga` |
 | `flashwriter.ga` | `ga144_flash.py` (flash writer and reader on node 705) |
 
 ### EVB002: Host and Target chips
