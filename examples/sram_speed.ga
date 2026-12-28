@@ -1,0 +1,43 @@
+\ Speed of the SRAM accesses (SRAM cluster nodes 7 8 9 107, master 106).
+\   python source_python/psram_speed.py COM12 sram_speed
+\ 1048576 writes ( 16 pages x 65536 addresses ), then the same reads, then the
+\ same loop without memory.  A marker is sent before and after each one ; the
+\ PC times them.  The word at address a is a.  Last value : wrong words read
+\ ( stops at 0x1FFFF ).
+
+node 106
+: out ( n - )    north a! ! ;
+: inc ( n - n' ) dup 0x1FFFF or if drop 1 . + ; then drop ;
+: wr ( - )
+  15 for 65535 for
+    pop pop dup push over push  - !b  dup - !b  !b
+  next next ;
+: rd ( n - n )
+  15 for 65535 for
+    pop pop dup push over push  !b dup !b @b or if drop inc dup then drop
+  next next ;
+: idle ( - )
+  15 for 65535 for  pop pop dup push over push drop drop  next next ;
+: main
+  east b!
+  1 out wr  2 out  0 rd  3 out  idle  4 out  out
+  warm
+
+include sram.ga
+include sram-minimal-master.ga
+
+node 708
+include 708serial.ga
+: main
+io b! south a!
+4 for @ send drop next
+exit
+
+\ wire nodes from node 106 to node 708 ( same path as sram-demo.ga )
+node 608 : main north b! south a! : loop @ !b loop ;
+node 508 : main north b! south a! : loop @ !b loop ;
+node 408 : main north b! south a! : loop @ !b loop ;
+node 308 : main north b! west a! : loop @ !b loop ;
+node 307 : main west a! east b! : loop @ !b loop ;
+node 306 : main south a! east b!  : loop @ !b loop ;
+node 206 : main south a! north b! : loop @ !b loop ;
