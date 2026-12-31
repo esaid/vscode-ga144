@@ -6,6 +6,10 @@ gradlew
 gradlew.bat
 node_modules/**
 source_python/**
+# the SRAM tests are run from the installed extension
+!source_python/sram_addr.py
+!source_python/sram_speed.py
+!source_python/srammemtest.py
 documentation/**
 **/__pycache__/**
 *.vsix

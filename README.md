@@ -23,7 +23,7 @@ The examples, libraries and ROM explained (code and explanations side by side) :
 See "Documentation of the examples (HTML)" below.
 
 
-## Version 1.21.1
+## Version 1.22.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -35,8 +35,7 @@ editor.
 
 ### What's new
 
-- **SRAM tests (in the repository, after 1.21.1).** A test of the whole external SRAM and a speed measurement,
-  compared with the PSRAM. See "External SRAM : test and speed".
+- **SRAM tests (1.22.0).** Address lines, whole memory and speed of the external SRAM, compared with the PSRAM. See "External SRAM : test and speed".
 - **ISSI IS25WP128 flash (1.21.1).** Recognised by `ga144_flash.py` (16 MB), and a clearer message when a full flash
   image is given to **Flash**.
 - **PSRAM library, a test on one board (1.21.0).** `require psram` drives an 8 MB APS6404L on a hand-wired kit,
@@ -913,8 +912,8 @@ are described in the header comment of each file.
 
 Tests made on homemade kits (SRAM ISSI IS61WV102416ALL, 1M x 16), driven by the SRAM cluster of `sram.ga`
 (nodes 007, 008, 009) and `sram-minimal-master.ga` (node 107). Do not run the `psram*` programs on a board with
-SRAM. `srammemtest.ga`, `sramaddr.ga` and `sram_speed.ga` are not in the 1.21.1 vsix : take them from the
-repository.
+SRAM. The test programs and their scripts are in the extension from version 1.22.0
+(folders `examples` and `source_python`).
 
 On a new board, run the tests in this order (serial port of the kit, here COM12) :
 
@@ -1214,6 +1213,9 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.22.0
+SRAM tests: address lines, whole memory and speed, with their scripts in the extension.
 
 ### 1.21.1
 ISSI IS25WP128 flash recognised; clearer message for a full flash image.

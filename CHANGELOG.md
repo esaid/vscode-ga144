@@ -2,9 +2,10 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
-## [Unreleased]
+## [1.22.0] - 2026-12-31
 
 ### SRAM tests
+- The test programs and their Python scripts are now in the extension.
 - `examples/sramaddr.ga` + `source_python/sram_addr.py`: test of the address lines, names the faulty one.
 - `source_python/sram_speed.py`: timing of the SRAM, separate from `psram_speed.py` (PSRAM only again).
 - README: how to use the SRAM tests.
