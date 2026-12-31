@@ -1,0 +1,52 @@
+{
+ "titre": "psram16mb.ga: the whole 8 MB, written 16 words at a time",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "**kit2** board with an APS6404L PSRAM: CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 of the node 007 bus. 10 µF on the PSRAM supply and 47 Ω in series on SCLK. **Do not mount the SRAM**: nodes 007 and 008 drive the PSRAM here.",
+ "resume": "Writes in bursts of 16 words (protocol of `psram16!`, but the words come from a port) and reads by 8. Same data and same answer as `psram8mb.ga`.",
+ "lancement": "Pre-compile, then `python source_python/psram8m.py COM11 psram16mb`.",
+ "resultat": "128 counts at 0 (2 passes × 64 pages), then 65536 for the check with the wrong m.",
+ "noeuds": {
+  "607": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library `708serial.ga`.",
+    "relay": "Receives a word and sends it to the PC, forever.",
+    "main": "`io b!`, A towards the neighbour that provides the words, then `relay`."
+   }
+  },
+  "407": {
+   "role": "master: moves the blocks",
+   "code": {
+    "_debut": "The current page at address 1.",
+    "wpage": "4096 bursts of 16 words, sent to the server as they come.",
+    "rpage": "8192 reads of 8 words.",
+    "pass": "The 64 pages written, then read.",
+    "main": "Two passes, then page 0."
+   }
+  },
+  "507": {
+   "role": "makes the data and counts the errors",
+   "code": {
+    "key": "The page key.",
+    "gen16": "Sends 16 words.",
+    "wp": "The data of a page.",
+    "chk": "Compares 8 words read.",
+    "rp": "Checks a page.",
+    "pass": "Writes then checks the 64 pages.",
+    "main": "Two passes and the check."
+   }
+  }
+ }
+}

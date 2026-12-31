@@ -1,0 +1,100 @@
+{
+ "titre": "psramnodes.ga : le serveur PSRAM en mode QPI",
+ "categorie": "PSRAM (kit2)",
+ "resume": "Fichier à inclure (`include psramnodes.ga`) qui fait de sept nœuds un **serveur mémoire** pour la PSRAM APS6404L de 8 Mo. Le programme maître (nœud 407) parle au nœud 307 avec les mots de la bibliothèque `psram` : `psram@`, `psram!`, `psram8@`, `psram8!`, `psram16!`. Mots de 16 bits, a = 16 bits, p = page 0..63.\n\nLes nœuds 307 → 207 → 107 → 007 se commandent par **exécution depuis un port** : chacun envoie au suivant les instructions à exécuter. Le nœud 006 convertit entre quartets et bus, le nœud 106 garde les mots lus.",
+ "materiel": "Carte **kit2** avec une PSRAM APS6404L : CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 du bus du nœud 007. 10 µF sur l'alimentation de la PSRAM et 47 Ω en série sur SCLK. **Ne pas monter la SRAM** : les nœuds 007 et 008 pilotent ici la PSRAM.",
+ "lancement": "Ne se lance pas seul : voir `psramtest.ga`, `psramburst.ga`, `psram8m.ga`.",
+ "noeuds": {
+  "6": {
+   "role": "découpe les mots écrits, reconstruit les mots lus",
+   "code": {
+    "_debut": "Table des 16 valeurs du bus : le quartet occupe les bits 0, 2, 5 et 7.",
+    "g": "**`g ( v - n )`** : rassemble les bits 0, 2, 5, 7 du bus en un quartet.",
+    "collect": "**`collect ( n - )`** : 4 échantillons du bus font un mot de 16 bits ; chaque mot part tout de suite vers le nœud 106.",
+    "feed": "Fait exécuter par 007 « mettre la valeur du quartet sur le bus, un coup d'horloge ».",
+    "byte": "Envoie un octet : quartet haut puis quartet bas.",
+    "split": "Envoie les 4 quartets d'un mot, puis un `;` qui rend la main à 007.",
+    "serve": "Valeur positive : un mot à écrire. Valeur négative : -n, collecter n+1 mots.",
+    "main": "A vers 007, puis `serve`."
+   }
+  },
+  "106": {
+   "role": "tampon des mots lus",
+   "code": {
+    "main": "Reçoit n puis n+1 mots, les empile sur la pile de retour, puis les rend au nœud 107, le dernier d'abord. Ils ne repartent qu'après la fin de la lecture."
+   }
+  },
+  "7": {
+   "role": "le bus de données de la PSRAM",
+   "code": {
+    "clk": "Un front montant puis descendant de SCLK.",
+    "sel": "CE# bas.",
+    "desel": "CE# haut, avec une courte pause.",
+    "dir": "Met le bus en entrée ou en sortie (registre `io`), puis A vers `data`.",
+    "bus": "Une valeur sur le bus puis un coup d'horloge.",
+    "wrw": "Écriture d'un mot : donne le mot à 006 et **exécute** les instructions que 006 renvoie par le port.",
+    "raw": "Lecture d'un quartet : échantillonne le bus, envoie la valeur brute à 006, un coup d'horloge.",
+    "qrd": "**`qrd ( n - )`** : `0 !` avant de passer le bus en entrée (sinon un front parasite sur SCLK peut décaler le mot), 6 cycles d'attente, puis n+1 mots, et CE# haut.",
+    "main": "Bus en sortie, puis exécute ce qu'envoie le nœud 107 (`north push ;`)."
+   }
+  },
+  "8": {
+   "role": "CE# et SCLK",
+   "code": {
+    "main": "Écrit dans `io` chaque valeur reçue de 007 (`@ !b`) : c'est elle qui commande CE# (pin 1) et SCLK (pin 3)."
+   }
+  },
+  "107": {
+   "role": "commandes élémentaires",
+   "code": {
+    "x@p": "Fait empiler à 007 la valeur qui suit.",
+    "xsel": "Fait exécuter `sel` à 007.",
+    "desel": "Fait exécuter `desel` à 007.",
+    "put": "Envoie un quartet en mode SPI (appel de `ser`).",
+    "q4": "Met dans A l'appel de `bus` du nœud 007.",
+    "ser": "**SPI** : 4 bits sur d00, poids fort d'abord.",
+    "two": "Une commande d'un octet en SPI.",
+    "init": "Au démarrage : F5 (sortie du QPI), 66 99 (reset), 35 (passage en QPI).",
+    "xqrd": "Fait exécuter `qrd` à 007.",
+    "qread": "Lit n+1 mots : attend 007, puis recopie les mots rendus par 106 vers 207.",
+    "xwrw": "Fait écrire un mot (`wrw`) à 007.",
+    "main": "Attend que 207 ait laissé passer le délai de mise sous tension, `init`, puis exécute les instructions de 207."
+   }
+  },
+  "207": {
+   "role": "transactions",
+   "code": {
+    "arg": "Empile v sur la pile du nœud 107.",
+    "xsel": "CE# bas (par 107).",
+    "desel": "CE# haut (par 107).",
+    "qread": "Demande à 107 de lire n+1 mots.",
+    "wdat": "Demande à 107 d'écrire un mot de 16 bits.",
+    "head": "Commande et adresse, envoyées comme deux mots de 16 bits : adresse d'octet = page × 131 072 + 2a.",
+    "rbeg": "Début de lecture : commande `EB`.",
+    "wbeg": "Début d'écriture : commande `38`.",
+    "fwd": "Remonte un mot vers 307.",
+    "main": "Attend plus de 150 µs après la mise sous tension, libère 107, puis exécute les instructions de 307."
+   }
+  },
+  "307": {
+   "role": "serveur : lit les demandes du maître",
+   "code": {
+    "arg": "Empile v sur la pile du nœud 207.",
+    "rbeg": "Lance `rbeg` chez 207.",
+    "wbeg": "Lance `wbeg` chez 207.",
+    "qread": "Lance `qread` chez 207.",
+    "fwd": "Lance `fwd` chez 207.",
+    "wdat": "Lance `wdat` chez 207.",
+    "desel": "Lance `desel` chez 207.",
+    "writes": "Une rafale d'écriture : les n+1 mots sont pris au maître au fil de l'eau.",
+    "reads": "Une lecture de n+1 mots, renvoyés au maître.",
+    "serve": "Protocole : `p a` lecture ; `-p a w` écriture ; `64 p a` lecture de 8 mots ; `128 p n a w0..wn` écriture de 8 ou 16 mots.",
+    "main": "B vers 207, A vers le maître, puis `serve`."
+   }
+  }
+ },
+ "a_retenir": [
+  "Les octets de commande et d'adresse passent par le même chemin que les données : moins de code, moins de temps.",
+  "Une lecture de 8 mots tient dans un seul cycle de CE# (5,5 µs, limite tCEM 8 µs) ; une lecture de 16 mots dépasserait cette limite."
+ ]
+}

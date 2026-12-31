@@ -1,0 +1,93 @@
+{
+ "titre": "psram_id.ga : lire l'identifiant de la PSRAM (SPI)",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "Carte **kit2** avec une PSRAM APS6404L : CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 du bus du nœud 007. 10 µF sur l'alimentation de la PSRAM et 47 Ω en série sur SCLK. **Ne pas monter la SRAM** : les nœuds 007 et 008 pilotent ici la PSRAM.",
+ "resume": "Premier programme de mise au point : reset (66 99) puis commande `9F` en SPI. Le nœud 107 commande le nœud 007 par exécution depuis le port.",
+ "lancement": "Compile puis Terminal.",
+ "resultat": "`3421 19250` pour la puce testée : 3421 = 0x0D5D (fabricant 0D, bon circuit 5D), puis le début de l'EID. `0 0` = pas de réponse.",
+ "noeuds": {
+  "207": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "307": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "407": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "507": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "7": {
+   "role": "bus et bits",
+   "code": {
+    "clk": "Un coup d'horloge SCLK.",
+    "sel": "CE# bas.",
+    "desel": "CE# haut puis pause.",
+    "bit": "SPI : sort le bit 17 de x sur d00, un coup d'horloge.",
+    "byte": "Envoie un octet en SPI.",
+    "rbit": "Lit un bit sur d02 et le range dans x.",
+    "dir": "Bus en entrée ou en sortie.",
+    "turn": "Dernier front d'adresse, puis bus en entrée avant que SCLK redescende.",
+    "zero": "d00 à 0.",
+    "main": "Bus en sortie, puis exécute les instructions venues du nœud 107."
+   }
+  },
+  "107": {
+   "role": "la séquence",
+   "code": {
+    "x@p": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "x!p": "Fait renvoyer le sommet de pile du nœud commandé (`!p`) et le reçoit.",
+    "xsel": "Fait exécuter `sel` au nœud commandé.",
+    "xdesel": "Fait exécuter `desel` au nœud commandé.",
+    "xclk": "Fait exécuter `clk` au nœud commandé.",
+    "xbyte": "Fait exécuter `byte` au nœud commandé.",
+    "xrbit": "Fait exécuter `rbit` au nœud commandé.",
+    "xzero": "Fait exécuter `zero` au nœud commandé.",
+    "xturn": "Fait exécuter `turn` au nœud commandé.",
+    "xdir": "Fait exécuter `dir` au nœud commandé.",
+    "cmd": "Une commande d'un octet.",
+    "r16": "Lit 16 bits.",
+    "main": "Attente, reset, `9F`, 24 bits d'adresse, deux mots lus envoyés vers 708."
+   }
+  },
+  "8": {
+   "role": "CE# et SCLK",
+   "code": {
+    "main": "Écrit dans `io` chaque valeur reçue de 007 (`@ !b`) : c'est elle qui commande CE# (pin 1) et SCLK (pin 3)."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "hang": "Boucle d'arrêt.",
+    "main": "Envoie les deux mots, puis `exit`."
+   }
+  }
+ }
+}

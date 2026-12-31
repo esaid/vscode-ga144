@@ -1,0 +1,85 @@
+{
+ "titre": "srammemtest.ga: full memory test of the SRAM",
+ "categorie": "Flash memory and SRAM",
+ "materiel": "Board with the SRAM.",
+ "resume": "After Paul Stoffregen's `teensy41_psram_memtest`: 13 fixed patterns then 44 pseudo-random sequences over the 16 pages of 65536 words, and a negative control. The first error of each pass is reported.",
+ "lancement": "Pre-compile, then `python source_python/srammemtest.py COM12`.",
+ "resultat": "58 passes succeed in about 24 s; the negative control counts errors.",
+ "noeuds": {
+  "306": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "307": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "308": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "408": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "508": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "608": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "105": {
+   "role": "word generator",
+   "code": {
+    "_debut": "The 13 fixed patterns.",
+    "xs": "One step of 16-bit xorshift.",
+    "rand": "The sequence of one seed.",
+    "pat": "One fixed pattern.",
+    "serve": "Pattern or seed according to the sign.",
+    "main": "Waits for orders."
+   }
+  },
+  "106": {
+   "role": "writes, reads, compares",
+   "code": {
+    "wp": "Writes a page.",
+    "rp": "Reads and compares a page; the first difference goes to 206.",
+    "pass": "One pass over the 16 pages.",
+    "main": "Fixed patterns, 44 seeds, negative control."
+   }
+  },
+  "206": {
+   "role": "counts the errors",
+   "code": {
+    "inc": "Counter capped at 0x1FFFF.",
+    "col": "Receives the errors, passes on the first one, then the total at the end of the pass.",
+    "main": "`col`."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library `708serial.ga`.",
+    "relay": "Receives a word and sends it to the PC, forever.",
+    "main": "`io b!`, A towards the neighbour that provides the words, then `relay`."
+   }
+  }
+ },
+ "a_retenir": [
+  "No retention delay is added between writing and reading."
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "titre": "psram_spi.ga: write and read back in SPI",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "**kit2** board with an APS6404L PSRAM: CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 of the node 007 bus. 10 µF on the PSRAM supply and 47 Ω in series on SCLK. **Do not mount the SRAM**: nodes 007 and 008 drive the PSRAM here.",
+ "resume": "4096 16-bit words spread over the 8 MB, written with command `02` and read with `03`. The word is i xor m.",
+ "lancement": "Compile then Terminal.",
+ "resultat": "`0 0 4096`",
+ "noeuds": {
+  "307": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "407": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "507": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "7": {
+   "role": "bus and bits",
+   "code": {
+    "clk": "One SCLK clock.",
+    "sel": "CE# low.",
+    "desel": "CE# high, then a pause.",
+    "bit": "SPI: puts bit 17 of x on d00, one clock.",
+    "snd": "Shifts x then sends n+1 bits.",
+    "byte": "Sends a byte in SPI.",
+    "half": "Sends 16 bits.",
+    "low7": "Sends 7 bits.",
+    "rbit": "Reads a bit on d02 into x.",
+    "dir": "Bus as input or output.",
+    "turn": "Last address edge, then bus as input before SCLK falls.",
+    "main": "Bus as output, then executes the instructions coming from node 107."
+   }
+  },
+  "107": {
+   "role": "transactions",
+   "code": {
+    "x@p": "Pushes a value on the stack of the driven node (`@p`).",
+    "x!p": "Makes the driven node send back its top of stack (`!p`) and receives it.",
+    "xsel": "Makes the driven node run `sel`.",
+    "xdesel": "Makes the driven node run `desel`.",
+    "xbyte": "Makes the driven node run `byte`.",
+    "xhalf": "Makes the driven node run `half`.",
+    "xlow7": "Makes the driven node run `low7`.",
+    "xrbit": "Makes the driven node run `rbit`.",
+    "xturn": "Makes the driven node run `turn`.",
+    "xdir": "Makes the driven node run `dir`.",
+    "cmd": "One-byte command.",
+    "rst": "Reset: 66 then 99.",
+    "adr": "Select, command, then the first 23 address bits.",
+    "wr": "Writes a word at address i.",
+    "rd": "Reads a word at address i.",
+    "main": "Executes the instructions of 207."
+   }
+  },
+  "207": {
+   "role": "test loop",
+   "code": {
+    "put": "Pushes a value on the stack of the driven node (`@p`).",
+    "xrst": "Makes the driven node run `rst`.",
+    "xwr": "Makes the driven node run `wr`.",
+    "xrdc": "Makes the driven node run `rdc`.",
+    "x!p": "Makes the driven node send back its top of stack (`!p`) and receives it.",
+    "xrd": "Reads a word and receives it.",
+    "wrall": "Writes the 4096 words.",
+    "rdall": "Reads back, counts the differences, sends the total.",
+    "pass": "Write, pause, read.",
+    "main": "m = 0, m = 0xFFFF, then the check with the wrong m."
+   }
+  },
+  "8": {
+   "role": "CE# and SCLK",
+   "code": {
+    "main": "Writes into `io` every value received from 007 (`@ !b`): it drives CE# (pin 1) and SCLK (pin 3)."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library.",
+    "hang": "Stop loop.",
+    "main": "Sends the 3 results, then `exit`."
+   }
+  }
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "titre": "sramaddr.ga : test des lignes d'adresse de la SRAM",
+ "categorie": "Mémoire flash et SRAM",
+ "materiel": "Carte avec la SRAM.",
+ "resume": "Un marqueur i est écrit à l'adresse où seule la ligne a(i-1) est à 1 (i = 0 : adresse 0, i = 1..20). Après écriture de 20 vers 0 puis de 0 vers 20, les 21 mots sont relus. Une ligne coupée ou collée fait se recouvrir deux adresses, ce que `sramtest.ga` peut ne pas voir.",
+ "lancement": "`python source_python/sram_addr.py COM14` : le script nomme la ligne en cause.",
+ "resultat": "Deux fois `20 19 … 0`.",
+ "noeuds": {
+  "206": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "306": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "307": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "308": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "408": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "508": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "608": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "106": {
+   "role": "maître SRAM",
+   "code": {
+    "bit": "**`bit ( n - m )`** : le mot qui a seulement le bit n à 1.",
+    "pa": "Page et adresse du marqueur i.",
+    "wr": "Écrit le marqueur i.",
+    "rd": "Le relit.",
+    "wdown": "Écrit de 20 à 0.",
+    "wup": "Écrit de 0 à 20.",
+    "dump": "Envoie les 21 mots relus.",
+    "main": "Les deux ordres d'écriture, chacun suivi d'une relecture."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "main": "Envoie 42 mots, puis `exit`."
+   }
+  }
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "titre": "sram_speed.ga: timing of the SRAM accesses",
+ "categorie": "Flash memory and SRAM",
+ "materiel": "Board with the SRAM (never with the PSRAM).",
+ "resume": "1048576 writes, the same reads, then the same loop without memory, timed by the PC from markers.",
+ "lancement": "Pre-compile, then `python source_python/sram_speed.py COM12`.",
+ "resultat": "About 0.12 µs per write and 0.22 µs per read (program throughput, not the access time of the memory chip), 0 wrong words.",
+ "noeuds": {
+  "608": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "508": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "408": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "308": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "307": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "306": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "206": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "106": {
+   "role": "SRAM master",
+   "code": {
+    "out": "Sends a marker or the result.",
+    "inc": "Counts an error, without going past 0x1FFFF.",
+    "wr": "16 × 65536 writes.",
+    "rd": "The same reads, with a check.",
+    "idle": "The loop alone.",
+    "main": "The three phases between markers 1 to 4."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library.",
+    "main": "Passes the words to the PC."
+   }
+  }
+ }
+}

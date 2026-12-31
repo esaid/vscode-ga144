@@ -1,0 +1,28 @@
+{
+ "titre": "test_serie_100.ga : liaison série sur 100.17 et 200.17",
+ "categorie": "Liaison série et terminal",
+ "materiel": "Adaptateur série 1,8 V : TX = broche 100.17, RX = broche 200.17, même polarité que le port du nœud 708, 115200 bauds 8N1. C'est le câblage d'eForth.",
+ "resume": "Le nœud 100 envoie `100 OK` environ deux fois par seconde. Un caractère reçu sur 200.17 est renvoyé entre `<` et `>`.",
+ "lancement": "Depuis la flash, sans PC : `python ga144_flash.py COM12 --speed 115200 write examples/test_serie_100.ga`.",
+ "noeuds": {
+  "200": {
+   "role": "réception (RX)",
+   "code": {
+    "_debut": "Bibliothèque de réception `708recv.ga`.",
+    "main": "A vers le port du nœud 100.",
+    "rx": "Reçoit un octet et le passe au nœud 100."
+   }
+  },
+  "100": {
+   "role": "émission (TX)",
+   "code": {
+    "bit": "Met la ligne selon le bit courant.",
+    "putc": "Envoie un caractère : départ, 8 bits, stop.",
+    "poll": "Si le nœud 200 écrit (bit 9 de `io`), renvoie `<c>`. Pas de lecture bloquante.",
+    "msg": "Le message `100 OK` et la fin de ligne.",
+    "pause": "Attend environ une demi-seconde en surveillant le port.",
+    "main": "Ligne au repos, puis message et pause sans fin."
+   }
+  }
+ }
+}

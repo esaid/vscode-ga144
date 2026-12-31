@@ -1,0 +1,103 @@
+{
+ "titre": "psram_fullr.ga: SPI read back of what `psram_full.ga` wrote",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "**kit2** board with an APS6404L PSRAM: CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 of the node 007 bus. 10 µF on the PSRAM supply and 47 Ω in series on SCLK. **Do not mount the SRAM**: nodes 007 and 008 drive the PSRAM here.",
+ "resume": "Reads in SPI (`03`) the 4096 words of the last pass and sends them raw to the PC: a QPI write is thus checked through another read path.",
+ "lancement": "Run by `python source_python/psram_full.py COM11`, after `psram_full.ga`, without power cut.",
+ "noeuds": {
+  "407": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "507": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "7": {
+   "role": "bus and bits",
+   "code": {
+    "clk": "One SCLK clock.",
+    "sel": "CE# low.",
+    "desel": "CE# high, then a pause.",
+    "out": "One value on the bus, one clock.",
+    "dir": "Bus as input or output.",
+    "turn": "Last address edge, then bus as input before SCLK falls.",
+    "rbit": "Reads a bit on d02 into x.",
+    "main": "Bus as output, then executes the instructions coming from node 107.",
+    "ser": "An SPI command, bit by bit."
+   }
+  },
+  "107": {
+   "role": "primitives",
+   "code": {
+    "x@p": "Pushes a value on the stack of the driven node (`@p`).",
+    "x!p": "Makes the driven node send back its top of stack (`!p`) and receives it.",
+    "xsel": "Makes the driven node run `sel`.",
+    "desel": "Makes the driven node run `desel`.",
+    "turn": "Makes the driven node run `turn`.",
+    "xrbit": "Makes the driven node run `rbit`.",
+    "xdir": "Makes the driven node run `dir`.",
+    "nib": "Sends a nibble (`out` or `ser` according to A).",
+    "q4": "A = call of `out`.",
+    "s4": "A = call of `ser`.",
+    "ssel": "Select in SPI.",
+    "qoff": "`F5`: leaves QPI.",
+    "sread": "Reads 16 bits and sends them north.",
+    "main": "Executes the instructions of 207."
+   }
+  },
+  "207": {
+   "role": "transactions",
+   "code": {
+    "put": "Pushes a value on the stack of the driven node (`@p`).",
+    "ssel": "Makes the driven node run `ssel`.",
+    "turn": "Makes the driven node run `turn`.",
+    "qoff": "Makes the driven node run `qoff`.",
+    "sread": "Makes the driven node run `sread`.",
+    "nib": "A nibble sent by 107.",
+    "adr": "The address taken from i.",
+    "srd": "`03` read at address i.",
+    "main": "Executes the instructions of 307."
+   }
+  },
+  "307": {
+   "role": "loop",
+   "code": {
+    "put": "Pushes a value on the stack of the driven node (`@p`).",
+    "xqoff": "Makes the driven node run `qoff`.",
+    "xsrd": "Makes the driven node run `srd`.",
+    "main": "Leaves QPI then reads the 4096 words."
+   }
+  },
+  "8": {
+   "role": "CE# and SCLK",
+   "code": {
+    "main": "Writes into `io` every value received from 007 (`@ !b`): it drives CE# (pin 1) and SCLK (pin 3)."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library `708serial.ga`.",
+    "relay": "Receives a word and sends it to the PC, forever.",
+    "main": "`io b!`, A towards the neighbour that provides the words, then `relay`."
+   }
+  }
+ }
+}

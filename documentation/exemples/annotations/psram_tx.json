@@ -1,0 +1,46 @@
+{
+ "titre": "psram_tx.ga : effet de la broche TX série sur les lectures",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "Carte **kit2** avec une PSRAM APS6404L : CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 du bus du nœud 007. 10 µF sur l'alimentation de la PSRAM et 47 Ω en série sur SCLK. **Ne pas monter la SRAM** : les nœuds 007 et 008 pilotent ici la PSRAM.",
+ "resume": "La page 5 est écrite une fois, relue 3 fois avant tout envoi (TX relâchée) puis 3 fois après (TX pilotée à 0). Sans condensateur sur l'alimentation de la PSRAM, les lectures étaient fausses quand TX était pilotée.",
+ "lancement": "Compile puis Terminal.",
+ "resultat": "Six nombres d'erreurs. Avec les 10 µF : tous à 0. Sans : `0 0 0` puis environ 450 chacun.",
+ "noeuds": {
+  "507": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série `708serial.ga`.",
+    "relay": "Reçoit un mot et l'envoie au PC, sans fin.",
+    "main": "`io b!`, A vers le voisin qui fournit les mots, puis `relay`."
+   }
+  },
+  "407": {
+   "role": "maître",
+   "code": {
+    "key": "La clé de la page, dans A.",
+    "wpage": "Écrit la page.",
+    "rpage": "Relit la page et compte les erreurs.",
+    "out": "Envoie un nombre puis attend que 708 l'ait émis.",
+    "main": "Écriture, 3 lectures, envoi, 3 lectures, envoi."
+   }
+  }
+ }
+}

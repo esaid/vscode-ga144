@@ -1,0 +1,47 @@
+{
+ "titre": "psram8m.ga : les 8 Mo, mot par mot",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "Carte **kit2** avec une PSRAM APS6404L : CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 du bus du nœud 007. 10 µF sur l'alimentation de la PSRAM et 47 Ω en série sur SCLK. **Ne pas monter la SRAM** : les nœuds 007 et 008 pilotent ici la PSRAM.",
+ "resume": "Écrit puis relit les 64 pages de 65536 mots de 16 bits, avec m = 0 puis 0xFFFF. Le mot à (a, p) vaut a xor p<<10 xor p xor m : toutes les pages diffèrent. Le maître parle directement au serveur avec le protocole de `psram!` et `psram@`.",
+ "lancement": "Pré-compiler, puis `python source_python/psram8m.py COM11`.",
+ "resultat": "128 compteurs à 0 (2 passages × 64 pages), puis 65536 pour le contrôle avec le mauvais m.",
+ "noeuds": {
+  "607": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série `708serial.ga`.",
+    "relay": "Reçoit un mot et l'envoie au PC, sans fin.",
+    "main": "`io b!`, A vers le voisin qui fournit les mots, puis `relay`."
+   }
+  },
+  "407": {
+   "role": "maître : le test",
+   "code": {
+    "key": "Calcule la partie du mot qui dépend de la page et de m, dans A.",
+    "wpage": "Écrit une page entière.",
+    "rpage": "Relit une page et compte les mots faux.",
+    "out": "Envoie un mot vers le nord (708), puis remet B vers le sud.",
+    "pass": "Écrit les 64 pages, puis les relit.",
+    "main": "Deux passages, puis la page 0 relue avec le mauvais m."
+   }
+  },
+  "507": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  }
+ }
+}

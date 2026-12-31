@@ -52,6 +52,7 @@ EN = {
     'Audio I2S (micro INMP441)': 'I2S audio (INMP441 microphone)',
     'I2C (BMP280)': 'I2C (BMP280)',
     'Mémoire flash et SRAM': 'Flash memory and SRAM',
+    'PSRAM (kit2)': 'PSRAM (kit2)',
     'Carte EVB002 (Host et Target)': 'EVB002 board (Host and Target)',
     'Ganglia (AN017)': 'Ganglia (AN017)',
     'Divers': 'Miscellaneous',
@@ -128,6 +129,7 @@ CATEGORIES = [  # (categorie, prefixes des noms de fichiers) pour les exemples s
     ('Audio I2S (micro INMP441)', ('i2s', 'spectre')),
     ('I2C (BMP280)', ('i2c',)),
     ('Mémoire flash et SRAM', ('flash', 'spiflash', 'sram')),
+    ('PSRAM (kit2)', ('psram',)),
     ('Carte EVB002 (Host et Target)', ('target', 'bridge', 'serdes', 'delayline')),
     ('Ganglia (AN017)', ('ganglia',)),
 ]
@@ -780,7 +782,11 @@ CHECK = '--verifier' in sys.argv   # controle des annotations seulement, sans co
 def main():
     os.makedirs(ANNOT, exist_ok=True)
     files = sorted(f for f in glob.glob(os.path.join(EXAMPLES, '*.ga'))
-                   if not os.path.basename(f).endswith('_.ga'))
+                   if not os.path.basename(f).endswith('_.ga')
+                   # assembleur_*.ga : anciens listings de ga restés là, pas des programmes
+                   and not os.path.basename(f).startswith('assembleur_')
+                   # essais PSRAM non fiables, non publiés
+                   and os.path.basename(f) not in ('psram_diag.ga', 'psram_qpi.ga'))
     tmp = tempfile.mkdtemp(prefix='gadoc_')
     examples = []
     ann_en = {}   # annotations anglaises, par id (hors de exemples.json)

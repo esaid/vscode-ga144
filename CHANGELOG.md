@@ -2,6 +2,12 @@
 
 All notable changes to the "ga144" extension are documented in this file.
 
+## [Unreleased]
+
+### Documentation
+- HTML documentation of the examples (French and English) updated: PSRAM programs and library, SRAM tests,
+  `test_serie_100.ga`, `flashwriter.ga`. The old `assembleur_*.ga` listings are no longer included.
+
 ## [1.22.0] - 2026-12-31
 
 ### SRAM tests

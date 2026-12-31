@@ -1,0 +1,113 @@
+{
+ "titre": "psram_full.ga : écriture et lecture QPI vérifiées par le PC",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "Carte **kit2** avec une PSRAM APS6404L : CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 du bus du nœud 007. 10 µF sur l'alimentation de la PSRAM et 47 Ω en série sur SCLK. **Ne pas monter la SRAM** : les nœuds 007 et 008 pilotent ici la PSRAM.",
+ "resume": "4096 mots répartis sur les 8 Mo, écrits (`38`) et relus (`EB`) en QPI avec m = 0 puis 0x3FFFF. La puce ne compare rien : les valeurs du bus sont de simples décalages de i et le PC fait la vérification.",
+ "lancement": "Pré-compiler `psram_full.ga` et `psram_fullr.ga`, puis `python source_python/psram_full.py COM11`.",
+ "resultat": "0 erreur.",
+ "noeuds": {
+  "407": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "507": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "7": {
+   "role": "bus",
+   "code": {
+    "clk": "Un coup d'horloge SCLK.",
+    "sel": "CE# bas.",
+    "desel": "CE# haut puis pause.",
+    "dir": "Bus en entrée ou en sortie.",
+    "in": "Attend, lit le bus, un coup d'horloge.",
+    "main": "Bus en sortie, puis exécute les instructions venues du nœud 107.",
+    "out": "Masque `0xA5` : seules les 4 lignes de la mémoire changent. Sans lui, 32 mots faux (un front parasite sur SCLK).",
+    "ser": "Une commande SPI, bit par bit.",
+    "qin": "Bus en entrée, 6 cycles d'attente.",
+    "qend": "CE# haut, bus en sortie."
+   }
+  },
+  "107": {
+   "role": "primitives",
+   "code": {
+    "x@p": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "x!p": "Fait renvoyer le sommet de pile du nœud commandé (`!p`) et le reçoit.",
+    "xsel": "Fait exécuter `sel` au nœud commandé.",
+    "desel": "Fait exécuter `desel` au nœud commandé.",
+    "qin": "Fait exécuter `qin` au nœud commandé.",
+    "qend": "Fait exécuter `qend` au nœud commandé.",
+    "xin": "Fait exécuter `in` au nœud commandé.",
+    "nib": "Envoie un quartet (`out` ou `ser` selon A).",
+    "q4": "A = appel de `out` : mode 4 lignes.",
+    "s4": "A = appel de `ser` : mode SPI.",
+    "qsel": "Sélection en mode 4 lignes.",
+    "two": "Commande d'un octet.",
+    "init": "F5, 66 99, 35 : la mémoire est en QPI.",
+    "qread": "Lit 4 quartets et les envoie au nord.",
+    "main": "Exécute les instructions de 207."
+   }
+  },
+  "207": {
+   "role": "transactions",
+   "code": {
+    "put": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "qsel": "Fait exécuter `qsel` au nœud commandé.",
+    "desel": "Fait exécuter `desel` au nœud commandé.",
+    "init": "Fait exécuter `init` au nœud commandé.",
+    "qread": "Fait exécuter `qread` au nœud commandé.",
+    "nib": "Un quartet envoyé par 107.",
+    "adr": "Les quartets d'adresse tirés de i.",
+    "dat": "Les 4 quartets de données (i décalé xor m).",
+    "wr": "Écriture `38`.",
+    "rd": "Lecture `EB`.",
+    "main": "Exécute les instructions de 307."
+   }
+  },
+  "307": {
+   "role": "boucles",
+   "code": {
+    "put": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "xinit": "Fait exécuter `init` au nœud commandé.",
+    "xwr": "Fait exécuter `wr` au nœud commandé.",
+    "xrd": "Fait exécuter `rd` au nœud commandé.",
+    "wait": "Pause.",
+    "wrall": "Écrit les 4096 mots.",
+    "rdall": "Relit et transmet les valeurs brutes.",
+    "pass": "Écriture, pause, lecture.",
+    "main": "Initialise puis deux passages."
+   }
+  },
+  "8": {
+   "role": "CE# et SCLK",
+   "code": {
+    "main": "Écrit dans `io` chaque valeur reçue de 007 (`@ !b`) : c'est elle qui commande CE# (pin 1) et SCLK (pin 3)."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série `708serial.ga`.",
+    "relay": "Reçoit un mot et l'envoie au PC, sans fin.",
+    "main": "`io b!`, A vers le voisin qui fournit les mots, puis `relay`."
+   }
+  }
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "titre": "test_serie_100.ga: serial link on 100.17 and 200.17",
+ "categorie": "Serial link and terminal",
+ "materiel": "1.8 V serial adapter: TX = pin 100.17, RX = pin 200.17, same polarity as the port of node 708, 115200 baud 8N1. This is the eForth wiring.",
+ "resume": "Node 100 sends `100 OK` about twice a second. A character received on 200.17 is sent back between `<` and `>`.",
+ "lancement": "From the flash, without PC: `python ga144_flash.py COM12 --speed 115200 write examples/test_serie_100.ga`.",
+ "noeuds": {
+  "200": {
+   "role": "reception (RX)",
+   "code": {
+    "_debut": "Reception library `708recv.ga`.",
+    "main": "A towards the port of node 100.",
+    "rx": "Receives a byte and passes it to node 100."
+   }
+  },
+  "100": {
+   "role": "transmission (TX)",
+   "code": {
+    "bit": "Sets the line according to the current bit.",
+    "putc": "Sends a character: start, 8 bits, stop.",
+    "poll": "If node 200 is writing (bit 9 of `io`), sends back `<c>`. No blocking read.",
+    "msg": "The message `100 OK` and the line end.",
+    "pause": "Waits about half a second while watching the port.",
+    "main": "Line idle, then message and pause forever."
+   }
+  }
+ }
+}

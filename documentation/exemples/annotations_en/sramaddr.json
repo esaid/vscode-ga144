@@ -1,0 +1,72 @@
+{
+ "titre": "sramaddr.ga: test of the SRAM address lines",
+ "categorie": "Flash memory and SRAM",
+ "materiel": "Board with the SRAM.",
+ "resume": "A marker i is written at the address where only line a(i-1) is high (i = 0: address 0, i = 1..20). After writing from 20 down to 0, then from 0 to 20, the 21 words are read back. An open or stuck line makes two addresses overlap, which `sramtest.ga` may miss.",
+ "lancement": "`python source_python/sram_addr.py COM14`: the script names the faulty line.",
+ "resultat": "Twice `20 19 … 0`.",
+ "noeuds": {
+  "206": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "306": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "307": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "308": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "408": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "508": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "608": {
+   "role": "relay towards 708",
+   "code": {
+    "_debut": "Copies every word to the next node."
+   }
+  },
+  "106": {
+   "role": "SRAM master",
+   "code": {
+    "bit": "**`bit ( n - m )`**: the word with only bit n set.",
+    "pa": "Page and address of marker i.",
+    "wr": "Writes marker i.",
+    "rd": "Reads it back.",
+    "wdown": "Writes from 20 to 0.",
+    "wup": "Writes from 0 to 20.",
+    "dump": "Sends the 21 words read back.",
+    "main": "Both write orders, each followed by a read back."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library.",
+    "main": "Sends 42 words, then `exit`."
+   }
+  }
+ }
+}

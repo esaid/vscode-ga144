@@ -1,0 +1,100 @@
+{
+ "titre": "psramnodes.ga: the PSRAM server in QPI mode",
+ "categorie": "PSRAM (kit2)",
+ "resume": "Include file (`include psramnodes.ga`) that turns seven nodes into a **memory server** for the 8 MB APS6404L PSRAM. The master program (node 407) talks to node 307 with the words of the `psram` library: `psram@`, `psram!`, `psram8@`, `psram8!`, `psram16!`. 16-bit words, a = 16 bits, p = page 0..63.\n\nNodes 307 → 207 → 107 → 007 drive each other by **port execution**: each one sends the next the instructions to run. Node 006 converts between nibbles and bus values, node 106 keeps the words read.",
+ "materiel": "**kit2** board with an APS6404L PSRAM: CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 of the node 007 bus. 10 µF on the PSRAM supply and 47 Ω in series on SCLK. **Do not mount the SRAM**: nodes 007 and 008 drive the PSRAM here.",
+ "lancement": "Not run on its own: see `psramtest.ga`, `psramburst.ga`, `psram8m.ga`.",
+ "noeuds": {
+  "6": {
+   "role": "splits the words written, rebuilds the words read",
+   "code": {
+    "_debut": "Table of the 16 bus values: the nibble sits on bits 0, 2, 5 and 7.",
+    "g": "**`g ( v - n )`**: gathers bus bits 0, 2, 5, 7 into a nibble.",
+    "collect": "**`collect ( n - )`**: 4 bus samples make a 16-bit word; each word goes at once to node 106.",
+    "feed": "Makes node 007 execute \"put the nibble value on the bus, one clock\".",
+    "byte": "Sends a byte: high nibble then low nibble.",
+    "split": "Sends the 4 nibbles of a word, then a `;` that gives control back to 007.",
+    "serve": "Positive value: a word to write. Negative value: -n, collect n+1 words.",
+    "main": "A towards 007, then `serve`."
+   }
+  },
+  "106": {
+   "role": "buffer of the words read",
+   "code": {
+    "main": "Receives n then n+1 words, pushes them on the return stack, then gives them back to node 107, last one first. They leave only once the read is over."
+   }
+  },
+  "7": {
+   "role": "the PSRAM data bus",
+   "code": {
+    "clk": "One rising then falling edge of SCLK.",
+    "sel": "CE# low.",
+    "desel": "CE# high, with a short pause.",
+    "dir": "Sets the bus as input or output (`io` register), then A to `data`.",
+    "bus": "One value on the bus, then one clock.",
+    "wrw": "Writing a word: gives the word to 006 and **executes** the instructions 006 sends back on the port.",
+    "raw": "Reading a nibble: samples the bus, sends the raw value to 006, one clock.",
+    "qrd": "**`qrd ( n - )`**: `0 !` before turning the bus to input (otherwise a spurious SCLK edge can shift the word), 6 wait cycles, then n+1 words, and CE# high.",
+    "main": "Bus as output, then executes what node 107 sends (`north push ;`)."
+   }
+  },
+  "8": {
+   "role": "CE# and SCLK",
+   "code": {
+    "main": "Writes into `io` every value received from 007 (`@ !b`): it drives CE# (pin 1) and SCLK (pin 3)."
+   }
+  },
+  "107": {
+   "role": "elementary commands",
+   "code": {
+    "x@p": "Makes node 007 push the value that follows.",
+    "xsel": "Makes node 007 run `sel`.",
+    "desel": "Makes node 007 run `desel`.",
+    "put": "Sends a command in SPI mode (call of `ser`).",
+    "q4": "Puts in A the call to `bus` of node 007.",
+    "ser": "**SPI**: 4 bits on d00, most significant first.",
+    "two": "A one-byte command in SPI.",
+    "init": "At start: F5 (leave QPI), 66 99 (reset), 35 (enter QPI).",
+    "xqrd": "Makes node 007 run `qrd`.",
+    "qread": "Reads n+1 words: waits for 007, then copies the words given back by 106 up to 207.",
+    "xwrw": "Makes node 007 write a word (`wrw`).",
+    "main": "Waits until 207 has let the power-up delay pass, `init`, then executes the instructions of 207."
+   }
+  },
+  "207": {
+   "role": "transactions",
+   "code": {
+    "arg": "Pushes v on the stack of node 107.",
+    "xsel": "CE# low (through 107).",
+    "desel": "CE# high (through 107).",
+    "qread": "Asks 107 to read n+1 words.",
+    "wdat": "Asks 107 to write a 16-bit word.",
+    "head": "Command and address, sent as two 16-bit words: byte address = page × 131072 + 2a.",
+    "rbeg": "Start of a read: command `EB`.",
+    "wbeg": "Start of a write: command `38`.",
+    "fwd": "Passes one word up to 307.",
+    "main": "Waits more than 150 µs after power-up, releases 107, then executes the instructions of 307."
+   }
+  },
+  "307": {
+   "role": "server: reads the master requests",
+   "code": {
+    "arg": "Pushes v on the stack of node 207.",
+    "rbeg": "Runs `rbeg` in 207.",
+    "wbeg": "Runs `wbeg` in 207.",
+    "qread": "Runs `qread` in 207.",
+    "fwd": "Runs `fwd` in 207.",
+    "wdat": "Runs `wdat` in 207.",
+    "desel": "Runs `desel` in 207.",
+    "writes": "A write burst: the n+1 words are taken from the master as they go.",
+    "reads": "A read of n+1 words, sent back to the master.",
+    "serve": "Protocol: `p a` fetch; `-p a w` store; `64 p a` read of 8 words; `128 p n a w0..wn` write of 8 or 16 words.",
+    "main": "B towards 207, A towards the master, then `serve`."
+   }
+  }
+ },
+ "a_retenir": [
+  "Command and address go through the same path as the data: less code, less time.",
+  "A read of 8 words fits in a single CE# cycle (5.5 µs, tCEM limit 8 µs); reading 16 words would exceed it."
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "titre": "psram_fullr.ga : relecture en SPI de ce que `psram_full.ga` a écrit",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "Carte **kit2** avec une PSRAM APS6404L : CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 du bus du nœud 007. 10 µF sur l'alimentation de la PSRAM et 47 Ω en série sur SCLK. **Ne pas monter la SRAM** : les nœuds 007 et 008 pilotent ici la PSRAM.",
+ "resume": "Relit en SPI (`03`) les 4096 mots du dernier passage et les envoie bruts au PC : une écriture QPI est ainsi contrôlée par un autre chemin de lecture.",
+ "lancement": "Lancé par `python source_python/psram_full.py COM11`, après `psram_full.ga`, sans coupure d'alimentation.",
+ "noeuds": {
+  "407": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "507": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "7": {
+   "role": "bus et bits",
+   "code": {
+    "clk": "Un coup d'horloge SCLK.",
+    "sel": "CE# bas.",
+    "desel": "CE# haut puis pause.",
+    "out": "Une valeur sur le bus, un coup d'horloge.",
+    "dir": "Bus en entrée ou en sortie.",
+    "turn": "Dernier front d'adresse, puis bus en entrée avant que SCLK redescende.",
+    "rbit": "Lit un bit sur d02 et le range dans x.",
+    "main": "Bus en sortie, puis exécute les instructions venues du nœud 107.",
+    "ser": "Une commande SPI, bit par bit."
+   }
+  },
+  "107": {
+   "role": "primitives",
+   "code": {
+    "x@p": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "x!p": "Fait renvoyer le sommet de pile du nœud commandé (`!p`) et le reçoit.",
+    "xsel": "Fait exécuter `sel` au nœud commandé.",
+    "desel": "Fait exécuter `desel` au nœud commandé.",
+    "turn": "Fait exécuter `turn` au nœud commandé.",
+    "xrbit": "Fait exécuter `rbit` au nœud commandé.",
+    "xdir": "Fait exécuter `dir` au nœud commandé.",
+    "nib": "Envoie un quartet (`out` ou `ser` selon A).",
+    "q4": "A = appel de `out`.",
+    "s4": "A = appel de `ser`.",
+    "ssel": "Sélection en SPI.",
+    "qoff": "`F5` : sortie du QPI.",
+    "sread": "Lit 16 bits et les envoie au nord.",
+    "main": "Exécute les instructions de 207."
+   }
+  },
+  "207": {
+   "role": "transactions",
+   "code": {
+    "put": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "ssel": "Fait exécuter `ssel` au nœud commandé.",
+    "turn": "Fait exécuter `turn` au nœud commandé.",
+    "qoff": "Fait exécuter `qoff` au nœud commandé.",
+    "sread": "Fait exécuter `sread` au nœud commandé.",
+    "nib": "Un quartet envoyé par 107.",
+    "adr": "L'adresse tirée de i.",
+    "srd": "Lecture `03` à l'adresse i.",
+    "main": "Exécute les instructions de 307."
+   }
+  },
+  "307": {
+   "role": "boucle",
+   "code": {
+    "put": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "xqoff": "Fait exécuter `qoff` au nœud commandé.",
+    "xsrd": "Fait exécuter `srd` au nœud commandé.",
+    "main": "Sort du QPI puis lit les 4096 mots."
+   }
+  },
+  "8": {
+   "role": "CE# et SCLK",
+   "code": {
+    "main": "Écrit dans `io` chaque valeur reçue de 007 (`@ !b`) : c'est elle qui commande CE# (pin 1) et SCLK (pin 3)."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série `708serial.ga`.",
+    "relay": "Reçoit un mot et l'envoie au PC, sans fin.",
+    "main": "`io b!`, A vers le voisin qui fournit les mots, puis `relay`."
+   }
+  }
+ }
+}

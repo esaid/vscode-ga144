@@ -1,0 +1,17 @@
+{
+ "titre": "psram.ga : mots d'accès à la PSRAM (maître 407)",
+ "categorie": "Bibliothèques (Libraries/)",
+ "resume": "Les mots qu'appelle le maître (nœud 407, `south b!`) pour parler au serveur de `psramnodes.ga`. S'utilise avec `require psram` et `include psramnodes.ga`. Mots de 16 bits, a = 16 bits, p = page 0..63. Carte kit2 seulement.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "accès PSRAM",
+   "code": {
+    "psram@": "**`( a p - w )`** : lit un mot.",
+    "psram!": "**`( w a p - )`** : écrit un mot.",
+    "psram8@": "**`( a p - w7 … w0 )`** : lit 8 mots, celui de l'adresse a au sommet. a multiple de 8.",
+    "psram8!": "**`( w7 … w0 a p - )`** : écrit 8 mots. Ils remplissent la pile de 10 cases : ne rien y laisser d'autre, et ne pas donner la page 0 par le littéral `0`.",
+    "psram16!": "**`( r a p - )`** : écrit 16 mots pris dans la RAM du maître à partir de r. a multiple de 16."
+   }
+  }
+ }
+}

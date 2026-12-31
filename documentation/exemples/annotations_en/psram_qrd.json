@@ -1,0 +1,101 @@
+{
+ "titre": "psram_qrd.ga: first read in QPI mode",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "**kit2** board with an APS6404L PSRAM: CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 of the node 007 bus. 10 µF on the PSRAM supply and 47 Ω in series on SCLK. **Do not mount the SRAM**: nodes 007 and 008 drive the PSRAM here.",
+ "resume": "Reads in QPI the bytes written by `psram_spiw.ga`. Nothing is computed in the chip: the nibbles sent are constants and the raw bus values are passed on as they are. Order: `EB` at addresses 0, 1, 2 then `0B` at the same addresses, 4 values each, last one first.",
+ "lancement": "After `psram_spiw.ga`, without cutting the power: Compile then Terminal.",
+ "resultat": "`EB` gives the right values; `0B` is wrong at address 1 (3412 instead of 3456, unexplained): use `EB`.",
+ "noeuds": {
+  "307": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "407": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "507": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "wire towards node 708",
+   "code": {
+    "_debut": "Copies every received word to the next node, forever (`@ !b`)."
+   }
+  },
+  "7": {
+   "role": "bus",
+   "code": {
+    "clk": "One SCLK clock.",
+    "sel": "CE# low.",
+    "desel": "CE# high, then a pause.",
+    "out": "One value on the bus, one clock.",
+    "bit": "SPI: puts bit 17 of x on d00, one clock.",
+    "in": "Waits, reads the bus, one clock.",
+    "dir": "Bus as input or output.",
+    "main": "Bus as output, then executes the instructions coming from node 107.",
+    "qrd": "Command, address, wait cycles, then 4 bus reads."
+   }
+  },
+  "107": {
+   "role": "transactions",
+   "code": {
+    "put": "Pushes a value on the stack of the driven node (`@p`).",
+    "x!p": "Makes the driven node send back its top of stack (`!p`) and receives it.",
+    "xsel": "Makes the driven node run `sel`.",
+    "xdesel": "Makes the driven node run `desel`.",
+    "xout": "Makes the driven node run `out`.",
+    "xbit": "Makes the driven node run `bit`.",
+    "xqrd": "Makes the driven node run `qrd`.",
+    "f5": "Leaves QPI mode.",
+    "e35": "`35` in SPI: enters QPI.",
+    "q": "Reads 4 nibbles and passes them up.",
+    "init": "Leaves then enters QPI.",
+    "eb": "`EB` read.",
+    "ob": "`0B` read.",
+    "main": "Executes the instructions of 207."
+   }
+  },
+  "207": {
+   "role": "sequence",
+   "code": {
+    "xinit": "Makes the driven node run `init`.",
+    "xeb": "Makes the driven node run `eb`.",
+    "xob": "Makes the driven node run `ob`.",
+    "xf5": "Makes the driven node run `f5`.",
+    "put": "Pushes a value on the stack of the driven node (`@p`).",
+    "four": "Forwards 4 values to 708.",
+    "eb": "`EB` read at address a.",
+    "ob": "`0B` read at address a.",
+    "main": "Initialises, six reads, leaves QPI."
+   }
+  },
+  "8": {
+   "role": "CE# and SCLK",
+   "code": {
+    "main": "Writes into `io` every value received from 007 (`@ !b`): it drives CE# (pin 1) and SCLK (pin 3)."
+   }
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library `708serial.ga`.",
+    "relay": "Receives a word and sends it to the PC, forever.",
+    "main": "`io b!`, A towards the neighbour that provides the words, then `relay`."
+   }
+  }
+ }
+}

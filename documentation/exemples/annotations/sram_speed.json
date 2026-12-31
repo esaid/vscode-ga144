@@ -1,0 +1,70 @@
+{
+ "titre": "sram_speed.ga : durée des accès à la SRAM",
+ "categorie": "Mémoire flash et SRAM",
+ "materiel": "Carte avec la SRAM (jamais avec la PSRAM).",
+ "resume": "1048576 écritures, les mêmes lectures, puis la même boucle sans mémoire, chronométrées par le PC grâce à des repères.",
+ "lancement": "Pré-compiler, puis `python source_python/sram_speed.py COM12`.",
+ "resultat": "Environ 0,12 µs par écriture et 0,22 µs par lecture (débit du programme, pas temps d'accès de la puce mémoire), 0 mot faux.",
+ "noeuds": {
+  "608": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "508": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "408": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "308": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "307": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "306": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "206": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "106": {
+   "role": "maître SRAM",
+   "code": {
+    "out": "Envoie un repère ou le résultat.",
+    "inc": "Compte une erreur, sans dépasser 0x1FFFF.",
+    "wr": "16 × 65536 écritures.",
+    "rd": "Les mêmes lectures, avec vérification.",
+    "idle": "La boucle seule.",
+    "main": "Les trois phases entre les repères 1 à 4."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "main": "Fait suivre les mots au PC."
+   }
+  }
+ }
+}

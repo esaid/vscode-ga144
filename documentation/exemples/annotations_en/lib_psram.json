@@ -1,0 +1,17 @@
+{
+ "titre": "psram.ga: PSRAM access words (master 407)",
+ "categorie": "Libraries (Libraries/)",
+ "resume": "The words the master (node 407, `south b!`) calls to talk to the server of `psramnodes.ga`. Used with `require psram` and `include psramnodes.ga`. 16-bit words, a = 16 bits, p = page 0..63. kit2 board only.",
+ "noeuds": {
+  "bibliotheque": {
+   "role": "PSRAM access",
+   "code": {
+    "psram@": "**`( a p - w )`**: reads a word.",
+    "psram!": "**`( w a p - )`**: writes a word.",
+    "psram8@": "**`( a p - w7 … w0 )`**: reads 8 words, the one at address a on top. a is a multiple of 8.",
+    "psram8!": "**`( w7 … w0 a p - )`**: writes 8 words. They fill the 10-cell stack: keep nothing else there, and do not give page 0 as the literal `0`.",
+    "psram16!": "**`( r a p - )`**: writes 16 words taken from the master RAM starting at r. a is a multiple of 16."
+   }
+  }
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "titre": "psram_spiw.ga : écrire 4 octets connus",
+ "categorie": "PSRAM (kit2)",
+ "materiel": "Carte **kit2** avec une PSRAM APS6404L : CE# = 008.1, SCLK = 008.3, SIO0..3 = d00, d02, d05, d07 du bus du nœud 007. 10 µF sur l'alimentation de la PSRAM et 47 Ω en série sur SCLK. **Ne pas monter la SRAM** : les nœuds 007 et 008 pilotent ici la PSRAM.",
+ "resume": "Écrit `12 34 56 78` à l'adresse 0 en SPI et les relit. La PSRAM garde son contenu : lancer ensuite `psram_qrd.ga`.",
+ "lancement": "Compile puis Terminal.",
+ "resultat": "`4660 22136` (0x1234 0x5678)",
+ "noeuds": {
+  "307": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "407": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "507": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "607": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "707": {
+   "role": "fil vers le nœud 708",
+   "code": {
+    "_debut": "Recopie sans fin chaque mot reçu vers le nœud suivant (`@ !b`)."
+   }
+  },
+  "7": {
+   "role": "bus et bits",
+   "code": {
+    "clk": "Un coup d'horloge SCLK.",
+    "sel": "CE# bas.",
+    "desel": "CE# haut puis pause.",
+    "bit": "SPI : sort le bit 17 de x sur d00, un coup d'horloge.",
+    "snd": "Décale x puis envoie n+1 bits.",
+    "byte": "Envoie un octet en SPI.",
+    "half": "Envoie 16 bits.",
+    "low7": "Envoie 7 bits.",
+    "rbit": "Lit un bit sur d02 et le range dans x.",
+    "dir": "Bus en entrée ou en sortie.",
+    "turn": "Dernier front d'adresse, puis bus en entrée avant que SCLK redescende.",
+    "main": "Bus en sortie, puis exécute les instructions venues du nœud 107."
+   }
+  },
+  "107": {
+   "role": "transactions",
+   "code": {
+    "x@p": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "x!p": "Fait renvoyer le sommet de pile du nœud commandé (`!p`) et le reçoit.",
+    "xsel": "Fait exécuter `sel` au nœud commandé.",
+    "xdesel": "Fait exécuter `desel` au nœud commandé.",
+    "xbyte": "Fait exécuter `byte` au nœud commandé.",
+    "xhalf": "Fait exécuter `half` au nœud commandé.",
+    "xlow7": "Fait exécuter `low7` au nœud commandé.",
+    "xrbit": "Fait exécuter `rbit` au nœud commandé.",
+    "xturn": "Fait exécuter `turn` au nœud commandé.",
+    "xdir": "Fait exécuter `dir` au nœud commandé.",
+    "cmd": "Commande d'un octet.",
+    "rst": "Reset.",
+    "wr": "Écrit 4 octets à l'adresse 0.",
+    "rd2": "Relit 2 octets.",
+    "main": "Exécute les instructions de 207."
+   }
+  },
+  "207": {
+   "role": "séquence",
+   "code": {
+    "put": "Empile une valeur sur la pile du nœud commandé (`@p`).",
+    "xrst": "Fait exécuter `rst` au nœud commandé.",
+    "xwr": "Fait exécuter `wr` au nœud commandé.",
+    "xrd": "Fait exécuter `rd` au nœud commandé.",
+    "x!p": "Fait renvoyer le sommet de pile du nœud commandé (`!p`) et le reçoit.",
+    "rd": "Lit à une adresse et envoie le mot.",
+    "main": "Reset, écriture, deux lectures."
+   }
+  },
+  "8": {
+   "role": "CE# et SCLK",
+   "code": {
+    "main": "Écrit dans `io` chaque valeur reçue de 007 (`@ !b`) : c'est elle qui commande CE# (pin 1) et SCLK (pin 3)."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série `708serial.ga`.",
+    "relay": "Reçoit un mot et l'envoie au PC, sans fin.",
+    "main": "`io b!`, A vers le voisin qui fournit les mots, puis `relay`."
+   }
+  }
+ }
+}

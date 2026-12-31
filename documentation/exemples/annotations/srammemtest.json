@@ -1,0 +1,85 @@
+{
+ "titre": "srammemtest.ga : test mémoire complet de la SRAM",
+ "categorie": "Mémoire flash et SRAM",
+ "materiel": "Carte avec la SRAM.",
+ "resume": "D'après `teensy41_psram_memtest` de Paul Stoffregen : 13 motifs fixes puis 44 suites pseudo-aléatoires sur les 16 pages de 65536 mots, et un contrôle négatif. La première erreur de chaque passage est rapportée.",
+ "lancement": "Pré-compiler, puis `python source_python/srammemtest.py COM12`.",
+ "resultat": "58 passages réussis en 24 s environ ; le contrôle négatif compte des erreurs.",
+ "noeuds": {
+  "306": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "307": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "308": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "408": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "508": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "608": {
+   "role": "relais vers 708",
+   "code": {
+    "_debut": "Recopie chaque mot vers le nœud suivant."
+   }
+  },
+  "105": {
+   "role": "générateur des mots",
+   "code": {
+    "_debut": "Les 13 motifs fixes.",
+    "xs": "Un pas de xorshift 16 bits.",
+    "rand": "La suite d'une graine.",
+    "pat": "Un motif fixe.",
+    "serve": "Motif ou graine selon le signe.",
+    "main": "Attend les ordres."
+   }
+  },
+  "106": {
+   "role": "écrit, relit, compare",
+   "code": {
+    "wp": "Écrit une page.",
+    "rp": "Relit et compare une page ; la première différence part vers 206.",
+    "pass": "Un passage sur les 16 pages.",
+    "main": "Motifs fixes, 44 graines, contrôle négatif."
+   }
+  },
+  "206": {
+   "role": "compte les erreurs",
+   "code": {
+    "inc": "Compteur plafonné à 0x1FFFF.",
+    "col": "Reçoit les erreurs, transmet la première, puis le total à la fin du passage.",
+    "main": "`col`."
+   }
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série `708serial.ga`.",
+    "relay": "Reçoit un mot et l'envoie au PC, sans fin.",
+    "main": "`io b!`, A vers le voisin qui fournit les mots, puis `relay`."
+   }
+  }
+ },
+ "a_retenir": [
+  "Aucun délai de rétention entre écriture et lecture n'est ajouté."
+ ]
+}
