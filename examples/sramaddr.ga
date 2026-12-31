@@ -1,0 +1,40 @@
+\  SRAM address lines test ( SRAM cluster nodes 7 8 9 107, master 106 ).
+\  Marker i is written at address i : i = 0 is address 0, i = 1..20 is the
+\  address with only line a(i-1) high.  Read back : 21 words for i = 20 down to
+\  0 after writing from 20 to 0, then 21 words after writing from 0 to 20.
+\  A good memory gives 20 19 ... 0 twice.
+
+node 106
+: bit ( n - m )  push 1 pop for 2* unext 2/ ;
+\ ( i - p a ) page and 16 bit address of marker i
+: pa ( i - p a )
+  dup if
+    dup -17 . + -if drop -1 . + bit push 0 pop ; then
+    push drop pop bit 0 ;
+  then dup ;
+: wr ( i - )    dup pa push - !b pop - !b !b ;
+: rd ( i - w )  pa push !b pop !b @b ;
+: wdown ( - )    20 for pop dup push wr next ;
+: wup ( - )      20 for pop dup push - 21 . + wr next ;
+: dump ( - )    20 for pop dup push rd ! next ;
+: main  east b!  north a!
+    wdown dump  wup dump  warm
+
+include sram.ga
+include sram-minimal-master.ga
+
+node 708
+include 708serial.ga
+: main
+io b! south a!
+41 for @ send drop next
+exit
+
+\ wire nodes from node 106 to node 708
+node 206 : main south a! north b! : loop @ !b loop ;
+node 306 : main south a! east b!  : loop @ !b loop ;
+node 307 : main west a! east b!  : loop @ !b loop ;
+node 308 : main west a! north b! : loop @ !b loop ;
+node 408 : main south a! north b! : loop @ !b loop ;
+node 508 : main south a! north b! : loop @ !b loop ;
+node 608 : main south a! north b! : loop @ !b loop ;

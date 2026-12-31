@@ -5,9 +5,12 @@ All notable changes to the "ga144" extension are documented in this file.
 ## [Unreleased]
 
 ### SRAM tests
+- `examples/sramaddr.ga` + `source_python/sram_addr.py`: test of the address lines, names the faulty one.
+- `source_python/sram_speed.py`: timing of the SRAM, separate from `psram_speed.py` (PSRAM only again).
+- README: how to use the SRAM tests.
 - `examples/srammemtest.ga` + `source_python/srammemtest.py`: test of the whole SRAM (1M x 16), 13 fixed patterns,
   44 pseudo random sequences and a negative control. On a homemade kit: 58 passes in 24 s, all passed.
-- `examples/sram_speed.ga` (timed by `source_python/psram_speed.py <port> sram_speed`): 0.12 us per word written,
+- `examples/sram_speed.ga` (timed by `source_python/sram_speed.py <port>`): 0.12 us per word written,
   0.22 us per word read.
 
 ## [1.21.1] - 2026-12-27

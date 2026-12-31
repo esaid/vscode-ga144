@@ -911,25 +911,51 @@ are described in the header comment of each file.
 
 ## External SRAM : test and speed
 
-Test made on a homemade kit (SRAM ISSI IS61WV102416ALL, 1M x 16), driven by the SRAM cluster of `sram.ga`
-(nodes 007, 008, 009) and `sram-minimal-master.ga` (node 107). The test programs `srammemtest.ga` and `sram_speed.ga` are not in the 1.21.1 vsix : take
-them from the repository.
+Tests made on homemade kits (SRAM ISSI IS61WV102416ALL, 1M x 16), driven by the SRAM cluster of `sram.ga`
+(nodes 007, 008, 009) and `sram-minimal-master.ga` (node 107). Do not run the `psram*` programs on a board with
+SRAM. `srammemtest.ga`, `sramaddr.ga` and `sram_speed.ga` are not in the 1.21.1 vsix : take them from the
+repository.
 
-Pre-compile with `gaparser2`, then (serial port of the kit, here COM12) :
+On a new board, run the tests in this order (serial port of the kit, here COM12) :
+
+| Test | Question | Good result |
+|---|---|---|
+| `sramtest.ga` (Terminal button) | does the SRAM answer, on all 16 pages ? | `0 0 4096` |
+| `sramaddr.ga` | is every address line connected ? | `address lines OK` |
+| `srammemtest.ga` | is every one of the 1048576 words good ? | `58 passes ... all passed` |
+| `sram_speed.ga` | how fast is it ? | times, `wrong words read: 0` |
+
+`srammemtest.ga` and `sram_speed.ga` must be pre-compiled with `gaparser2` first. The Python scripts need pyserial
+and `ga_tools`.
 
 ```
-python source_python/srammemtest.py COM12            # whole SRAM, 57 patterns + a control, about 25 s
-python source_python/psram_speed.py COM12 sram_speed # speed
+python source_python/sram_addr.py COM12      # address lines
+python source_python/srammemtest.py COM12    # whole SRAM, 57 patterns + a control, about 25 s
+python source_python/sram_speed.py COM12     # speed
 ```
 
-`srammemtest.ga` uses the 13 fixed patterns and 44 pseudo random 16 bit sequences of
+A serial boot sometimes fails (no answer, incomplete answer, `bad byte`) : run the test again before suspecting
+the memory.
+
+**`sramtest.ga`** writes 4096 words spread over the 16 pages and reads them back, with two complementary patterns.
+The three numbers are the errors of the first pattern, the errors of the second one, and a control that compares
+with a wrong pattern : it must count 4096, which proves that errors are detected. It is a quick test : **it can pass
+with a faulty address line**.
+
+**`sramaddr.ga`** writes one marker at address 0 and at each address having a single line high (a0 to a19, 21
+words), in decreasing then increasing order, and reads them back. A line that is open or stuck makes two addresses
+identical, and the script names the wrong markers. Line a(k) of the program is line A(k+2) of the address bus of
+node 009 : look up this pin in the schematic of your board, as the SRAM pin names (A0, A1, ...) do not follow the
+same numbering. Example seen on a new kit : a2 faulty, that is node 009 A04, GA144 pin 58, wired to SRAM pin 24.
+
+**`srammemtest.ga`** uses the 13 fixed patterns and 44 pseudo random 16 bit sequences of
 [teensy41_psram_memtest](https://github.com/PaulStoffregen/teensy41_psram_memtest), each written over the
 1048576 words then read back, and a last negative control (the words read are compared with another sequence).
-Result : **58 passes, all passed**, twice (the control counts 131071, the counter is saturated). The first error
+Result : **58 passes, all passed** (the control counts 131071, the counter is saturated). The first error
 of a pass is reported with its page, address, value read and value expected. Data retention after a long wait is
 not tested.
 
-`sram_speed.ga` makes 1048576 writes then as many reads, timed by the PC, 3 identical runs, no wrong word.
+**`sram_speed.ga`** makes 1048576 writes then as many reads, timed by the PC. Same times on two kits, no wrong word.
 
 ### SRAM against PSRAM
 

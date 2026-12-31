@@ -35,9 +35,8 @@ port.close()
 if words[:4] != [1, 2, 3, 4] or len(words) < 5:
     sys.exit('unexpected answer: %s' % words)
 write, read, empty = (stamps[k + 1] - stamps[k] for k in range(3))
-MEM = 'sram' if NAME.startswith('sram') else 'psram'
-for name, t in ((MEM + ('8!' if BURST > 1 else '!'), write),
-                (MEM + ('8@' if BURST > 1 else '@'), read), ('loop only', empty)):
+for name, t in (('psram8!' if BURST > 1 else 'psram!', write),
+                ('psram8@' if BURST > 1 else 'psram@', read), ('loop only', empty)):
     print('%-10s %7.3f s for %d words = %5.2f us per access, %6.0f kwords/s'
           % (name, t, N, t / N * BURST * 1e6, N / t / 1e3))
 if BURST == 1:          # the burst program does not check the data

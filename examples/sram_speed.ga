@@ -1,5 +1,5 @@
 \ Speed of the SRAM accesses (SRAM cluster nodes 7 8 9 107, master 106).
-\   python source_python/psram_speed.py COM12 sram_speed
+\   python source_python/sram_speed.py COM12
 \ 1048576 writes ( 16 pages x 65536 addresses ), then the same reads, then the
 \ same loop without memory.  A marker is sent before and after each one ; the
 \ PC times them.  The word at address a is a.  Last value : wrong words read
