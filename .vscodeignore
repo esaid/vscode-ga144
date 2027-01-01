@@ -10,6 +10,10 @@ source_python/**
 !source_python/sram_addr.py
 !source_python/sram_speed.py
 !source_python/srammemtest.py
+# audio programs (PCM5102A)
+!source_python/clk417.py
+!source_python/i2sclk.py
+!source_python/sramplay.py
 documentation/**
 **/__pycache__/**
 *.vsix

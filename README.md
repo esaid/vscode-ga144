@@ -23,7 +23,7 @@ The examples, libraries and ROM explained (code and explanations side by side) :
 See "Documentation of the examples (HTML)" below.
 
 
-## Version 1.22.0
+## Version 1.23.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -35,7 +35,7 @@ editor.
 
 ### What's new
 
-- **Audio (not yet in a release).** PCM5102A DAC on the GA144 : sine, and playback of an audio file (mono or stereo) from the SRAM. See "Audio : PCM5102A I2S DAC".
+- **Audio (1.23.0).** PCM5102A DAC on the GA144 : sine, and playback of an audio file (mono or stereo) from the SRAM. See "Audio : PCM5102A I2S DAC".
 - **SRAM tests (1.22.0).** Address lines, whole memory and speed of the external SRAM, compared with the PSRAM. See "External SRAM : test and speed".
 - **ISSI IS25WP128 flash (1.21.1).** Recognised by `ga144_flash.py` (16 MB), and a clearer message when a full flash
   image is given to **Flash**.
@@ -1254,6 +1254,9 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.23.0
+Audio: PCM5102A DAC, sine programs and playback of an audio file from the SRAM, with their scripts in the extension.
 
 ### 1.22.0
 SRAM tests: address lines, whole memory and speed, with their scripts in the extension.
