@@ -4,6 +4,8 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+## [1.24.0] - 2027-01-01
+
 ### Audio
 - `examples/flashplay.ga` + `source_python/flashplay.py` : writes an audio file in the SPI flash and plays it
   in a loop without a PC (node 705 streams it ; 54 s stereo file tried).
