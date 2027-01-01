@@ -1,0 +1,40 @@
+\ Read an external clock on 417.17 (pin 59), 6 MHz from the CBUS3 pin of an
+\ FT232RL set to CLK6.  The clock MUST be 1.8 V (VCCIO of the FT232RL = 1.8 V).
+\   python source_python/clk417.py COM14
+\
+\ Sent : the number of high levels seen in 100000 samples of the pin, then, if
+\ the pin toggles, 1, 16777216 periods are counted, 2.  The PC times 1 -> 2.
+\ Each period : wait for high then for low with the pin wake up (a = left, the
+\ port without neighbour, WD = io bit 11).  A node that missed edges would
+\ show a frequency below the real one.
+
+node 417
+: out ( n - )   north b! !b io b! ;
+: count ( - )
+    63 for 0x3FFFF for
+      0x10000 !b @ drop   0x10800 !b @ drop
+    next next ;
+: measure ( - )  1 out count 2 out ;
+: main
+    left a!  io b!  0x10000 !b
+    500 for 262143 for unext next          \ let the whole chip load
+    0 99999 for @b -if drop 1 . + dup then drop next
+    dup out
+    dup -1000 . + -if drop drop warm ; then drop      \ always low
+    -99000 . + -if drop measure warm ; then drop      \ toggles
+    warm                                              \ always high
+
+\ wires from node 417 to node 708
+node 517
+wire south north
+node 617
+wire south north
+node 717
+wire south west
+node 709-716
+wire east west
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! east a! relay ;

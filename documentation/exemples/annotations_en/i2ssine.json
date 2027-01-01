@@ -1,0 +1,77 @@
+{
+ "titre": "i2ssine.ga: sine on the DAC, BCK 3 MHz",
+ "categorie": "I2S audio (PCM5102A DAC)",
+ "materiel": "6 MHz 1.8 V clock from an FT232RL (CBUS3 = CLK6) on 417.17 (pin 59). PCM5102A module behind a TXS0108E: BCK pin 52, DIN pin 60, LCK pin 51 (see documentation/pcm5102a_cablage.pdf).",
+ "resume": "A 977 Hz sine (48 samples), one eighth of full scale, on both channels. LCK = 46.875 kHz.",
+ "lancement": "`python source_python/i2sclk.py COM14 i2ssine --keep 600`",
+ "resultat": "Clean tone, checked on headphones and by measuring LCK.",
+ "noeuds": {
+  "417": {
+   "role": "follows the 6 MHz",
+   "code": {
+    "edge": "Waits for one period of the input clock (pin wake-up).",
+    "bck": "One BCK period.",
+    "main": "Lets the chip load.",
+    "run": "16384 frames, then a marker."
+   }
+  },
+  "317": {
+   "role": "drives BCK, gives LCK",
+   "code": {
+    "half": "One channel: 32 BCK periods, and the LCK level for node 217.",
+    "main": "Sets up the ports.",
+    "frame": "Both channels, forever."
+   }
+  },
+  "217": {
+   "role": "drives LCK",
+   "code": {
+    "main": "Sets up the ports.",
+    "loop": "Copies the received level to the pin."
+   }
+  },
+  "517": {
+   "role": "drives DIN",
+   "code": {
+    "tick": "Waits for the next BCK period.",
+    "zero": "Sends a 0 bit.",
+    "bit": "Sends the top bit, then shifts.",
+    "chan": "One channel: one bit of delay (I2S format), 18 bits, then zeros.",
+    "main": "Sets up.",
+    "run": "The same sample on both channels, then the next one."
+   }
+  },
+  "516": {
+   "role": "sine table",
+   "code": {
+    "_debut": "The 48 samples.",
+    "main": "Selects the output port.",
+    "period": "Sends one period, forever."
+   }
+  },
+  "409-416": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "408": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "508": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "608": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library.",
+    "relay": "Passes the words on.",
+    "main": "Sets up the serial port."
+   }
+  }
+ }
+}

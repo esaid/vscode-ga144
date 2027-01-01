@@ -1,0 +1,43 @@
+{
+ "titre": "clk417.ga : mesurer une horloge externe",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59).",
+ "resume": "Le nœud 417 vérifie que la broche bascule, puis compte 16 777 216 périodes entre deux repères chronométrés par le PC.",
+ "lancement": "`python source_python/clk417.py COM14`",
+ "resultat": "6,002 MHz mesurés sur le kit.",
+ "noeuds": {
+  "417": {
+   "role": "compteur",
+   "code": {
+    "out": "Envoie un mot vers 708.",
+    "count": "Compte les périodes.",
+    "measure": "Repère, comptage, repère.",
+    "main": "Échantillonne la broche, puis mesure si elle bascule."
+   }
+  },
+  "517": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "617": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "717": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "709-716": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "relay": "Fait suivre les mots.",
+    "main": "Initialise le port série."
+   }
+  }
+ }
+}

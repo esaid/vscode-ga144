@@ -1,0 +1,120 @@
+{
+ "titre": "sramplay.ga : jouer un extrait audio depuis la SRAM",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Kit avec SRAM (jamais avec la PSRAM). Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59). Module PCM5102A derrière un TXS0108E : BCK broche 52, DIN broche 60, LCK broche 51 (voir documentation/pcm5102a_cablage.pdf).",
+ "resume": "Le PC envoie un extrait, le nœud 106 le range dans la SRAM puis le relit en boucle vers le DAC. Stéréo 16 bits à 46,875 kHz (11 s), ou mono (22 s).",
+ "lancement": "`python source_python/sramplay.py COM14 file.mp3 [--mono]`",
+ "resultat": "Son correct en mono et en stéréo sur le kit.",
+ "noeuds": {
+  "417": {
+   "role": "suit les 6 MHz",
+   "code": {
+    "edge": "Attend une période de l’horloge d’entrée (réveil par la broche).",
+    "bck": "Une période de BCK.",
+    "main": "Laisse la puce se charger.",
+    "run": "BCK en continu."
+   }
+  },
+  "317": {
+   "role": "sort BCK, donne LCK",
+   "code": {
+    "half": "Un canal : 32 périodes de BCK, et le niveau de LCK pour le nœud 217.",
+    "main": "Initialise les ports.",
+    "frame": "Les deux canaux, en boucle."
+   }
+  },
+  "217": {
+   "role": "sort LCK",
+   "code": {
+    "main": "Initialise les ports.",
+    "loop": "Recopie le niveau reçu sur la broche."
+   }
+  },
+  "517": {
+   "role": "sort DIN",
+   "code": {
+    "tick": "Attend la période de BCK suivante.",
+    "zero": "Envoie un bit à 0.",
+    "bit": "Envoie le bit de poids fort puis décale.",
+    "chan": "Un canal : un bit de retard (format I2S), 18 bits, puis des zéros.",
+    "get": "Prend l’échantillon suivant pendant les zéros du canal précédent.",
+    "main": "Initialise.",
+    "run": "Voie gauche puis voie droite."
+   }
+  },
+  "106": {
+   "role": "maître SRAM",
+   "code": {
+    "inc": "Adresse suivante (page, adresse).",
+    "load": "Range les mots reçus jusqu’au mot négatif 0x20000.",
+    "play": "Lit et envoie les échantillons ; recommence à la marque 0x8000.",
+    "main": "Chargement puis lecture en boucle."
+   }
+  },
+  "708": {
+   "role": "reçoit du PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "rx": "Reçoit les mots de 18 bits, les transmet et les additionne ; renvoie la somme à la fin.",
+    "halt": "Ne fait plus rien.",
+    "main": "Initialise le port série."
+   }
+  },
+  "707": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "706": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "705": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "605": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "505": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "405": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "305": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "205": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "105": {
+   "role": "fil vers 106",
+   "code": {}
+  },
+  "206": {
+   "role": "fil vers 517",
+   "code": {}
+  },
+  "306": {
+   "role": "fil vers 517",
+   "code": {}
+  },
+  "406": {
+   "role": "fil vers 517",
+   "code": {}
+  },
+  "506": {
+   "role": "fil vers 517",
+   "code": {}
+  },
+  "507-516": {
+   "role": "fil vers 517",
+   "code": {}
+  }
+ }
+}

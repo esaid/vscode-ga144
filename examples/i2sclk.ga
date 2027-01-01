@@ -1,0 +1,54 @@
+\ I2S clocks for a PCM5102A, made from an external 6 MHz clock on 417.17
+\ ( pin 59, FT232RL CBUS3 = CLK6, VCCIO 1.8 V ).
+\   BCK = 317.17 ( pin 52 )    3 MHz = 6 MHz / 2
+\   LCK = 217.17 ( pin 51 )    46.875 kHz = BCK / 64, low = left channel
+\ LCK changes just after a falling edge of BCK ( I2S format ).
+\ Run with :  python source_python/i2sclk.py COM14
+\
+\ node 417 : follows the 6 MHz, sends each BCK level to node 317 ( south ).
+\            Every 16384 frames it sends 1 towards node 708 : the PC times
+\            these markers, a missed edge would lower the frequency.
+\ node 317 : drives BCK, 32 periods per channel, gives LCK to node 217.
+\ node 217 : drives LCK.
+
+node 417
+: edge ( - )   \ one period of the 6 MHz : wait for high, then for low
+    left a!  0x10000 !b @ drop  0x10800 !b @ drop ;
+: bck ( - )    \ one BCK period = two periods of the input
+    edge south a! 0x20000 !  edge south a! 0x30000 ! ;
+: main
+    io b!  0x10000 !b
+    500 for 262143 for unext next          \ let the whole chip load
+: run
+    16383 for 63 for bck next next
+    north a! 1 !  run ;
+
+node 317
+: half ( lck - )   \ first period : BCK low, then the level of LCK
+    @ !b  south a! !  north a!  @ !b
+    30 for @ !b @ !b next ;                \ the 31 other periods
+: main
+    io b!  north a!
+: frame
+    0x20000 half  0x30000 half  frame ;
+
+node 217
+: main
+    io b!  north a!
+: loop
+    @ !b loop ;
+
+\ wires for the markers, from node 417 to node 708
+node 517
+wire south north
+node 617
+wire south north
+node 717
+wire south west
+node 709-716
+wire east west
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! east a! relay ;

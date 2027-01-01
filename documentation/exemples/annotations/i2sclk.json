@@ -1,0 +1,58 @@
+{
+ "titre": "i2sclk.ga : horloges I2S BCK et LCK",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59).",
+ "resume": "BCK (3 MHz) et LCK (46,875 kHz) sont fabriqués à partir de l’horloge externe de 6 MHz.",
+ "lancement": "`python source_python/i2sclk.py COM14`",
+ "resultat": "LCK = 46,89 kHz.",
+ "noeuds": {
+  "417": {
+   "role": "suit les 6 MHz",
+   "code": {
+    "edge": "Attend une période de l’horloge d’entrée (réveil par la broche).",
+    "bck": "Une période de BCK.",
+    "main": "Laisse la puce se charger.",
+    "run": "16384 trames, puis un repère."
+   }
+  },
+  "317": {
+   "role": "sort BCK, donne LCK",
+   "code": {
+    "half": "Un canal : 32 périodes de BCK, et le niveau de LCK pour le nœud 217.",
+    "main": "Initialise les ports.",
+    "frame": "Les deux canaux, en boucle."
+   }
+  },
+  "217": {
+   "role": "sort LCK",
+   "code": {
+    "main": "Initialise les ports.",
+    "loop": "Recopie le niveau reçu sur la broche."
+   }
+  },
+  "517": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "617": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "717": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "709-716": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "relay": "Fait suivre les mots.",
+    "main": "Initialise le port série."
+   }
+  }
+ }
+}

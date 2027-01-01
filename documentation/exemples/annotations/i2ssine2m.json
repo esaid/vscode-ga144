@@ -1,0 +1,77 @@
+{
+ "titre": "i2ssine2m.ga : sinus sur le DAC, BCK 2 MHz",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59). Module PCM5102A derrière un TXS0108E : BCK broche 52, DIN broche 60, LCK broche 51 (voir documentation/pcm5102a_cablage.pdf).",
+ "resume": "Un sinus de 651 Hz (48 échantillons), au huitième de la pleine échelle, sur les deux voies. LCK = 31,25 kHz.",
+ "lancement": "`python source_python/i2sclk.py COM14 i2ssine2m --keep 600`",
+ "resultat": "Son pur, vérifié au casque et à LCK près.",
+ "noeuds": {
+  "417": {
+   "role": "suit les 6 MHz",
+   "code": {
+    "edge": "Attend une période de l’horloge d’entrée (réveil par la broche).",
+    "bck": "Une période de BCK.",
+    "main": "Laisse la puce se charger.",
+    "run": "16384 trames, puis un repère."
+   }
+  },
+  "317": {
+   "role": "sort BCK, donne LCK",
+   "code": {
+    "half": "Un canal : 32 périodes de BCK, et le niveau de LCK pour le nœud 217.",
+    "main": "Initialise les ports.",
+    "frame": "Les deux canaux, en boucle."
+   }
+  },
+  "217": {
+   "role": "sort LCK",
+   "code": {
+    "main": "Initialise les ports.",
+    "loop": "Recopie le niveau reçu sur la broche."
+   }
+  },
+  "517": {
+   "role": "sort DIN",
+   "code": {
+    "tick": "Attend la période de BCK suivante.",
+    "zero": "Envoie un bit à 0.",
+    "bit": "Envoie le bit de poids fort puis décale.",
+    "chan": "Un canal : un bit de retard (format I2S), 18 bits, puis des zéros.",
+    "main": "Initialise.",
+    "run": "Le même échantillon sur les deux voies, puis le suivant."
+   }
+  },
+  "516": {
+   "role": "table du sinus",
+   "code": {
+    "_debut": "Les 48 échantillons.",
+    "main": "Choisit le port de sortie.",
+    "period": "Envoie une période, en boucle."
+   }
+  },
+  "409-416": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "408": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "508": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "608": {
+   "role": "fil vers 708",
+   "code": {}
+  },
+  "708": {
+   "role": "envoie au PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "relay": "Fait suivre les mots.",
+    "main": "Initialise le port série."
+   }
+  }
+ }
+}

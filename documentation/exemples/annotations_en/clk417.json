@@ -1,0 +1,43 @@
+{
+ "titre": "clk417.ga: measuring an external clock",
+ "categorie": "I2S audio (PCM5102A DAC)",
+ "materiel": "6 MHz 1.8 V clock from an FT232RL (CBUS3 = CLK6) on 417.17 (pin 59).",
+ "resume": "Node 417 checks that the pin toggles, then counts 16,777,216 periods between two markers timed by the PC.",
+ "lancement": "`python source_python/clk417.py COM14`",
+ "resultat": "6.002 MHz measured on the kit.",
+ "noeuds": {
+  "417": {
+   "role": "counter",
+   "code": {
+    "out": "Sends a word towards 708.",
+    "count": "Counts the periods.",
+    "measure": "Marker, count, marker.",
+    "main": "Samples the pin, then measures if it toggles."
+   }
+  },
+  "517": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "617": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "717": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "709-716": {
+   "role": "wire towards 708",
+   "code": {}
+  },
+  "708": {
+   "role": "sends to the PC",
+   "code": {
+    "_debut": "Serial library.",
+    "relay": "Passes the words on.",
+    "main": "Sets up the serial port."
+   }
+  }
+ }
+}

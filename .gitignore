@@ -13,3 +13,4 @@ examples/*_.ga
 examples/*.ga_
 examples/assembleur_*.ga
 CLAUDE.md
+examples/sramplay_m.ga

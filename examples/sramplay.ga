@@ -1,0 +1,112 @@
+\ Play an audio clip stored in the external SRAM on a PCM5102A ( kit with SRAM
+\ only, never with the PSRAM ). Clocks as in i2ssine.ga : 6 MHz on 417.17,
+\ BCK = 317.17 ( pin 52 ), LCK = 217.17 ( pin 51 ), DIN = 517.17 ( pin 60 ).
+\ Stereo, 16 bit, 46.875 kHz, played in a loop : the words are left, right,
+\ left, right... With --mono the script writes sramplay_m.ga, where node 517
+\ takes one sample for both channels.
+\
+\ Run with :  python source_python/sramplay.py COM14 file.wav
+\
+\ Loading : PC -> 708 ( 18 bit words ) -> 707 706 705 605 505 405 305 205 105
+\           -> 106 -> SRAM.  Words of the PC : the samples ( 0 to 0xFFFF, L R L R ),
+\           then 0x8000 ( end of the clip, stored ), then 0x20000 ( play ).
+\           708 answers with the sum of the words received ( 18 bits ).
+\ Playing : 106 -> 206 306 406 506 ... 516 -> 517 -> DIN.
+require async
+
+\ node 417 : follows the 6 MHz, gives BCK to 317 and one tick per BCK to 517.
+node 417
+: edge ( - )   \ one period of the 6 MHz : wait for high, then for low
+    left a!  0x10000 !b @ drop  0x10800 !b @ drop ;
+: bck ( - )    \ one BCK period = two periods of the input
+    edge south a! 0x20000 !  north a! !     \ BCK low, then tick for DIN
+    edge south a! 0x30000 ! ;               \ BCK high : DIN is sampled
+: main
+    io b!  0x10000 !b
+    500 for 262143 for unext next           \ let the whole chip load
+: run
+    63 for bck next  run ;
+
+node 317
+: half ( lck - )   \ first period : BCK low, then the level of LCK
+    @ !b  south a! !  north a!  @ !b
+    30 for @ !b @ !b next ;                 \ the 31 other periods
+: main
+    io b!  north a!
+: frame
+    0x20000 half  0x30000 half  frame ;
+
+node 217
+: main
+    io b!  north a!
+: loop
+    @ !b loop ;
+
+node 517   \ A = ticks from node 417, B = io
+: tick ( - )     @ drop ;
+: zero ( - )     tick 0x20000 !b ;
+: bit ( s - 2s ) tick -if 0x30000 !b 2* ; then 0x20000 !b 2* ;
+: chan ( s - )   zero  17 for bit next drop  12 for zero next ;
+: get ( - s )    \ next sample, taken during the zeros of the previous slot
+    west a! @  south a! ;
+: main
+    io b!  south a!
+: run
+    get chan  get chan  run ;
+
+node 106   \ SRAM master, B = node 107 ( store : -p -a w, fetch : p a then w )
+: inc ( p a - p a )
+    1 . +  dup 0x10000 and if drop drop 1 . + 0 ; then drop ;
+: load ( p a - p a )
+    @ -if drop ; then  push over - !b dup - !b pop !b  inc load ;
+: play ( p a - )
+    over !b dup !b @b  dup 0x8000 or if drop 2* 2* ! inc play ; then
+    drop drop drop drop  0 0 play ;
+: main
+    east b!  west a!
+    0 0 load  drop drop
+    north a!  0 0 play
+
+include sram.ga
+include sram-minimal-master.ga
+
+\ wires of the loading path
+node 707
+wire east west
+node 706
+wire east west
+node 705
+wire east south
+node 605
+wire north south
+node 505
+wire north south
+node 405
+wire north south
+node 305
+wire north south
+node 205
+wire north south
+node 105
+wire north east
+
+\ wires of the samples
+node 206
+wire south north
+node 306
+wire south north
+node 406
+wire south north
+node 506
+wire south east
+node 507-516
+wire west east
+
+node 708
+include 708serial.ga
+: rx ( sum - )
+    recv18 dup west a! !  -if drop send drop halt ; then  . + rx ;
+: halt
+    halt ;
+: main
+    io b!  2 !b  0 rx

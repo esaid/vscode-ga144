@@ -35,6 +35,7 @@ editor.
 
 ### What's new
 
+- **Audio (not yet in a release).** PCM5102A DAC on the GA144 : sine, and playback of an audio file (mono or stereo) from the SRAM. See "Audio : PCM5102A I2S DAC".
 - **SRAM tests (1.22.0).** Address lines, whole memory and speed of the external SRAM, compared with the PSRAM. See "External SRAM : test and speed".
 - **ISSI IS25WP128 flash (1.21.1).** Recognised by `ga144_flash.py` (16 MB), and a clearer message when a full flash
   image is given to **Flash**.
@@ -535,6 +536,46 @@ levels are the same on the board as in the simulation of `source_python/gen_spec
 which writes the program.
 
     python ga144_spectre.py COM12 examples/spectre_.ga
+
+## Audio : PCM5102A I2S DAC
+
+A PCM5102A module plays sound from the GA144 (kit with the external SRAM). Wiring diagram :
+[documentation/pcm5102a_cablage.pdf](documentation/pcm5102a_cablage.pdf)
+(drawn by `python source_python/schema_pcm5102a.py`, needs matplotlib).
+
+| GA144 | TXS0108E (1.8 V to 3.3 V) | PCM5102A module |
+|-------|---------------------------|-----------------|
+| pin 52 (317.17) | A1 -> B1 | BCK |
+| pin 60 (517.17) | A2 -> B2 | DIN |
+| pin 51 (217.17), 100 ohm in series | A3 -> B3 | LCK |
+
+- **The module pins are SCK, BCK, DIN, LCK, GND, VIN** : DIN comes before LCK. Swapping them gives silence.
+- The sample clock comes from outside : 6 MHz from the CBUS3 pin of an FT232RL (set to CLK6 with FT_PROG,
+  VCCIO **1.8 V**) into pin 59 (417.17). BCK = 3 MHz, LCK = 46.875 kHz.
+- Module : SCK solder jumper closed (the DAC makes its clock from BCK), H1L = L, H2L = L, H3L (XSMT) = H,
+  H4L (FMT) = L. TXS0108E : VA and OE = 1.8 V, VB = 3.3 V (pin A3V3 of the module).
+- The outputs are line outputs : headphones work, at a low level.
+
+| program | what it does | state |
+|---------|--------------|-------|
+| `clk417.ga` (`source_python/clk417.py`) | measures the clock on 417.17 | 6.002 MHz (serial) |
+| `i2sclk.ga` (`source_python/i2sclk.py`) | BCK and LCK only, measures LCK | 46.89 kHz (serial) |
+| `i2ssine.ga` `i2ssine2m.ga` | sine, BCK 3 MHz (977 Hz) or 2 MHz (651 Hz), same script with the name | OK (user) |
+| `sramplay.ga` (`source_python/sramplay.py`) | plays a clip stored in the SRAM | OK (user), mono and stereo |
+
+### Play an audio file
+
+```
+python source_python/sramplay.py COM14 file.mp3            # stereo, up to 11 s
+python source_python/sramplay.py COM14 file.mp3 --mono     # mono, up to 22 s
+    [--start S] [--seconds S] [--peak DB] [--keep S]
+```
+
+The PC reads the file (WAV directly, other formats with `ffmpeg`), resamples it to 46875 Hz, normalises it
+(-12 dBFS by default), sends it to the SRAM through node 708, and the chip plays it in a loop. Needs `numpy`,
+`pyserial` and `ga_tools`, and J26 in (serial boot). Loading the whole SRAM takes about 70 s at 460800 baud ;
+the script checks a sum of the words received by the chip and tries again if it differs (921600 baud gave
+wrong sums). The clip is lost when the script stops or the power is cut.
 
 ## Flash : store a program in the SPI flash (start at power-up)
 

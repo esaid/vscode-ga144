@@ -1,0 +1,81 @@
+\ Same as i2ssine.ga with BCK = 2 MHz ( 3 periods of the 6 MHz ).
+\ I2S sine for a PCM5102A, clocked by an external 6 MHz on 417.17 ( see
+\ i2sclk.ga for the clocks ).
+\   BCK = 317.17 ( pin 52 )   2 MHz, low 2/3 of the period
+\   LCK = 217.17 ( pin 51 )   31.25 kHz, low = left channel
+\   DIN = 517.17 ( pin 60 )   18 bit samples, MSB one BCK after LCK changes,
+\                             the rest of the 32 bit slot is 0
+\ Sine of 651 Hz ( 48 samples ), 1/8 of full scale, same on both channels.
+\ Run with :  python source_python/i2sclk.py COM14 i2ssine2m --keep 600
+\
+\ node 417 : follows the 6 MHz, gives BCK to 317 and one tick per BCK to 517.
+\ node 317 : drives BCK, gives LCK to 217.    node 217 : drives LCK.
+\ node 516 : the sine table.                  node 517 : drives DIN.
+\ Markers for the PC : 417 -> 416 ... 408 -> 508 -> 608 -> 708.
+
+node 417
+: edge ( - )   \ one period of the 6 MHz : wait for high, then for low
+    left a!  0x10000 !b @ drop  0x10800 !b @ drop ;
+: bck ( - )    \ one BCK period = three periods of the input
+    edge south a! 0x20000 !  north a! !     \ BCK low, then tick for DIN
+    edge edge south a! 0x30000 ! ;          \ BCK high : DIN is sampled
+: main
+    io b!  0x10000 !b
+    500 for 262143 for unext next          \ let the whole chip load
+: run
+    16383 for 63 for bck next next
+    west a! 1 !  run ;
+
+node 317
+: half ( lck - )   \ first period : BCK low, then the level of LCK
+    @ !b  south a! !  north a!  @ !b
+    30 for @ !b @ !b next ;                \ the 31 other periods
+: main
+    io b!  north a!
+: frame
+    0x20000 half  0x30000 half  frame ;
+
+node 217
+: main
+    io b!  north a!
+: loop
+    @ !b loop ;
+
+node 517   \ A = ticks from node 417, B = io
+: tick ( - )     @ drop ;
+: zero ( - )     tick 0x20000 !b ;
+: bit ( s - 2s ) tick -if 0x30000 !b 2* ; then 0x20000 !b 2* ;
+: chan ( s - )   zero  17 for bit next drop  12 for zero next ;
+: main
+    io b!  south a!  0
+: run ( s - )    \ both channels, then the next sample during the last slot
+    dup chan  chan  west a! @  south a!  run ;
+
+node 516   \ sine table, B = node 517
+, 0x00000 , 0x0085B , 0x01090 , 0x0187E , 0x02000 , 0x026F6
+, 0x02D41 , 0x032C6 , 0x0376D , 0x03B21 , 0x03DD2 , 0x03F74
+, 0x04000 , 0x03F74 , 0x03DD2 , 0x03B21 , 0x0376D , 0x032C6
+, 0x02D41 , 0x026F6 , 0x02000 , 0x0187E , 0x01090 , 0x0085B
+, 0x00000 , 0x3F7A5 , 0x3EF70 , 0x3E782 , 0x3E000 , 0x3D90A
+, 0x3D2BF , 0x3CD3A , 0x3C893 , 0x3C4DF , 0x3C22E , 0x3C08C
+, 0x3C000 , 0x3C08C , 0x3C22E , 0x3C4DF , 0x3C893 , 0x3CD3A
+, 0x3D2BF , 0x3D90A , 0x3E000 , 0x3E782 , 0x3EF70 , 0x3F7A5
+: main
+    east b!
+: period
+    0 a!  47 for @+ !b unext  period ;
+
+\ wires for the markers
+node 409-416
+wire east west
+node 408
+wire east north
+node 508
+wire south north
+node 608
+wire south north
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! south a! relay ;

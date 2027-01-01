@@ -4,7 +4,15 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+### Audio
+- PCM5102A I2S DAC behind a TXS0108E, clocked by an external 6 MHz : `examples/clk417.ga`, `i2sclk.ga`,
+  `i2ssine.ga`, `i2ssine2m.ga` with `source_python/clk417.py` and `i2sclk.py`.
+- `examples/sramplay.ga` + `source_python/sramplay.py` : plays an audio file from the SRAM (stereo 11 s,
+  mono 22 s, 46.875 kHz).
+- Wiring diagram `documentation/pcm5102a_cablage.pdf` (`source_python/schema_pcm5102a.py`).
+
 ### Documentation
+- README : section "Audio : PCM5102A I2S DAC" ; the five audio programs are in the HTML documentation.
 - HTML documentation of the examples (French and English) updated: PSRAM programs and library, SRAM tests,
   `test_serie_100.ga`, `flashwriter.ga`. The old `assembleur_*.ga` listings are no longer included.
 
