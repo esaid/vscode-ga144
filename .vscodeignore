@@ -14,6 +14,7 @@ source_python/**
 !source_python/clk417.py
 !source_python/i2sclk.py
 !source_python/sramplay.py
+!source_python/flashplay.py
 documentation/**
 **/__pycache__/**
 *.vsix

@@ -1,0 +1,66 @@
+{
+ "titre": "flashplay.ga : jouer un morceau depuis la flash SPI",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59). Module PCM5102A derrière un TXS0108E : BCK broche 52, DIN broche 60, LCK broche 51 (voir documentation/pcm5102a_cablage.pdf).",
+ "resume": "Le nœud 705 lit la flash au rythme du DAC, sans SRAM et sans PC. Environ 80 s en stéréo 16 bits à 46,875 kHz sur 16 Mo.",
+ "lancement": "`python source_python/flashplay.py COM14 fichier.mp3` (J26 en place), puis retirer J26 et faire un reset.",
+ "resultat": "Son correct d’un morceau de 54 s en stéréo.",
+ "noeuds": {
+  "417": {
+   "role": "suit les 6 MHz",
+   "code": {
+    "edge": "Attend une période de l’horloge d’entrée (réveil par la broche).",
+    "bck": "Une période de BCK.",
+    "main": "Laisse la puce se charger.",
+    "run": "BCK en continu."
+   }
+  },
+  "317": {
+   "role": "sort BCK, donne LCK",
+   "code": {
+    "half": "Un canal : 32 périodes de BCK, et le niveau de LCK pour le nœud 217.",
+    "main": "Initialise les ports.",
+    "frame": "Les deux canaux, en boucle."
+   }
+  },
+  "217": {
+   "role": "sort LCK",
+   "code": {
+    "main": "Initialise les ports.",
+    "loop": "Recopie le niveau reçu sur la broche."
+   }
+  },
+  "517": {
+   "role": "sort DIN",
+   "code": {
+    "tick": "Attend la période de BCK suivante.",
+    "zero": "Envoie un bit à 0.",
+    "bit": "Envoie le bit de poids fort puis décale.",
+    "chan": "Un canal : un bit de retard (format I2S), 18 bits, puis des zéros.",
+    "get": "Prend l’échantillon suivant pendant les zéros du canal précédent.",
+    "main": "Initialise.",
+    "run": "Voie gauche puis voie droite."
+   }
+  },
+  "605": {
+   "role": "fil vers 517",
+   "code": {}
+  },
+  "505": {
+   "role": "fil vers 517",
+   "code": {}
+  },
+  "506-516": {
+   "role": "fil vers 517",
+   "code": {}
+  },
+  "705": {
+   "role": "lit la flash",
+   "code": {
+    "main": "Initialise les ports et attend que toute la puce soit chargée.",
+    "play": "Envoie la commande de lecture à l’adresse 0x100000.",
+    "more": "Lit un mot de 16 bits, le décale en échantillon de 18 bits et l’envoie ; à la marque 0x8000, recommence au début."
+   }
+  }
+ }
+}

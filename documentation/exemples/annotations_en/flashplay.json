@@ -1,0 +1,66 @@
+{
+ "titre": "flashplay.ga: playing a song from the SPI flash",
+ "categorie": "I2S audio (PCM5102A DAC)",
+ "materiel": "6 MHz 1.8 V clock from an FT232RL (CBUS3 = CLK6) on 417.17 (pin 59). PCM5102A module behind a TXS0108E: BCK pin 52, DIN pin 60, LCK pin 51 (see documentation/pcm5102a_cablage.pdf).",
+ "resume": "Node 705 reads the flash at the pace of the DAC, without SRAM or PC. About 80 s of 16-bit stereo at 46.875 kHz on 16 MB.",
+ "lancement": "`python source_python/flashplay.py COM14 file.mp3` (J26 in), then remove J26 and reset.",
+ "resultat": "Good sound with a 54 s stereo song.",
+ "noeuds": {
+  "417": {
+   "role": "follows the 6 MHz",
+   "code": {
+    "edge": "Waits for one period of the input clock (pin wake-up).",
+    "bck": "One BCK period.",
+    "main": "Lets the chip load.",
+    "run": "BCK forever."
+   }
+  },
+  "317": {
+   "role": "drives BCK, gives LCK",
+   "code": {
+    "half": "One channel: 32 BCK periods, and the LCK level for node 217.",
+    "main": "Sets up the ports.",
+    "frame": "Both channels, forever."
+   }
+  },
+  "217": {
+   "role": "drives LCK",
+   "code": {
+    "main": "Sets up the ports.",
+    "loop": "Copies the received level to the pin."
+   }
+  },
+  "517": {
+   "role": "drives DIN",
+   "code": {
+    "tick": "Waits for the next BCK period.",
+    "zero": "Sends a 0 bit.",
+    "bit": "Sends the top bit, then shifts.",
+    "chan": "One channel: one bit of delay (I2S format), 18 bits, then zeros.",
+    "get": "Takes the next sample during the zeros of the previous slot.",
+    "main": "Sets up.",
+    "run": "Left channel, then right channel."
+   }
+  },
+  "605": {
+   "role": "wire towards 517",
+   "code": {}
+  },
+  "505": {
+   "role": "wire towards 517",
+   "code": {}
+  },
+  "506-516": {
+   "role": "wire towards 517",
+   "code": {}
+  },
+  "705": {
+   "role": "reads the flash",
+   "code": {
+    "main": "Sets up the ports and waits until the whole chip is loaded.",
+    "play": "Sends the read command at address 0x100000.",
+    "more": "Reads a 16-bit word, shifts it to an 18-bit sample and sends it; at the 0x8000 mark, starts again."
+   }
+  }
+ }
+}

@@ -1,0 +1,69 @@
+\ Play audio stored in the SPI flash on a PCM5102A, without a PC.
+\ Clocks and DAC as in sramplay.ga. Node 705 reads the flash as the sound is
+\ played : one read command, then one 16 bit word (big endian) per sample.
+\ The audio starts at 0x100000 and ends with the word 0x8000, then it starts
+\ again. Words : left, right, left, right... (--mono : one per frame).
+\
+\ Written with :  python source_python/flashplay.py COM14 file.mp3
+\ Path of the samples : 705 -> 605 505 506 ... 516 -> 517 -> DIN.
+require spi
+
+\ node 417 : follows the 6 MHz, gives BCK to 317 and one tick per BCK to 517.
+node 417
+: edge ( - )   \ one period of the 6 MHz : wait for high, then for low
+    left a!  0x10000 !b @ drop  0x10800 !b @ drop ;
+: bck ( - )    \ one BCK period = two periods of the input
+    edge south a! 0x20000 !  north a! !     \ BCK low, then tick for DIN
+    edge south a! 0x30000 ! ;               \ BCK high : DIN is sampled
+: main
+    io b!  0x10000 !b
+    500 for 262143 for unext next           \ let the whole chip load
+: run
+    63 for bck next  run ;
+
+node 317
+: half ( lck - )   \ first period : BCK low, then the level of LCK
+    @ !b  south a! !  north a!  @ !b
+    30 for @ !b @ !b next ;                 \ the 31 other periods
+: main
+    io b!  north a!
+: frame
+    0x20000 half  0x30000 half  frame ;
+
+node 217
+: main
+    io b!  north a!
+: loop
+    @ !b loop ;
+
+node 517   \ A = ticks from node 417, B = io
+: tick ( - )     @ drop ;
+: zero ( - )     tick 0x20000 !b ;
+: bit ( s - 2s ) tick -if 0x30000 !b 2* ; then 0x20000 !b 2* ;
+: chan ( s - )   zero  17 for bit next drop  12 for zero next ;
+: get ( - s )    \ next sample, taken during the zeros of the previous slot
+    west a! @  south a! ;
+: main
+    io b!  south a!
+: run
+    get chan  get chan  run ;
+
+\ wires of the samples
+node 605
+wire north south
+node 505
+wire north east
+node 506-516
+wire west east
+
+\ node 705 must be the last node, the library words are appended here
+node 705
+: main
+    io b!  south a!  5
+    500 for 262143 for unext next           \ let the whole chip load
+: play ( d - d )
+    0x10 0 spi.read
+: more ( d - d )
+    0  15 for rbit ibit - next  2* 2*       \ 16 bits, then 18 bit sample
+    dup 0x20000 or if drop ! more ; then    \ 0x8000 : end of the sound
+    drop drop spi.stop play ;

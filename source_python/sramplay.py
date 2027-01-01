@@ -73,6 +73,27 @@ def resample(x, rate, out_rate=RATE, half=16):
     return out
 
 
+def prepare(args, max_samples=MAX_SAMPLES):
+    """Samples (frames, 1 or 2) at RATE, normalised, values -32767..32767."""
+    x, rate = read_audio(args.file)
+    x = x[int(args.start * rate):]
+    if args.seconds:
+        x = x[:int(args.seconds * rate)]
+    if args.mono:
+        x = x.mean(axis=1, keepdims=True)
+    frames = max_samples // x.shape[1]
+    x = x[:int(frames * rate / RATE) + 1]
+    x = np.stack([resample(c, rate)[:frames] for c in x.T], axis=1)
+    if not len(x) or not np.abs(x).max():
+        sys.exit('nothing to play (empty or silent)')
+    x = x - x.mean(axis=0)
+    x *= 32767 * 10 ** (min(args.peak, 0) / 20) / np.abs(x).max()
+    fade = min(len(x) // 2, 480)            # 10 ms, no click at the loop
+    x[:fade] *= np.linspace(0, 1, fade)[:, None]
+    x[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    return x
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -86,22 +107,7 @@ def main():
     p.add_argument('--keep', type=float, default=3600)
     args = p.parse_args()
 
-    x, rate = read_audio(args.file)
-    x = x[int(args.start * rate):]
-    if args.seconds:
-        x = x[:int(args.seconds * rate)]
-    if args.mono:
-        x = x.mean(axis=1, keepdims=True)
-    frames = MAX_SAMPLES // x.shape[1]
-    x = x[:int(frames * rate / RATE) + 1]
-    x = np.stack([resample(c, rate)[:frames] for c in x.T], axis=1)
-    if not len(x) or not np.abs(x).max():
-        sys.exit('nothing to play (empty or silent)')
-    x = x - x.mean(axis=0)
-    x *= 32767 * 10 ** (min(args.peak, 0) / 20) / np.abs(x).max()
-    fade = min(len(x) // 2, 480)            # 10 ms, no click at the loop
-    x[:fade] *= np.linspace(0, 1, fade)[:, None]
-    x[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    x = prepare(args)
     words = (np.clip(np.round(x.ravel()), -32767, 32767).astype(np.int32) & 0xFFFF).tolist()
     words += [0x8000, 0x20000]
     data = b''.join(map(ga144_terminal.encode18, words))

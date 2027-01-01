@@ -35,6 +35,7 @@ editor.
 
 ### What's new
 
+- **Audio from the flash (not yet in a release).** The kit plays a song stored in its SPI flash, without a PC. See "Play from the SPI flash, without the PC".
 - **Audio (1.23.0).** PCM5102A DAC on the GA144 : sine, and playback of an audio file (mono or stereo) from the SRAM. See "Audio : PCM5102A I2S DAC".
 - **SRAM tests (1.22.0).** Address lines, whole memory and speed of the external SRAM, compared with the PSRAM. See "External SRAM : test and speed".
 - **ISSI IS25WP128 flash (1.21.1).** Recognised by `ga144_flash.py` (16 MB), and a clearer message when a full flash
@@ -576,6 +577,19 @@ The PC reads the file (WAV directly, other formats with `ffmpeg`), resamples it 
 `pyserial` and `ga_tools`, and J26 in (serial boot). Loading the whole SRAM takes about 70 s at 460800 baud ;
 the script checks a sum of the words received by the chip and tries again if it differs (921600 baud gave
 wrong sums). The clip is lost when the script stops or the power is cut.
+
+### Play from the SPI flash, without the PC
+
+```
+python source_python/flashplay.py COM14 file.mp3            # stereo
+    [--mono] [--start S] [--seconds S] [--peak DB]
+```
+
+J26 in to write ; then remove J26 and reset, or power the board : the sound plays in a loop. Node 705 reads
+the flash as the sound is played (`examples/flashplay.ga`), without the SRAM. The player is at address 0 and
+the sound at 1 MB : **what was there is erased** (save it first with `ga144_flash.py <port> save` if needed).
+On the 16 MB flash of this kit : about 80 s in stereo, 160 s with `--mono`. Tried with a 54 s stereo file.
+The 6 MHz clock of the FT232RL is still needed ; it is there too when the board is fed by a USB charger.
 
 ## Flash : store a program in the SPI flash (start at power-up)
 
