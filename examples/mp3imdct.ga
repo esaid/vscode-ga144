@@ -1,0 +1,84 @@
+\ IMDCT of a long block, written by source_python/mp3/imdct_test.py
+\ path in : 708 -> 608 -> 607 , out : 507 -> 508 509 609 709 -> 708
+node 608
+wire north west
+node 508
+wire west east
+node 509
+wire west north
+node 609
+wire south north
+node 709
+wire south west
+
+node 607
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: load east b! 0 a! 17 for @b !+ unext ;
+: replay west b! 17 for 0 a! 17 for @+ !b unext next ;
+: go load replay go ;
+: main go
+
+node 604
+\ n = (2p+19)(2m+1) mod 144 , p = 0..8 then 18..26 , m = 0..17
+: wrap ( n - n ) -144 over . + -if drop ; then push drop pop ;
+: row ( p - ) 2* 19 . + dup 2* over
+  17 for dup !b over . + wrap next drop drop drop ;
+: rows ( p - ) 8 for dup row 1 . + next drop ;
+: go 0 rows 18 rows go ;
+: main east b! go
+
+node 605
+\ cos( n pi / 72 ), n = 0..36
+, 131071 , 130947 , 130573 , 129951 , 129081 , 127965 , 126606 , 125006 , 123167 , 121095 , 118792 , 116262 , 113512 , 110545 , 107368 , 103986 , 100407 , 96636 , 92682 , 88551 , 84251 , 79792 , 75180 , 70425 , 65536 , 60522 , 55393 , 50159 , 44829 , 39414 , 33924 , 28369 , 22760 , 17108 , 11424 , 5717 , 0
+\ -if runs its block when T is negative
+: fold ( n - n ) dup -73 . + -if drop ; then drop - 145 . + ;
+: cosn ( n - c ) fold dup -37 . + -if drop a! @ ; then drop - 73 . + a! @ - 1 . + ;
+: go west b! @b cosn east b! !b go ;
+: main go
+
+node 606
+\ 0x10000 in the low word rounds the >> 17
+: step ( h l - h l )
+  @b west a! @ a! 16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or clc +d ;
+: pack ( h l - x ) -if drop 2* 1 . + ; then drop 2* ;
+: go 0 0x10000 17 for step next pack south a! ! go ;
+: main east b! go
++cy
+: cy.pad ;
+: +d +d.cy ;
+: +d.cy a! push a . + a! pop . + a ;
+: clc clc.cy ;
+: clc.cy dup dup or dup + drop ;
+-cy
+
+node 506
+\ y[0..8] = p 0..8 , y[9..17] = p 18..26 ; the others by symmetry
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: put ( a - a ) dup a! @ !b ;
+: neg ( a - a ) dup a! @ - 1 . + !b ;
+: go north b! 0 a! 17 for @b !+ unext east b!
+  0 8 for put 1 . + next drop
+  8 8 for neg -1 . + next drop
+  9 8 for put 1 . + next drop
+  17 8 for put -1 . + next drop go ;
+: main go
+
+node 507
+\ window of a normal block, the product rounded : (x*w + 0x10000) >> 17
+, 5717 , 17108 , 28369 , 39414 , 50159 , 60522 , 70425 , 79792 , 88551 , 96636 , 103986 , 110545 , 116262 , 121095 , 125006 , 127965 , 129951 , 130947
+: one ( p - p )
+  @b over a! @ a! 16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or
+  15 for 2/ unext 3 and 1 . + 2/ over 2* . + push drop pop
+  east a! ! ;
+\ symmetric window : up then down
+: go 0 17 for one 1 . + next drop 17 17 for one -1 . + next drop go ;
+: main west b! go
+
+node 708
+include 708serial.ga
+: feed 17 for 0 south a! ! next 35 for east a! @ drop next ;
+: halt halt ;
+: main io b! 500 for 262143 for unext next
+  1 send drop 4999 for feed next 2 send drop halt

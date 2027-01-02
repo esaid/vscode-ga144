@@ -1,0 +1,181 @@
+\ MP3 stereo and alias reduction, written by source_python/mp3/stereo_chip.py
+
+\ ---- 105 : splits the lines for the SRAM, then the addresses to read
+\ RAM : the two headers
+node 105
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: split ( w - ) dup 0xFFFF and ! 15 for 2/ unext 3 and ! ;
+: long 0 575 for dup !b 2 . + next drop ;
+: short south a! 0 ! 575 for @ !b next ;
+: chan ( r - ) dup a! 4 for @+ !b unext 4 . + a! @ if drop long ; then drop short ;
+: go west b! 0 a! 9 for @b !+ unext
+  east a! 1151 for @b split next
+  east b! 0 chan 5 chan go ;
+: main go
+
+\ ---- 005 : addresses of a short block. RAM : words of a band (2 * width)
+node 5
+, 8 , 8 , 8 , 8 , 12 , 16 , 20 , 24 , 28 , 36 , 44 , 60 , 112
+: trio ( w a - w a ) dup !b over . + dup !b over . + dup !b
+  - over . + over . + - 2 . + ;
+: band ( w a - a ) over 2/ -1 . + for trio next over . + over . + push drop pop ;
+: short 0 0 12 for push dup a! @ pop band push 1 . + pop next drop drop ;
+: go @b drop short go ;
+: main north b! go
+
+\ ---- 106 : SRAM master
+node 106
+: rd ( a - w ) 0 !b !b @b ;
+: wr ( w a - ) 0x3FFFF !b - !b !b ;
+: store west a! 0 2303 for @ over wr 1 . + next drop ;
+: line west a! @ north a!
+  dup rd ! 1 . + dup rd ! 1151 . + dup rd ! 1 . + rd ! ;
+: chan 4 for west a! @ north a! ! next 575 for line next ;
+: go store chan chan go ;
+: main east b! go
+
+include sram.ga
+include sram-minimal-master.ga
+
+\ ---- 206 : MS. RAM : m1 mask, sign, sign and 1, m0 mask
+node 206
+, 0 , 0 , 0 , 0
+: val ( - w ) @ 0xFFFF and @ 3 and 15 for 2* unext . + ;
+: sat ( a b - s )
+  over over or -if drop . + ; then drop
+  over . + over over or -if drop drop -if drop 0x20001 ; then drop 0x1FFFF ; then
+  drop push drop pop ;
+: fix ( s - s ) dup 0x20000 or if drop ; then drop drop 0x20001 ;
+: one south a! val val
+  0 a! @+ and @+ or @+ . + push @+ and pop sat fix !b ;
+: head 0 3 for south a! @ over a! ! 1 . + next drop south a! @ !b ;
+: go head 575 for one next go ;
+: main north b! go
+
+\ ---- 306 : puts the lines of the two sides of each edge together
+\ RAM : 0..7 low side
+node 306
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: in ( - x ) south a! @ ;
+: pass ( n - ) for in !b next ;
+: hold 0 7 for in over a! ! 1 . + next drop ;
+: fly 7 for
+    pop dup push a! @ in                     \ loop counter : index in the buffer
+    west a! over ! dup !  north a! ! !
+    west a! @ !b  north a! @ !b
+    next ;
+: long 9 pass hold 30 for fly 1 pass hold next 0 a! 7 for @+ !b unext ;
+: go in dup !b if drop long go ; then drop 575 pass go ;
+: main east b! go
+
+\ ---- 307 : the two sides of an edge come interleaved. RAM : 16 lines
+node 307
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: in ( - x ) west a! @ ;
+: pass ( n - ) for in !b next ;
+: edge 7 7 for
+    in over a! !
+    in over - 16 . + a! !
+    -1 . + next drop 0 a! 15 for @+ !b unext ;
+: long 9 pass 30 for edge 1 pass next 7 pass ;
+: chan in if drop long ; then drop 575 pass ;
+: go chan go ;
+: main east b! go
+
+node 305
+: mac ( h l x c - h l )
+  a! 16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or clc +d ;
+: coef ( - c ) south a! @ ;
+: pack ( h l - x )
+  over 0x10000 . + -if drop drop -if drop 0x20001 ; then drop 0x1FFFF ; then drop
+  -if drop 2* 1 . + ; then drop 2* ;
+: fix ( s - s ) dup 0x20000 or if drop ; then drop drop 0x20001 ;
+: go 0 0x10000 @b @b push coef mac pop coef mac pack fix !b go ;
++cy
+: cy.pad ;
+: +d +d.cy ;
+: +d.cy a! push a . + a! pop . + a ;
+: clc clc.cy ;
+: clc.cy dup dup or dup + drop ;
+-cy
+: main east b! go
+
+node 406
+: mac ( h l x c - h l )
+  a! 16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or clc +d ;
+: coef ( - c ) east a! @ ;
+: pack ( h l - x )
+  over 0x10000 . + -if drop drop -if drop 0x20001 ; then drop 0x1FFFF ; then drop
+  -if drop 2* 1 . + ; then drop 2* ;
+: fix ( s - s ) dup 0x20000 or if drop ; then drop drop 0x20001 ;
+: go 0 0x10000 @b @b push coef mac pop coef mac pack fix !b go ;
++cy
+: cy.pad ;
+: +d +d.cy ;
+: +d.cy a! push a . + a! pop . + a ;
+: clc clc.cy ;
+: clc.cy dup dup or dup + drop ;
+-cy
+: main south b! go
+
+\ their coefficients, sent in a loop
+node 205
+, 112393 , 67436 , 115572 , 61831 , 124470 , 41075 , 128885 , 23844 , 130485 , 12396 , 130962 , 5369 , 131059 , 1861 , 131071 , 485
+: go 0 a! 15 for @+ !b unext go ;
+: main north b! go
+
+node 407
+, 112393 , -67436 , 115572 , -61831 , 124470 , -41075 , 128885 , -23844 , 130485 , -12396 , 130962 , -5369 , 131059 , -1861 , 131071 , -485
+: go 0 a! 15 for @+ !b unext go ;
+: main west b! go
+
+node 707
+wire east west
+
+node 706
+wire east west
+
+node 705
+wire east west
+
+node 704
+wire east south
+
+node 604
+wire north south
+
+node 504
+wire north south
+
+node 404
+wire north south
+
+node 304
+wire north south
+
+node 204
+wire north south
+
+node 104
+wire north east
+
+node 308
+wire west north
+
+node 408
+wire south north
+
+node 508
+wire south north
+
+node 608
+wire south north
+
+node 708
+include 708serial.ga
+: recv18 ( - w ) dup 18ibits drop push drop pop ;
+: run 1161 for recv18 west a! ! next
+  1151 for south a! @ send drop next run ;
+: main io b! 2 !b run

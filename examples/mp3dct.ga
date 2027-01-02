@@ -1,0 +1,56 @@
+\ DCT-32 of the MP3 synthesis, written by source_python/mp3/dct_test.py
+\ x[m] = ( sum cos(m(2k+1)pi/64) s[k] ) >> 17 , even rows use s[k]+s[31-k],
+\ odd rows s[k]-s[31-k] , 16 products per row.
+require maths
+
+node 708
+include 708serial.ga
+: all 31 for @ send drop next ;
+: skip 9 for 31999 for @ drop next next ;
+: stop stop ;
+: main io b! south a! all 1 send drop skip 2 send drop stop
+
+node 605
+\ the 32 inputs, sent as pairs s[k] s[31-k]
+, 24510 , -564 , 261 , -92 , 8 , 232 , -6 , -1 , 8 , 42 , -108 , 145 , 353 , -221 , -326 , 36 , 184 , -18 , 99 , -53 , -9 , -4 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0
+: pairs 0 15 for dup a! @ !b dup 31 or a! @ !b 1 . + next drop ;
+: go pairs go ;
+: main 500 for 262143 for unext next east b! go
+
+node 606
+\ sends the 16 sums, keeps the 16 differences, then sends them
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: fold 0 a! 15 for west b! @b @b over over - 1 . + . + !+ . + east b! !b next ;
+: go fold 0 a! 15 for @+ !b unext go ;
+: main 500 for 262143 for unext next go
+
+node 607
+\ the 32 folded values
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: load 0 a! 31 for @b !+ unext ;
+: rows 15 for 0 a! 15 for @+ !b unext 16 a! 15 for @+ !b unext next ;
+: go west b! load east b! rows go ;
+: main 500 for 262143 for unext next go
+
+node 609
+\ cos( n pi / 64 ), n = 0..32, 1.0 = 131071
+, 131071 , 130914 , 130441 , 129653 , 128553 , 127144 , 125428 , 123410 , 121095 , 118488 , 115595 , 112424 , 108982 , 105278 , 101320 , 97118 , 92682 , 88023 , 83151 , 78079 , 72820 , 67384 , 61787 , 56041 , 50159 , 44157 , 38048 , 31848 , 25571 , 19232 , 12847 , 6431 , 0
+\ -if runs its block when T is negative
+: fold ( n - n ) dup -65 . + -if drop ; then drop - 129 . + ;
+: cosn ( n - c ) fold dup -33 . + -if drop a! @ ; then drop - 65 . + a! @ - 1 . + ;
+: go east b! @b cosn west b! !b go ;
+: main go
+
+node 610
+\ the indexes m(2k+1) mod 128 of the 32 rows
+: row ( m - ) dup 2* over 15 for dup !b over . + 0x7F and next drop drop drop ;
+: go 0 31 for dup row 1 . + next drop go ;
+: main 500 for 262143 for unext next west b! go
+
+node 608
+: step ( h l - h l )
+  @b east a! @ a! 16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or clc +d ;
+: pack ( h l - x ) -if drop 2* 1 . + ; then drop 2* ;
+: go 0 0 15 for step next pack north a! ! go ;
+: main west b! go

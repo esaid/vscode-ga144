@@ -1,0 +1,286 @@
+\ Window of the MP3 synthesis, written by source_python/mp3/window_test.py
+require maths
+
+node 607
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 6 for @ !b unext ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 606
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: go shift west a! 223 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 605
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 5 for @ !b unext ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 604
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: go shift west a! 191 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 603
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 4 for @ !b unext ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 602
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: go shift west a! 159 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 601
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 3 for @ !b unext ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 600
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift north b! 0 a! 15 for @+ !b unext east b! 0 a! 15 for @b !+ unext ;
+: go shift north a! 127 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 700
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 15 for @+ !b unext south b! 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b east a! 2 for @ !b unext ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next south b! go
+
+node 701
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 15 for @+ !b unext west b! 0 a! 15 for @b !+ unext ;
+: go shift east a! 95 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 702
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 15 for @+ !b unext west b! 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b east a! 1 for @ !b unext ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next west b! go
+
+node 703
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 15 for @+ !b unext west b! 0 a! 15 for @b !+ unext ;
+: go shift east a! 63 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 704
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 15 for @+ !b unext west b! 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b east a! 0 for @ !b unext ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next west b! go
+
+node 705
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 15 for @+ !b unext west b! 0 a! 15 for @b !+ unext ;
+: go shift east a! 31 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 706
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift 0 a! 15 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b ;
+: go shift 0 15 for one 1 . + next drop 0 one drop 15 14 for one -1 . + next drop go ;
+: main 500 for 262143 for unext next west b! go
+
+node 508
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext north b! 0 a! 16 for @b !+ unext ;
+: go shift west a! 255 for @ !b unext go ;
+: main 500 for 262143 for unext next north b! go
+
+node 507
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 6 for @ !b unext ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 506
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: go shift west a! 223 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 505
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 5 for @ !b unext ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 504
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: go shift west a! 191 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 503
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 4 for @ !b unext ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 502
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: go shift west a! 159 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 501
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift west b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b west a! 3 for @ !b unext ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next east b! go
+
+node 500
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift south b! 0 a! 16 for @+ !b unext east b! 0 a! 16 for @b !+ unext ;
+: go shift south a! 127 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 400
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 16 for @+ !b unext north b! 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b east a! 2 for @ !b unext ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next north b! go
+
+node 401
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 16 for @+ !b unext west b! 0 a! 16 for @b !+ unext ;
+: go shift east a! 95 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 402
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 16 for @+ !b unext west b! 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b east a! 1 for @ !b unext ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next west b! go
+
+node 403
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 16 for @+ !b unext west b! 0 a! 16 for @b !+ unext ;
+: go shift east a! 63 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 404
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 16 for @+ !b unext west b! 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b east a! 0 for @ !b unext ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next west b! go
+
+node 405
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift east b! 0 a! 16 for @+ !b unext west b! 0 a! 16 for @b !+ unext ;
+: go shift east a! 31 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 406
+, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 
+: shift 0 a! 16 for @b !+ unext ;
+: one ( p - p ) dup a! @ !b ;
+: go shift 16 16 for one -1 . + next drop 1 14 for one 1 . + next drop go ;
+: main 500 for 262143 for unext next west b! go
+
+node 609
+, 0 , 29 , 213 , 459 , 2037 , 5153 , 6574 , 37489 , 75038 , -37489 , 6574 , -5153 , 2037 , -459 , 213 , -29 , -1 , 31 , 218 , 519 , 2000 , 5517 , 5959 , 39336 , 74992 , -35640 , 7134 , -4788 , 2063 , -401 , 208 , -26 , -1 , 35 , 222 , 581 , 1952 , 5879 , 5288 , 41176 , 74856 , -33791 , 7640 , -4425 , 2080 , -347
+: go 0 a! 45 for @+ !b unext east a! 465 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 610
+, 202 , -24 , -1 , 38 , 225 , 645 , 1893 , 6237 , 4561 , 43006 , 74630 , -31947 , 8092 , -4063 , 2087 , -294 , 196 , -21 , -1 , 41 , 227 , 711 , 1822 , 6589 , 3776 , 44821 , 74313 , -30112 , 8492 , -3705 , 2085 , -244 , 190 , -19 , -1 , 45 , 228 , 779 , 1739 , 6935 , 2935 , 46617 , 73908 , -28289 , 8840 , -3351
+: go 0 a! 45 for @+ !b unext east a! 419 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 611
+, 2075 , -197 , 183 , -17 , -1 , 49 , 228 , 848 , 1644 , 7271 , 2037 , 48390 , 73415 , -26482 , 9139 , -3004 , 2057 , -153 , 176 , -16 , -2 , 53 , 227 , 919 , 1535 , 7597 , 1082 , 50137 , 72835 , -24694 , 9389 , -2663 , 2032 , -111 , 169 , -14 , -2 , 58 , 224 , 991 , 1414 , 7910 , 70 , 51853 , 72169 , -22929
+: go 0 a! 45 for @+ !b unext east a! 373 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 612
+, 9592 , -2330 , 2001 , -72 , 161 , -13 , -2 , 63 , 221 , 1064 , 1280 , 8209 , -998 , 53534 , 71420 , -21189 , 9750 , -2006 , 1962 , -36 , 154 , -11 , -2 , 68 , 215 , 1137 , 1131 , 8491 , -2122 , 55178 , 70590 , -19478 , 9863 , -1692 , 1919 , -2 , 147 , -10 , -3 , 73 , 208 , 1210 , 970 , 8755 , -3300 , 56778
+: go 0 a! 45 for @+ !b unext east a! 327 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 613
+, 69679 , -17799 , 9935 , -1388 , 1870 , 29 , 139 , -9 , -3 , 79 , 200 , 1283 , 794 , 8998 , -4533 , 58333 , 68692 , -16155 , 9966 , -1095 , 1817 , 57 , 132 , -8 , -4 , 85 , 189 , 1356 , 605 , 9219 , -5818 , 59838 , 67629 , -14548 , 9959 , -814 , 1759 , 83 , 125 , -7 , -4 , 91 , 177 , 1428 , 402 , 9416
+: go 0 a! 45 for @+ !b unext east a! 281 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 614
+, -7154 , 61289 , 66494 , -12980 , 9916 , -545 , 1698 , 106 , 117 , -7 , -5 , 97 , 163 , 1498 , 185 , 9585 , -8540 , 62684 , 65290 , -11455 , 9838 , -288 , 1634 , 127 , 111 , -6 , 0 , 104 , 0 , 1567 , 0 , 9727 , 0 , 64019 , 0 , -9975 , 0 , -45 , 0 , 146 , 0 , -5 , 6 , 111 , -127 , 1634
+: go 0 a! 45 for @+ !b unext east a! 235 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 615
+, 288 , 9838 , 11455 , 65290 , -62684 , -8540 , -9585 , 185 , -1498 , 163 , -97 , -5 , 7 , 117 , -106 , 1698 , 545 , 9916 , 12980 , 66494 , -61289 , -7154 , -9416 , 402 , -1428 , 177 , -91 , -4 , 7 , 125 , -83 , 1759 , 814 , 9959 , 14548 , 67629 , -59838 , -5818 , -9219 , 605 , -1356 , 189 , -85 , -4 , 8 , 132
+: go 0 a! 45 for @+ !b unext east a! 189 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 616
+, -57 , 1817 , 1095 , 9966 , 16155 , 68692 , -58333 , -4533 , -8998 , 794 , -1283 , 200 , -79 , -3 , 9 , 139 , -29 , 1870 , 1388 , 9935 , 17799 , 69679 , -56778 , -3300 , -8755 , 970 , -1210 , 208 , -73 , -3 , 10 , 147 , 2 , 1919 , 1692 , 9863 , 19478 , 70590 , -55178 , -2122 , -8491 , 1131 , -1137 , 215 , -68 , -2
+: go 0 a! 45 for @+ !b unext east a! 143 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 617
+, 11 , 154 , 36 , 1962 , 2006 , 9750 , 21189 , 71420 , -53534 , -998 , -8209 , 1280 , -1064 , 221 , -63 , -2 , 13 , 161 , 72 , 2001 , 2330 , 9592 , 22929 , 72169 , -51853 , 70 , -7910 , 1414 , -991 , 224 , -58 , -2 , 14 , 169 , 111 , 2032 , 2663 , 9389 , 24694 , 72835 , -50137 , 1082 , -7597 , 1535 , -919 , 227
+: go 0 a! 45 for @+ !b unext south a! 97 for @ !b unext go ;
+: main 500 for 262143 for unext next west b! go
+
+node 517
+, -53 , -2 , 16 , 176 , 153 , 2057 , 3004 , 9139 , 26482 , 73415 , -48390 , 2037 , -7271 , 1644 , -848 , 228 , -49 , -1 , 17 , 183 , 197 , 2075 , 3351 , 8840 , 28289 , 73908 , -46617 , 2935 , -6935 , 1739 , -779 , 228 , -45 , -1 , 19 , 190 , 244 , 2085 , 3705 , 8492 , 30112 , 74313 , -44821 , 3776 , -6589 , 1822
+: go 0 a! 45 for @+ !b unext west a! 51 for @ !b unext go ;
+: main 500 for 262143 for unext next north b! go
+
+node 516
+, -711 , 227 , -41 , -1 , 21 , 196 , 294 , 2087 , 4063 , 8092 , 31947 , 74630 , -43006 , 4561 , -6237 , 1893 , -645 , 225 , -38 , -1 , 24 , 202 , 347 , 2080 , 4425 , 7640 , 33791 , 74856 , -41176 , 5288 , -5879 , 1952 , -581 , 222 , -35 , -1 , 26 , 208 , 401 , 2063 , 4788 , 7134 , 35640 , 74992 , -39336 , 5959
+: go 0 a! 45 for @+ !b unext west a! 5 for @ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 515
+, -5517 , 2000 , -519 , 218 , -31 , -1
+: go 0 a! 5 for @+ !b unext go ;
+: main 500 for 262143 for unext next east b! go
+
+node 708
+include 708serial.ga
+: recv18 ( - w ) dup 18ibits drop push drop pop ;
+: frame 31 for recv18 south a! ! next 31 for south a! @ send drop next ;
+: run frame run ;
+: main io b! 2 !b run
+
+node 608
+: mac ( h l x - h l ) east a! @ a! 16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or clc +d ;
+\ one value of the upper line, one of the lower line
+: pair ( h l - h l ) @b mac south a! @ mac ;
+\ bits 16 to 33 of the 36 bit sum
+: pack ( h l - x ) 15 for 2/ unext 3 and over 2* 2* . + push drop pop ;
+\ X[0..16] to the lower line, X[16..31] to the upper one
+: low south b! ;
+: upp west b! ;
+: input north a! low 15 for @ !b next @ dup !b upp !b 14 for @ !b next ;
+: outputs 31 for 0 0 7 for pair next pack north a! ! next ;
+: go input outputs go ;
+: main go

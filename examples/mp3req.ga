@@ -1,0 +1,153 @@
+\ MP3 requantization, written by source_python/mp3/requant_chip.py
+
+\ ---- sign. RAM : 0 v
+node 707
+, 0
+: abs ( v - n ) -if - 1 . + ; then ;
+: sign ( y - y ) 0 a! @ -if drop - 1 . + ; then drop ;
+: go @b dup 0 a! ! @b over
+  if drop west a! ! abs ! @ sign !b go ; then drop drop drop 0 !b go ;
+: main east b! go
+
+\ ---- rounding shift. RAM : 0 u = product >> 16, 1 low word
+node 706
+, 0 , 0
+: big ( - y ) 0x1FFFF ;
+: lsr ( w - w ) 2/ big and ;
+: sh ( w n - w ) if -1 . + push lsr pop sh ; then drop ;
+: shift ( s - y )
+  dup -16 . + -if drop drop big ; then drop
+  dup -17 . + -if drop drop 0 a! @ -if drop big ; then
+     1 a! @ 14 for 2/ unext 1 and . + -if drop big ; then ; then drop
+  dup -35 . + -if drop -17 . + 0 a! @ over sh push drop pop
+     dup 1 and push lsr pop . + ; then
+  drop drop 0 ;
+: ask ( - s ) @b west a! ! @b ! @ @ @ push 0 a! ! 1 a! ! pop ;
+: go ask shift !b go ;
+: main east b! go
+
+\ ---- m * 2^(k/4) on 36 bits. RAM : 0..3 mantissas Q16, 4 e
+node 705
+, 65536 , 77936 , 92682 , 110218 , 0
+: go @b 4 a! ! @b west a! ! @ @            \ ( m x )
+  - 4 a! @ 2/ 2/ - . + 3 . + push            \ s = 1 - x - e/4
+  4 a! @ 3 and a! @ a!
+  16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or                 \ ( high low )
+  dup !b                                     \ low
+  15 for 2/ unext 3 and                      \ bits 16 17
+  push 2* 2* pop . +                         \ u
+  !b pop !b go ;
+: main east b! go
+
+\ ---- n^(4/3) : cut n into k and f, normalize the result
+node 704
+: fit ( x m - ) -if 2/ 0x1FFFF and !b 1 . + !b ; then !b !b ;
+: cut ( n c mask bias - )
+  push push over pop and push dup push for 2/ unext
+  west a! ! pop ! pop ! @ pop . + @ fit ;
+: go @b dup -256 . + -if drop west a! ! 0 dup ! ! @ @ fit go ; then
+    drop dup -2048 . + -if drop 2 7 4 cut go ; then drop 5 63 8 cut go ;
+: main east b! go
+
+\ ---- interpolation. RAM : 0 k, 1 m0, 2 x0, 3 c, 4 f
+node 703
+, 0 , 0 , 0 , 0 , 0
+: look ( k - m x ) west a! ! @ @ ;
+: dbl ( m d - m ) if drop 2* ; then drop ;
+: get @b 0 a! ! @b 3 a! ! @b 4 a! !
+  0 a! @ dup look 2 a! ! 1 a! !
+  1 . + look 2 a! @ or dbl ;
+: go get
+  1 a! @ - . + 1 . +                         \ d = m1 - m0
+  3 a! @ push 4 a! @ a! dup dup or begin +* unext
+  push drop pop 1 a! @ . +
+  2 a! @ !b !b go ;
+: main east b! go
+
+\ ---- exponent from the thresholds
+node 702
+, 1 , 2 , 4 , 7 , 13 , 22 , 38 , 63 , 107 , 181
+: go @b dup west a! ! @ !b
+  0 a! -6 9 for over @+ - . + 17 for 2/ unext . + next
+  !b drop go ;
+: main east b! go
+
+node 701
+, 0 , 65536 , 82570 , 70889 , 104032 , 70041 , 89315
+, 109695 , 65536 , 76680 , 88246 , 100204 , 112530 , 125204
+, 69104 , 75762 , 82570 , 89522 , 96611 , 103833 , 111183
+, 118656 , 126249 , 66979 , 70889 , 74855 , 78873 , 82944
+, 87065 , 91236 , 95454 , 99720 , 104032 , 108389 , 112790
+, 117235 , 121722 , 126251 , 130821 , 67716 , 70041 , 72385
+, 74748 , 77131 , 79532 , 81951 , 84388 , 86843 , 89315
+: go @b dup -49 . + -if drop a! @ !b go ; then
+  push drop pop west a! ! @ !b go ;
+: main east b! go
+
+node 700
+, 91805 , 94311 , 96835 , 99374 , 101931 , 104503 , 107091
+, 109695 , 112315 , 114950 , 117600 , 120265 , 122945 , 125639
+, 128348 , 65536 , 66905 , 68281 , 69664 , 71053 , 72450
+, 73853 , 75264 , 76680 , 78103 , 79533 , 80970 , 82412
+, 83861 , 85316 , 86778 , 88246 , 89719 , 91199 , 92685
+, 94177 , 95675 , 97179 , 98688 , 100204 , 101725 , 103252
+, 104784 , 106322 , 107866 , 109415 , 110970 , 112530 , 114096
+: go @b dup -49 . + -if drop a! @ !b go ; then
+  push drop pop south a! ! @ !b go ;
+: main east b! go
+
+node 600
+, 115667 , 117243 , 118825 , 120412 , 122004 , 123601 , 125204
+, 126812 , 128424 , 130042 , 65833 , 66647 , 67463 , 68282
+, 69104 , 69927 , 70754 , 71583 , 72414 , 73247 , 74083
+, 74921 , 75762 , 76605 , 77450 , 78298 , 79148 , 80000
+, 80854 , 81711 , 82570 , 83431 , 84295 , 85161 , 86028
+, 86898 , 87771 , 88645 , 89522 , 90400 , 91281 , 92164
+, 93049 , 93937 , 94826 , 95718 , 96611 , 97507 , 98404
+: go @b dup -49 . + -if drop a! @ !b go ; then
+  push drop pop south a! ! @ !b go ;
+: main north b! go
+
+node 500
+, 99304 , 100206 , 101109 , 102015 , 102923 , 103833 , 104745
+, 105658 , 106574 , 107492 , 108412 , 109333 , 110257 , 111183
+, 112110 , 113039 , 113971 , 114904 , 115839 , 116776 , 117715
+, 118656 , 119598 , 120543 , 121489 , 122438 , 123388 , 124339
+, 125293 , 126249 , 127206 , 128165 , 129126 , 130089 , 131053
+, 66010 , 66494 , 66979 , 67465 , 67951 , 68439 , 68927
+, 69416 , 69907 , 70398 , 70889 , 71382 , 71876 , 72370
+: go @b dup -49 . + -if drop a! @ !b go ; then
+  push drop pop south a! ! @ !b go ;
+: main north b! go
+
+node 400
+, 72865 , 73362 , 73858 , 74356 , 74855 , 75354 , 75855
+, 76356 , 76858 , 77360 , 77864 , 78368 , 78873 , 79379
+, 79886 , 80394 , 80902 , 81412 , 81922 , 82432 , 82944
+, 83456 , 83970 , 84484 , 84998 , 85514 , 86030 , 86547
+, 87065 , 87584 , 88103 , 88623 , 89144 , 89666 , 90188
+, 90712 , 91236 , 91760 , 92286 , 92812 , 93339 , 93867
+, 94395 , 94924 , 95454 , 95985 , 96516 , 97048 , 97581
+: go @b dup -49 . + -if drop a! @ !b go ; then
+  push drop pop south a! ! @ !b go ;
+: main north b! go
+
+node 300
+, 98115 , 98649 , 99184 , 99720 , 100256 , 100794 , 101332
+, 101870 , 102410 , 102950 , 103490 , 104032 , 0 , 0
+, 0 , 0 , 0 , 0 , 0 , 0 , 0
+, 0 , 0 , 0 , 0 , 0 , 0 , 0
+, 0 , 0 , 0 , 0 , 0 , 0 , 0
+, 0 , 0 , 0 , 0 , 0 , 0 , 0
+, 0 , 0 , 0 , 0 , 0 , 0 , 0
+: go @b a! @ !b go ;
+: main north b! go
+
+node 708
+include 708serial.ga
+: recv18 ( - w ) dup 18ibits drop push drop pop ;
+: run recv18 recv18 recv18
+  for over west a! ! dup ! @ drop next
+  over west a! ! ! @ send drop run ;
+: main io b! 2 !b run

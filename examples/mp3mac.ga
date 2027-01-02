@@ -1,0 +1,24 @@
+\ 36 bit multiply-accumulate, written by source_python/mp3/mac_test.py
+require maths
+
+node 708
+include 708serial.ga
+: relay @ send drop relay ;
+: main io b! south a! relay ;
+
+node 608
+\ 6 pairs ( data, coefficient ), then the pointer cell ( address 12 )
+, -47924 , 18142 , 45539 , 79237 , 34574 , -114528 , -32103 , -100160 , -598 , 68410 , -6620 , -7275 , 0
+: out ( w - ) north b! !b ;
+: init ( - h l ) 12 b! 0 !b 0 0 ;
+\ signed 18 x 18 product added to h l.  The data ( 17 bits at most ) is in S,
+\ the coefficient in A, A is free for the pointer between two steps.
+\ As in ROM *.17 the last +* runs with T complemented : bit 17 of the low
+\ word comes out inverted, 0x20000 or ( xor ) corrects it.
+: step ( h l - h l )
+  @b a! @+ @+ a !b
+  a! 16 push dup dup or begin +* unext - +* -
+  push drop pop a 0x20000 or clc +d ;
+: idle ( - ) @b a! @+ @+ a !b drop drop ;
+: empty ( - ) 3 for 65535 for init 5 for idle next drop drop next next ;
+: main 1 out empty 2 out warm
