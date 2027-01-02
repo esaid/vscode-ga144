@@ -64,6 +64,33 @@ def decode(words):
     return out
 
 
+def _codes(words):
+    return [word >> shift & 15 for word in words for shift in (12, 8, 4, 0)]
+
+
+def _words(codes):
+    return [codes[i] << 12 | codes[i + 1] << 8 | codes[i + 2] << 4 | codes[i + 3]
+            for i in range(0, len(codes), 4)]
+
+
+def encode_stereo(frames):
+    """Rows (left, right) -> words of codes left, right, left, right."""
+    n = len(frames) + len(frames) % 2
+    channels = [_codes(encode([f[c] for f in frames] + [0] * (n - len(frames))))[:n]
+                for c in (0, 1)]
+    return _words([code for pair in zip(*channels) for code in pair])
+
+
+def decode_stereo(words):
+    """Samples left, right, left, right..."""
+    state = [(0, 0), (0, 0)]
+    out = []
+    for i, code in enumerate(_codes(words)):
+        state[i % 2] = decode_code(code, *state[i % 2])
+        out.append(state[i % 2][0])
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)

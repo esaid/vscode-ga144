@@ -2,9 +2,9 @@
  "titre": "stream.ga: playing a sound streamed by the PC",
  "categorie": "I2S audio (PCM5102A DAC)",
  "materiel": "Kit with the SRAM (never with the PSRAM). 6 MHz 1.8 V clock from an FT232RL (CBUS3 = CLK6) on 417.17 (pin 59). PCM5102A module behind a TXS0108E: BCK pin 52, DIN pin 60, LCK pin 51 (see documentation/pcm5102a_cablage.pdf).",
- "resume": "The PC sends the sound as 4 bit ADPCM; node 106 buffers it in the SRAM, nodes 513 to 515 decode it to the DAC. Mono, 46.875 kHz.",
- "lancement": "`python source_python/stream.py COM14 file.mp3`",
- "resultat": "Clean sound on a 54 s song.",
+ "resume": "The PC sends the sound as 4 bit ADPCM; node 106 buffers it in the SRAM, nodes 513 to 515 decode it to the DAC. 46.875 kHz, mono, or stereo with `--stereo` (the script then writes stream_s.ga: one decoder state per channel).",
+ "lancement": "`python source_python/stream.py COM14 file.mp3 [--stereo]`",
+ "resultat": "Clean sound on a 54 s song, in mono and stereo.",
  "noeuds": {
   "417": {
    "role": "follows the 6 MHz",

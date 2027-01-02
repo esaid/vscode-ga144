@@ -4,6 +4,14 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+## [1.26.0] - 2027-01-02
+
+### Audio
+- `stream.py --stereo` : stereo streaming from the PC (921600 baud, 70 kB/s ; `stream_s.ga` is written from
+  `stream.ga`).
+- `stream.py` : boots the chip again (up to 3 times) when the first block gets no answer.
+- `stream.py` : default level lowered to -18 dBFS (slight saturation heard at -12), mono too.
+
 ## [1.25.0] - 2027-01-02
 
 ### Audio

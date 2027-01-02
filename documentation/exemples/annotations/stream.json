@@ -2,9 +2,9 @@
  "titre": "stream.ga : jouer un son envoyé en continu par le PC",
  "categorie": "Audio I2S (DAC PCM5102A)",
  "materiel": "Kit avec SRAM (jamais avec la PSRAM). Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59). Module PCM5102A derrière un TXS0108E : BCK broche 52, DIN broche 60, LCK broche 51 (voir documentation/pcm5102a_cablage.pdf).",
- "resume": "Le PC envoie le son en ADPCM 4 bits ; le nœud 106 le met en tampon dans la SRAM, les nœuds 513 à 515 le décodent vers le DAC. Mono, 46,875 kHz.",
- "lancement": "`python source_python/stream.py COM14 file.mp3`",
- "resultat": "Son propre sur un morceau de 54 s.",
+ "resume": "Le PC envoie le son en ADPCM 4 bits ; le nœud 106 le met en tampon dans la SRAM, les nœuds 513 à 515 le décodent vers le DAC. 46,875 kHz, mono, ou stéréo avec `--stereo` (le script écrit alors stream_s.ga : un état de décodeur par voie).",
+ "lancement": "`python source_python/stream.py COM14 file.mp3 [--stereo]`",
+ "resultat": "Son propre sur un morceau de 54 s, en mono et en stéréo.",
  "noeuds": {
   "417": {
    "role": "suit les 6 MHz",
