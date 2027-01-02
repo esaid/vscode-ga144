@@ -591,6 +591,10 @@ the sound at 1 MB : **what was there is erased** (save it first with `ga144_flas
 On the 16 MB flash of this kit : about 80 s in stereo, 160 s with `--mono`. Tried with a 54 s stereo file.
 The 6 MHz clock of the FT232RL is still needed ; it is there too when the board is fed by a USB charger.
 
+**Add a pull-up resistor, 4.7 to 10 kohm, between the flash CS# (pin 1) and 1.8 V.** Without it the player may
+not start again after a reset : the flash stays selected and drives pin 705.17, the chip does not boot from it,
+and only a power cut helps. With the resistor the player restarted 10 times out of 10 resets.
+
 ## Flash : store a program in the SPI flash (start at power-up)
 
 `Send` loads a program into the chip through the serial port, it is lost at the next reset.
