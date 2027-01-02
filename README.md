@@ -551,7 +551,7 @@ Play your own MP3 or WAV files from a GA144 kit, through a PCM5102A module : 46.
 | what you want | button (view *Send*) | compression | PC needed while it plays | longest sound |
 |---|---|---|---|---|
 | listen to a file of the PC now | **Stream audio** | yes (ADPCM 4 bit) | yes | no limit from the kit |
-| put a song in the kit, which plays it alone | **Flash audio** | yes (ADPCM 4 bit) | only to write it | 5 min 30 stereo, 11 min mono (16 MB flash, computed) |
+| put a song in the kit, which plays it alone | **Flash audio** | yes (ADPCM 4 bit) | only to write it | 5 min 35 stereo (tried), 11 min mono (computed), on a 16 MB flash |
 
 You do not have to compress anything : choose an ordinary MP3 or WAV file, the PC compresses it and the chip
 decompresses it.
@@ -657,8 +657,8 @@ sums with this script).
 - The samples are moved to the sign bit (17) with `2* 2*` before node 517 drives the DAC.
 
 Checked : the checksum of 196608 samples decoded in the chip, from the serial port and from the flash, equals
-the model of the PC (`adpcm.py` ; `adpcmtest.py` compares the decoder alone). Sound heard on a 54 s song ;
-longer songs were not tried. The chip sometimes gives no answer to the first block of a stream (cause
+the model of the PC (`adpcm.py` ; `adpcmtest.py` compares the decoder alone). From the flash, 5 min 35 of a
+song in stereo played to the end, clean, and started again ; a longer stream from the PC was not tried (54 s). The chip sometimes gives no answer to the first block of a stream (cause
 unknown) : `stream.py` then boots it again, up to 3 times.
 
 ### Test programs
