@@ -1,0 +1,179 @@
+{
+ "titre": "stream.ga : jouer un son envoyé en continu par le PC",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Kit avec SRAM (jamais avec la PSRAM). Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59). Module PCM5102A derrière un TXS0108E : BCK broche 52, DIN broche 60, LCK broche 51 (voir documentation/pcm5102a_cablage.pdf).",
+ "resume": "Le PC envoie le son en ADPCM 4 bits ; le nœud 106 le met en tampon dans la SRAM, les nœuds 513 à 515 le décodent vers le DAC. Mono, 46,875 kHz.",
+ "lancement": "`python source_python/stream.py COM14 file.mp3`",
+ "resultat": "Son propre sur un morceau de 54 s.",
+ "noeuds": {
+  "417": {
+   "role": "suit les 6 MHz",
+   "code": {
+    "edge": "Attend une période de l’horloge d’entrée (réveil par la broche).",
+    "bck": "Une période de BCK.",
+    "main": "Laisse la puce se charger.",
+    "run": "BCK en continu."
+   }
+  },
+  "317": {
+   "role": "sort BCK, donne LCK",
+   "code": {
+    "half": "Un canal : 32 périodes de BCK, et le niveau de LCK pour le nœud 217.",
+    "main": "Initialise les ports.",
+    "frame": "Les deux canaux, en boucle."
+   }
+  },
+  "217": {
+   "role": "sort LCK",
+   "code": {
+    "main": "Initialise les ports.",
+    "loop": "Recopie le niveau reçu sur la broche."
+   }
+  },
+  "517": {
+   "role": "sort DIN",
+   "code": {
+    "tick": "Attend la période de BCK suivante.",
+    "zero": "Envoie un bit à 0.",
+    "bit": "Envoie le bit de poids fort puis décale.",
+    "chan": "Un canal : un bit de retard (format I2S), 18 bits, puis des zéros.",
+    "get": "Prend l’échantillon suivant et place son signe au bit 17 (`2* 2*`).",
+    "main": "Initialise.",
+    "run": "Le même échantillon sur les deux voies (mono)."
+   }
+  },
+  "106": {
+   "role": "maître SRAM, tampon circulaire",
+   "code": {
+    "_debut": "Pointeurs d’écriture et de lecture.",
+    "bump": "Avance un pointeur (65536 mots).",
+    "store": "Écrit un mot dans la SRAM.",
+    "mark": "Fin de bloc : renvoie au PC le nombre de mots en attente.",
+    "take": "Mot négatif = fin de bloc, sinon à ranger.",
+    "send": "Lit le mot suivant et le donne au nœud 206.",
+    "feed": "Sert un mot si le tampon n’est pas vide.",
+    "inp": "Si le nœud 105 écrit (bit 11 de io), prend le mot.",
+    "outp": "Si le nœud 206 lit (bit 10 de io à 0), sert un mot.",
+    "run": "Boucle de scrutation des deux voisins.",
+    "main": "B vers le nœud 107."
+   }
+  },
+  "707": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "706": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "705": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "605": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "505": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "405": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "305": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "205": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "105": {
+   "role": "liaison avec 106",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Transmet les mots ; après la marque de bloc, remonte la réponse."
+   }
+  },
+  "206": {
+   "role": "fil vers le DAC",
+   "code": {}
+  },
+  "306": {
+   "role": "fil vers le DAC",
+   "code": {}
+  },
+  "406": {
+   "role": "fil vers le DAC",
+   "code": {}
+  },
+  "506": {
+   "role": "fil vers le DAC",
+   "code": {}
+  },
+  "507-512": {
+   "role": "fil vers le DAC",
+   "code": {}
+  },
+  "516": {
+   "role": "fil vers le DAC",
+   "code": {}
+  },
+  "513": {
+   "role": "découpe le mot en 4 codes",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Envoie les 4 codes de 4 bits, poids fort d’abord."
+   }
+  },
+  "514": {
+   "role": "pas et index",
+   "code": {
+    "_debut": "Table : 2 × BASE (une octave), puis les variations d’index.",
+    "main": "Index à 0.",
+    "run": "Transmet le code, calcule le pas, met à jour l’index (0..95)."
+   }
+  },
+  "515": {
+   "role": "échantillon",
+   "code": {
+    "main": "Valeur à 0.",
+    "run": "Ajoute ou retranche la différence, borne sur 16 bits."
+   }
+  },
+  "708": {
+   "role": "reçoit du PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "main": "Initialise le port série.",
+    "run": "Transmet chaque mot ; après la marque, renvoie le niveau du tampon."
+   }
+  }
+ }
+}

@@ -23,7 +23,7 @@ The examples, libraries and ROM explained (code and explanations side by side) :
 See "Documentation of the examples (HTML)" below.
 
 
-## Version 1.24.0
+## Version 1.25.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -35,6 +35,7 @@ editor.
 
 ### What's new
 
+- **Audio streaming (1.25.0).** The PC sends a file to the chip while it plays it (mono, ADPCM). See "Stream an audio file from the PC".
 - **Audio from the flash (1.24.0).** The kit plays a song stored in its SPI flash, without a PC. See "Play from the SPI flash, without the PC".
 - **Audio (1.23.0).** PCM5102A DAC on the GA144 : sine, and playback of an audio file (mono or stereo) from the SRAM. See "Audio : PCM5102A I2S DAC".
 - **SRAM tests (1.22.0).** Address lines, whole memory and speed of the external SRAM, compared with the PSRAM. See "External SRAM : test and speed".
@@ -577,6 +578,25 @@ The PC reads the file (WAV directly, other formats with `ffmpeg`), resamples it 
 `pyserial` and `ga_tools`, and J26 in (serial boot). Loading the whole SRAM takes about 70 s at 460800 baud ;
 the script checks a sum of the words received by the chip and tries again if it differs (921600 baud gave
 wrong sums). The clip is lost when the script stops or the power is cut.
+
+### Stream an audio file from the PC (mono)
+
+```
+python source_python/stream.py COM14 file.mp3
+    [--start S] [--seconds S] [--peak DB]
+```
+
+The PC compresses the sound to 4 bit ADPCM (about 35 kB/s at 460800 baud) and sends it while the chip plays
+it : the SRAM holds 5.6 s of it (65536 words), so the file can be longer than the SRAM. Same wiring and
+needs as `sramplay.py` (J26 in). After each block of 4096 words the chip answers with the number of words
+waiting, and the PC waits when the buffer is full. The decoder uses three nodes (513, 514, 515), with a step
+table of 8 words instead of the 89 of IMA ADPCM (48.7 dB signal to noise on the test song, as IMA).
+
+Tried with a 54 s file : three plays, clean sound ; a checksum of 196608 samples decoded in the chip equals
+the model of the PC (`adpcm.py`). `python source_python/adpcmtest.py COM14` compares the decoder alone.
+
+In `stream.ga` node 517 shifts the 16 bit samples to bit 17 (`2* 2*`) ; in `sramplay.ga` it must not, the
+DAC takes bit 15 as the sign there. The cause of this difference is not known.
 
 ### Play from the SPI flash, without the PC
 
@@ -1272,6 +1292,9 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.25.0
+Audio: the PC streams a file to the chip (`stream.py`, mono ADPCM).
 
 ### 1.24.0
 Audio: a song written in the SPI flash is played in a loop without the PC (`flashplay.py`).

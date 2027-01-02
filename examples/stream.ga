@@ -1,0 +1,170 @@
+\ Play a sound streamed by the PC on a PCM5102A, mono 46.875 kHz, 4 bit ADPCM
+\ ( source_python/adpcm.py ). Kit with the external SRAM only. Clocks as in
+\ i2ssine.ga : 6 MHz on 417.17, BCK = 317.17, LCK = 217.17, DIN = 517.17.
+\
+\ Run with :  python source_python/stream.py COM14 file.mp3
+\
+\ Load   : PC -> 708 -> 707 706 705 605 505 405 305 205 105 -> 106 -> SRAM
+\ Play   : SRAM -> 106 -> 206 306 406 506..512 -> 513 514 515 ( decoder )
+\          -> 516 -> 517 -> DIN
+\ Flow   : the PC sends blocks of 4096 words ( 18 bit ) ended by 0x20000. Then node 106
+\          sends the number of words waiting in the SRAM, back along the load
+\          path, to the PC. The ring holds 65536 words ( page 0, 5.6 s ).
+\          The sound starts with the first word.
+require async
+
+\ node 417 : follows the 6 MHz, gives BCK to 317 and one tick per BCK to 517.
+node 417
+: edge ( - )   \ one period of the 6 MHz : wait for high, then for low
+    left a!  0x10000 !b @ drop  0x10800 !b @ drop ;
+: bck ( - )    \ one BCK period = two periods of the input
+    edge south a! 0x20000 !  north a! !     \ BCK low, then tick for DIN
+    edge south a! 0x30000 ! ;               \ BCK high : DIN is sampled
+: main
+    io b!  0x10000 !b
+    500 for 262143 for unext next           \ let the whole chip load
+: run
+    63 for bck next  run ;
+
+node 317
+: half ( lck - )   \ first period : BCK low, then the level of LCK
+    @ !b  south a! !  north a!  @ !b
+    30 for @ !b @ !b next ;                 \ the 31 other periods
+: main
+    io b!  north a!
+: frame
+    0x20000 half  0x30000 half  frame ;
+
+node 217
+: main
+    io b!  north a!
+: loop
+    @ !b loop ;
+
+node 517   \ A = ticks from node 417, B = io
+: tick ( - )     @ drop ;
+: zero ( - )     tick 0x20000 !b ;
+: bit ( s - 2s ) tick -if 0x30000 !b 2* ; then 0x20000 !b 2* ;
+: chan ( s - )   zero  17 for bit next drop  12 for zero next ;
+: get ( - s )    \ next sample, taken during the zeros of the previous slot
+    west a! @  2* 2*  south a! ;            \ 16 bits : sign to bit 17
+: main
+    io b!  south a!
+: run
+    get dup chan  chan  run ;
+
+node 106   \ B = node 107 ( store : -p -a w, fetch : p a then w ), A = ports, ram
+, 0 , 0                   \ 0 write pointer, 1 read pointer
+: bump ( i - )    a! @  1 . +  0xFFFF and ! ;
+: store ( w - )   0 - !b  0 a! @ - !b  !b  0 bump ;
+: mark ( w - )    \ end of a block : send the fill level towards the PC
+    drop  1 a! @ -  0 a! @ . +  1 . +  0xFFFF and  0x175 a! ! ;
+: take ( w - )    -if mark ; then store ;
+: send ( - )      \ next word to node 206
+    0 !b  1 a! @ !b  @b  0x145 a! !  1 bump ;
+: feed ( - )
+    1 a! @  0 a! @  or if drop send ; then drop ;
+: inp ( - )       \ is node 105 writing ?
+    io a! @  0x800 and if drop  0x175 a! @ take ; then drop ;
+: outp ( - )      \ is node 206 reading ? ( bit 10 low )
+    io a! @  0x400 and if drop ; then drop feed ;
+: run
+    inp outp run ;
+: main
+    east b!  run ;
+
+include sram.ga
+include sram-minimal-master.ga
+
+\ load path : words down ; after the block mark, the fill level back
+node 707
+: main east a! west b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 706
+: main east a! west b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 705
+: main east a! south b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 605
+: main north a! south b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 505
+: main north a! south b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 405
+: main north a! south b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 305
+: main north a! south b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 205
+: main north a! south b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+node 105
+: main north a! east b!
+: run @ dup !b -if drop @b ! run ; then drop run ;
+
+\ path of the words to the decoder
+node 206
+wire south north
+node 306
+wire south north
+node 406
+wire south north
+node 506
+wire south east
+node 507-512
+wire west east
+
+node 513   \ split a word in 4 codes, first one in bits 12..15
+: main
+    west a!  east b!
+: run
+    @  3 for
+        dup 11 for 2/ next 0xF and !b
+        2* 2* 2* 2*
+    next drop run ;
+
+node 514   \ code -> code, step.  Words 0..7 : 2 * BASE, words 8..15 : index change
+, 32768 , 35734 , 38968 , 42494 , 46340 , 50536 , 55108 , 60096
+, 0x3FFFF , 0x3FFFF , 0x3FFFF , 0x3FFFF , 2 , 4 , 6 , 8
+: main
+    east b!  0
+: run ( i - i )
+    west a! @  dup !b
+    over 2/ 2/ 2/ - 12 . + push
+    over 7 and a! @
+    pop for 2/ unext !b
+    7 and 8 . + a! @ . +
+    -if drop 0 then
+    dup - 96 . + -if drop drop 95 dup then drop
+    run ;
+
+node 515   \ code, step -> sample
+: main
+    west a!  east b!  0
+: run ( v - v )
+    @ push  @
+    dup 2/ 2/ 2/
+    pop dup push 4 and if drop over . + dup then drop
+    pop dup push 2 and if drop over 2/ . + dup then drop
+    pop dup push 1 and if drop over 2/ 2/ . + dup then drop
+    pop 8 and if drop - 1 . + dup then drop
+    push drop pop . +
+    dup - 32768 . + -if drop drop 32767 dup then drop
+    dup 32768 . + -if drop drop 0x38000 dup then drop
+    dup 0xFFFF and !b
+    run ;
+
+node 516
+wire west east
+
+node 708
+include 708serial.ga
+: main
+    io b!
+: run
+    recv18 dup west a! !
+    -if drop @ send drop run ; then drop
+    run ;

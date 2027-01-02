@@ -1,0 +1,66 @@
+\ Test of the 4 bit ADPCM decoder ( model : source_python/adpcm.py ).
+\ The PC sends a word of 4 codes, the chip answers with the 4 samples.
+\ Run with :  python source_python/adpcmtest.py COM14
+\
+\ 708 -> 707 ( split the word ) -> 706 ( step and index ) -> 705 ( value )
+\     -> 605 606 607 608 -> 708 -> PC
+require async
+
+node 707   \ A = 708 ( words ), B = 706 ( codes, first one in bits 12..15 )
+: main
+    east a!  west b!
+: run
+    @  3 for
+        dup 11 for 2/ next 0xF and !b
+        2* 2* 2* 2*
+    next drop run ;
+
+node 706   \ code -> code, step.  Words 0..7 : 2 * BASE, words 8..15 : index change
+, 32768 , 35734 , 38968 , 42494 , 46340 , 50536 , 55108 , 60096
+, 0x3FFFF , 0x3FFFF , 0x3FFFF , 0x3FFFF , 2 , 4 , 6 , 8
+: main
+    west b!  0
+: run ( i - i )
+    east a! @  dup !b                    ( i c )
+    over 2/ 2/ 2/ - 12 . + push          \ 11 - i/8
+    over 7 and a! @                      ( i c base )
+    pop for 2/ unext !b                  \ step = 2 * base >> 12 - i/8
+    7 and 8 . + a! @ . +                 ( i )
+    -if drop 0 then
+    dup - 96 . + -if drop drop 95 dup then drop
+    run ;
+
+node 705   \ code, step -> sample
+: main
+    east a!  south b!  0
+: run ( v - v )
+    @ push  @                            ( v step )
+    dup 2/ 2/ 2/                         ( v step d )
+    pop dup push 4 and if drop over . + dup then drop
+    pop dup push 2 and if drop over 2/ . + dup then drop
+    pop dup push 1 and if drop over 2/ 2/ . + dup then drop
+    pop 8 and if drop - 1 . + dup then drop
+    push drop pop . +                    ( v )
+    dup - 32768 . + -if drop drop 32767 dup then drop
+    dup 32768 . + -if drop drop 0x38000 dup then drop
+    dup 0xFFFF and !b
+    run ;
+
+\ way back of the samples
+node 605
+wire north east
+node 606
+wire west east
+node 607
+wire west east
+node 608
+wire west north
+
+node 708
+include 708serial.ga
+: main
+    io b!
+: run
+    recv18 west a! !
+    south a!  3 for @ send drop next
+    run ;

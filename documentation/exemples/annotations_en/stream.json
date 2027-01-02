@@ -1,0 +1,179 @@
+{
+ "titre": "stream.ga: playing a sound streamed by the PC",
+ "categorie": "I2S audio (PCM5102A DAC)",
+ "materiel": "Kit with the SRAM (never with the PSRAM). 6 MHz 1.8 V clock from an FT232RL (CBUS3 = CLK6) on 417.17 (pin 59). PCM5102A module behind a TXS0108E: BCK pin 52, DIN pin 60, LCK pin 51 (see documentation/pcm5102a_cablage.pdf).",
+ "resume": "The PC sends the sound as 4 bit ADPCM; node 106 buffers it in the SRAM, nodes 513 to 515 decode it to the DAC. Mono, 46.875 kHz.",
+ "lancement": "`python source_python/stream.py COM14 file.mp3`",
+ "resultat": "Clean sound on a 54 s song.",
+ "noeuds": {
+  "417": {
+   "role": "follows the 6 MHz",
+   "code": {
+    "edge": "Waits for one period of the input clock (pin wake-up).",
+    "bck": "One BCK period.",
+    "main": "Lets the chip load.",
+    "run": "BCK forever."
+   }
+  },
+  "317": {
+   "role": "drives BCK, gives LCK",
+   "code": {
+    "half": "One channel: 32 BCK periods, and the LCK level for node 217.",
+    "main": "Sets up the ports.",
+    "frame": "Both channels, forever."
+   }
+  },
+  "217": {
+   "role": "drives LCK",
+   "code": {
+    "main": "Sets up the ports.",
+    "loop": "Copies the received level to the pin."
+   }
+  },
+  "517": {
+   "role": "drives DIN",
+   "code": {
+    "tick": "Waits for the next BCK period.",
+    "zero": "Sends a 0 bit.",
+    "bit": "Sends the top bit, then shifts.",
+    "chan": "One channel: one bit of delay (I2S format), 18 bits, then zeros.",
+    "get": "Takes the next sample and moves its sign to bit 17 (`2* 2*`).",
+    "main": "Sets up.",
+    "run": "The same sample on both channels (mono)."
+   }
+  },
+  "106": {
+   "role": "SRAM master, ring buffer",
+   "code": {
+    "_debut": "Write and read pointers.",
+    "bump": "Advances a pointer (65536 words).",
+    "store": "Writes a word to the SRAM.",
+    "mark": "End of block: sends the number of waiting words back to the PC.",
+    "take": "Negative word = end of block, otherwise stored.",
+    "send": "Reads the next word and gives it to node 206.",
+    "feed": "Serves a word if the buffer is not empty.",
+    "inp": "If node 105 is writing (io bit 11), takes the word.",
+    "outp": "If node 206 is reading (io bit 10 low), serves a word.",
+    "run": "Polling loop on the two neighbours.",
+    "main": "B to node 107."
+   }
+  },
+  "707": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "706": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "705": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "605": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "505": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "405": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "305": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "205": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "105": {
+   "role": "link with 106",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Forwards the words; after the block mark, passes the answer back."
+   }
+  },
+  "206": {
+   "role": "wire towards the DAC",
+   "code": {}
+  },
+  "306": {
+   "role": "wire towards the DAC",
+   "code": {}
+  },
+  "406": {
+   "role": "wire towards the DAC",
+   "code": {}
+  },
+  "506": {
+   "role": "wire towards the DAC",
+   "code": {}
+  },
+  "507-512": {
+   "role": "wire towards the DAC",
+   "code": {}
+  },
+  "516": {
+   "role": "wire towards the DAC",
+   "code": {}
+  },
+  "513": {
+   "role": "splits the word in 4 codes",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Sends the four 4 bit codes, highest first."
+   }
+  },
+  "514": {
+   "role": "step and index",
+   "code": {
+    "_debut": "Table: 2 × BASE (one octave), then the index changes.",
+    "main": "Index 0.",
+    "run": "Forwards the code, computes the step, updates the index (0..95)."
+   }
+  },
+  "515": {
+   "role": "sample",
+   "code": {
+    "main": "Value 0.",
+    "run": "Adds or subtracts the difference, clamps to 16 bits."
+   }
+  },
+  "708": {
+   "role": "receives from the PC",
+   "code": {
+    "_debut": "Serial library.",
+    "main": "Sets up the serial port.",
+    "run": "Forwards each word; after the mark, sends the buffer level back."
+   }
+  }
+ }
+}

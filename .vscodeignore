@@ -15,6 +15,9 @@ source_python/**
 !source_python/i2sclk.py
 !source_python/sramplay.py
 !source_python/flashplay.py
+!source_python/stream.py
+!source_python/adpcm.py
+!source_python/adpcmtest.py
 documentation/**
 **/__pycache__/**
 *.vsix

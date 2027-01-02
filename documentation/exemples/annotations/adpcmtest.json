@@ -1,0 +1,56 @@
+{
+ "titre": "adpcmtest.ga : vérifier le décodeur ADPCM",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Aucun câblage : liaison série seulement.",
+ "resume": "Le PC envoie des mots de 4 codes, la puce renvoie les échantillons, comparés au modèle Python.",
+ "lancement": "`python source_python/adpcmtest.py COM14`",
+ "resultat": "2000 échantillons, 0 différence.",
+ "noeuds": {
+  "707": {
+   "role": "découpe le mot en 4 codes",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Envoie les 4 codes de 4 bits, poids fort d’abord."
+   }
+  },
+  "706": {
+   "role": "pas et index",
+   "code": {
+    "_debut": "Table : 2 × BASE (une octave), puis les variations d’index.",
+    "main": "Index à 0.",
+    "run": "Transmet le code, calcule le pas, met à jour l’index (0..95)."
+   }
+  },
+  "705": {
+   "role": "échantillon",
+   "code": {
+    "main": "Valeur à 0.",
+    "run": "Ajoute ou retranche la différence, borne sur 16 bits."
+   }
+  },
+  "605": {
+   "role": "retour vers 708",
+   "code": {}
+  },
+  "606": {
+   "role": "retour vers 708",
+   "code": {}
+  },
+  "607": {
+   "role": "retour vers 708",
+   "code": {}
+  },
+  "608": {
+   "role": "retour vers 708",
+   "code": {}
+  },
+  "708": {
+   "role": "liaison avec le PC",
+   "code": {
+    "_debut": "Bibliothèque série.",
+    "main": "Initialise le port série.",
+    "run": "Reçoit un mot, renvoie les 4 échantillons."
+   }
+  }
+ }
+}

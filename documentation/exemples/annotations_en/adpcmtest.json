@@ -1,0 +1,56 @@
+{
+ "titre": "adpcmtest.ga: checking the ADPCM decoder",
+ "categorie": "I2S audio (PCM5102A DAC)",
+ "materiel": "No wiring: serial link only.",
+ "resume": "The PC sends words of 4 codes, the chip answers with the samples, compared with the Python model.",
+ "lancement": "`python source_python/adpcmtest.py COM14`",
+ "resultat": "2000 samples, 0 difference.",
+ "noeuds": {
+  "707": {
+   "role": "splits the word in 4 codes",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Sends the four 4 bit codes, highest first."
+   }
+  },
+  "706": {
+   "role": "step and index",
+   "code": {
+    "_debut": "Table: 2 × BASE (one octave), then the index changes.",
+    "main": "Index 0.",
+    "run": "Forwards the code, computes the step, updates the index (0..95)."
+   }
+  },
+  "705": {
+   "role": "sample",
+   "code": {
+    "main": "Value 0.",
+    "run": "Adds or subtracts the difference, clamps to 16 bits."
+   }
+  },
+  "605": {
+   "role": "way back to 708",
+   "code": {}
+  },
+  "606": {
+   "role": "way back to 708",
+   "code": {}
+  },
+  "607": {
+   "role": "way back to 708",
+   "code": {}
+  },
+  "608": {
+   "role": "way back to 708",
+   "code": {}
+  },
+  "708": {
+   "role": "link with the PC",
+   "code": {
+    "_debut": "Serial library.",
+    "main": "Sets up the serial port.",
+    "run": "Receives a word, sends back the 4 samples."
+   }
+  }
+ }
+}

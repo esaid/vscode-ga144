@@ -4,6 +4,14 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+## [1.25.0] - 2027-01-02
+
+### Audio
+- `examples/stream.ga` + `source_python/stream.py` : the PC streams an audio file to the chip, mono, 46.875 kHz,
+  4 bit ADPCM ; the SRAM is the buffer, so the length of the file is not limited by it.
+- `source_python/adpcm.py` (encoder and integer model of the decoder), `examples/adpcmtest.ga` +
+  `source_python/adpcmtest.py` (decoder of the chip compared with the model).
+
 ### Documentation
 - README, play from the SPI flash : a 1 kohm pull-up on the flash CS# (pin 1) to 1.8 V is needed,
   otherwise the player may not start again after a reset (10 resets out of 10 with it).
