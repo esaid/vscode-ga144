@@ -603,8 +603,8 @@ script). Heard clean on the 54 s song. The chip sometimes gives no answer to the
 
 The default level is -18 dBFS : a slight saturation was heard at -12.
 
-In `stream.ga` node 517 shifts the 16 bit samples to bit 17 (`2* 2*`) ; in `sramplay.ga` it must not, the
-DAC takes bit 15 as the sign there. The cause of this difference is not known.
+The 16 bit samples must be moved to the sign bit (17) before node 517, with `2* 2*` : `sramplay.ga` does it
+in node 106, `flashplay.ga` in node 705 and `stream.ga` in node 517.
 
 ### Play from the SPI flash, without the PC
 
