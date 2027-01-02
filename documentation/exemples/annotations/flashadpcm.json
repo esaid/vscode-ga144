@@ -1,0 +1,92 @@
+{
+ "titre": "flashadpcm.ga : son compressé joué depuis la flash",
+ "categorie": "Audio I2S (DAC PCM5102A)",
+ "materiel": "Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59). Module PCM5102A derrière un TXS0108E : BCK broche 52, DIN broche 60, LCK broche 51 (voir documentation/pcm5102a_cablage.pdf).",
+ "resume": "Le nœud 705 lit dans la flash SPI des mots ADPCM 4 bits, les nœuds 513 à 515 les décodent vers le DAC, en boucle et sans PC. Mono ici ; en stéréo le script écrit flashadpcm_s.ga. Quatre fois plus long que flashplay.ga.",
+ "lancement": "`python source_python/flashplay.py COM14 file.mp3 [--mono]`",
+ "resultat": "Somme de 196608 échantillons décodés depuis la flash égale au modèle du PC ; lecture confirmée sur le kit.",
+ "noeuds": {
+  "417": {
+   "role": "suit les 6 MHz",
+   "code": {
+    "edge": "Attend une période de l’horloge d’entrée (réveil par la broche).",
+    "bck": "Une période de BCK.",
+    "main": "Laisse la puce se charger.",
+    "run": "BCK en continu."
+   }
+  },
+  "317": {
+   "role": "sort BCK, donne LCK",
+   "code": {
+    "half": "Un canal : 32 périodes de BCK, et le niveau de LCK pour le nœud 217.",
+    "main": "Initialise les ports.",
+    "frame": "Les deux canaux, en boucle."
+   }
+  },
+  "217": {
+   "role": "sort LCK",
+   "code": {
+    "main": "Initialise les ports.",
+    "loop": "Recopie le niveau reçu sur la broche."
+   }
+  },
+  "517": {
+   "role": "sort DIN",
+   "code": {
+    "tick": "Attend la période de BCK suivante.",
+    "zero": "Envoie un bit à 0.",
+    "bit": "Envoie le bit de poids fort puis décale.",
+    "chan": "Un canal : un bit de retard (format I2S), 18 bits, puis des zéros.",
+    "get": "Prend l’échantillon suivant et place son signe au bit 17 (`2* 2*`).",
+    "main": "Initialise.",
+    "run": "Le même échantillon sur les deux voies (mono)."
+   }
+  },
+  "513": {
+   "role": "découpe le mot en 4 codes",
+   "code": {
+    "main": "Initialise les ports.",
+    "run": "Envoie les 4 codes de 4 bits, poids fort d’abord."
+   }
+  },
+  "514": {
+   "role": "pas et index",
+   "code": {
+    "_debut": "Table : 2 × BASE (une octave), puis les variations d’index.",
+    "main": "Index à 0.",
+    "run": "Transmet le code, calcule le pas, met à jour l’index (0..95)."
+   }
+  },
+  "515": {
+   "role": "échantillon",
+   "code": {
+    "main": "Valeur à 0.",
+    "run": "Ajoute ou retranche la différence, borne sur 16 bits."
+   }
+  },
+  "516": {
+   "role": "fil vers le DAC",
+   "code": {}
+  },
+  "605": {
+   "role": "fil vers le décodeur",
+   "code": {}
+  },
+  "505": {
+   "role": "fil vers le décodeur",
+   "code": {}
+  },
+  "506-512": {
+   "role": "fil vers le décodeur",
+   "code": {}
+  },
+  "705": {
+   "role": "lit la flash",
+   "code": {
+    "main": "Laisse la puce se charger.",
+    "play": "Commande de lecture à partir de 0x100000.",
+    "more": "Lit un mot de 4 codes ADPCM et l’envoie au décodeur ; 0xFFFF : fin du son, on recommence."
+   }
+  }
+ }
+}

@@ -4,6 +4,15 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+## [1.27.0] - 2027-01-02
+
+### Audio
+- **Stream audio** button (view *Send*) : choose a file, stereo or mono ; it runs `stream.py`. The other
+  serial buttons stop it to free the port.
+- `flashplay.py` stores the sound in 4 bit ADPCM (`examples/flashadpcm.ga`) : four times longer, up to
+  5 min 30 in stereo and 11 min in mono on a 16 MB flash. `--pcm` keeps the 16 bit format.
+- **Flash audio** button (view *Send*) : choose a file, it is written in the SPI flash with its player.
+
 ## [1.26.0] - 2027-01-02
 
 ### Audio

@@ -1,0 +1,113 @@
+\ Play audio stored in the SPI flash on a PCM5102A, without a PC, 4 bit ADPCM :
+\ four times longer than flashplay.ga. Clocks, DAC and decoder as in stream.ga.
+\ Node 705 reads the flash as the sound is played : one read command, then one
+\ word of 4 codes ( 16 bits, big endian ) at a time. The audio starts at
+\ 0x100000 and ends with the word 0xFFFF, then it starts again. Mono here ;
+\ for stereo flashplay.py writes flashadpcm_s.ga ( codes left, right ).
+\
+\ Written with :  python source_python/flashplay.py COM14 file.mp3
+\ Path : 705 -> 605 505 506..512 -> 513 514 515 ( decoder ) -> 516 -> 517 -> DIN.
+require spi
+
+\ node 417 : follows the 6 MHz, gives BCK to 317 and one tick per BCK to 517.
+node 417
+: edge ( - )   \ one period of the 6 MHz : wait for high, then for low
+    left a!  0x10000 !b @ drop  0x10800 !b @ drop ;
+: bck ( - )    \ one BCK period = two periods of the input
+    edge south a! 0x20000 !  north a! !     \ BCK low, then tick for DIN
+    edge south a! 0x30000 ! ;               \ BCK high : DIN is sampled
+: main
+    io b!  0x10000 !b
+    500 for 262143 for unext next           \ let the whole chip load
+: run
+    63 for bck next  run ;
+
+node 317
+: half ( lck - )   \ first period : BCK low, then the level of LCK
+    @ !b  south a! !  north a!  @ !b
+    30 for @ !b @ !b next ;                 \ the 31 other periods
+: main
+    io b!  north a!
+: frame
+    0x20000 half  0x30000 half  frame ;
+
+node 217
+: main
+    io b!  north a!
+: loop
+    @ !b loop ;
+
+node 517   \ A = ticks from node 417, B = io
+: tick ( - )     @ drop ;
+: zero ( - )     tick 0x20000 !b ;
+: bit ( s - 2s ) tick -if 0x30000 !b 2* ; then 0x20000 !b 2* ;
+: chan ( s - )   zero  17 for bit next drop  12 for zero next ;
+: get ( - s )    \ next sample, taken during the zeros of the previous slot
+    west a! @  2* 2*  south a! ;            \ 16 bits : sign to bit 17
+: main
+    io b!  south a!
+: run
+    get dup chan  chan  run ;
+
+node 513   \ split a word in 4 codes, first one in bits 12..15
+: main
+    west a!  east b!
+: run
+    @  3 for
+        dup 11 for 2/ next 0xF and !b
+        2* 2* 2* 2*
+    next drop run ;
+
+node 514   \ code -> code, step.  Words 0..7 : 2 * BASE, words 8..15 : index change
+, 32768 , 35734 , 38968 , 42494 , 46340 , 50536 , 55108 , 60096
+, 0x3FFFF , 0x3FFFF , 0x3FFFF , 0x3FFFF , 2 , 4 , 6 , 8
+: main
+    east b!  0
+: run ( i - i )
+    west a! @  dup !b
+    over 2/ 2/ 2/ - 12 . + push
+    over 7 and a! @
+    pop for 2/ unext !b
+    7 and 8 . + a! @ . +
+    -if drop 0 then
+    dup - 96 . + -if drop drop 95 dup then drop
+    run ;
+
+node 515   \ code, step -> sample
+: main
+    west a!  east b!  0
+: run ( v - v )
+    @ push  @
+    dup 2/ 2/ 2/
+    pop dup push 4 and if drop over . + dup then drop
+    pop dup push 2 and if drop over 2/ . + dup then drop
+    pop dup push 1 and if drop over 2/ 2/ . + dup then drop
+    pop 8 and if drop - 1 . + dup then drop
+    push drop pop . +
+    dup - 32768 . + -if drop drop 32767 dup then drop
+    dup 32768 . + -if drop drop 0x38000 dup then drop
+    dup 0xFFFF and !b
+    run ;
+
+node 516
+wire west east
+
+\ path of the words to the decoder
+node 605
+wire north south
+node 505
+wire north east
+node 506-512
+wire west east
+
+\ node 705 must be the last node, the library words are appended here
+node 705
+: main
+    io b!  south a!  5
+    500 for 262143 for unext next           \ let the whole chip load
+: play ( d - d )
+    0x10 0 spi.read
+: more ( d - d )
+    0  15 for rbit ibit - next  0xFFFF and
+    dup 0xFFFF or if drop ! more ; then     \ 0xFFFF : end of the sound
+    drop drop spi.stop play ;

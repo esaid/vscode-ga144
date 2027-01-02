@@ -23,7 +23,7 @@ The examples, libraries and ROM explained (code and explanations side by side) :
 See "Documentation of the examples (HTML)" below.
 
 
-## Version 1.26.0
+## Version 1.27.0
 
 This version of the GA144 extension for VS Code brings much more than syntax highlighting:
 you can now write, compile, simulate, send and flash GA144 programs without leaving the
@@ -35,6 +35,8 @@ editor.
 
 ### What's new
 
+- **Compressed audio in the flash (1.27.0).** Four times longer, and a **Flash audio** button.
+- **Stream audio button (1.27.0).** Choose an audio file in the view *Send*.
 - **Stereo streaming (1.26.0).** `stream.py --stereo`, at 921600 baud.
 - **Audio streaming (1.25.0).** The PC sends a file to the chip while it plays it (mono, ADPCM). See "Stream an audio file from the PC".
 - **Audio from the flash (1.24.0).** The kit plays a song stored in its SPI flash, without a PC. See "Play from the SPI flash, without the PC".
@@ -582,6 +584,9 @@ wrong sums). The clip is lost when the script stops or the power is cut.
 
 ### Stream an audio file from the PC (mono or stereo)
 
+In VS Code : **Stream audio** (view *Send*), choose the file, then *Stereo* or *Mono*. The output is shown in a
+task panel ; close it (or press another serial button) to stop. Or from a terminal :
+
 ```
 python source_python/stream.py COM14 file.mp3
     [--stereo] [--start S] [--seconds S] [--peak DB]
@@ -608,16 +613,26 @@ in node 106, `flashplay.ga` in node 705 and `stream.ga` in node 517.
 
 ### Play from the SPI flash, without the PC
 
+In VS Code : **Flash audio** (view *Send*), choose the file, then *Stereo* or *Mono*. Or from a terminal :
+
 ```
 python source_python/flashplay.py COM14 file.mp3            # stereo
-    [--mono] [--start S] [--seconds S] [--peak DB]
+    [--mono] [--pcm] [--start S] [--seconds S] [--peak DB]
 ```
 
-J26 in to write ; then remove J26 and reset, or power the board : the sound plays in a loop. Node 705 reads
-the flash as the sound is played (`examples/flashplay.ga`), without the SRAM. The player is at address 0 and
-the sound at 1 MB : **what was there is erased** (save it first with `ga144_flash.py <port> save` if needed).
-On the 16 MB flash of this kit : about 80 s in stereo, 160 s with `--mono`. Tried with a 54 s stereo file.
-The 6 MHz clock of the FT232RL is still needed ; it is there too when the board is fed by a USB charger.
+J26 in to write ; then remove J26 and reset, or power the board : the sound plays in a loop. The sound is
+stored in 4 bit ADPCM (`examples/flashadpcm.ga`) : node 705 reads the flash as it is played and the decoder of
+the streaming (nodes 513 to 515) decompresses it, without the SRAM. The player is at address 0 and the sound
+at 1 MB : **what was there is erased** (save it first with `ga144_flash.py <port> save` if needed).
+
+| on the 16 MB flash of this kit | stereo | mono | default level |
+|---|---|---|---|
+| ADPCM (default) | 5 min 30 | 11 min | -18 dBFS |
+| `--pcm`, 16 bit samples (`examples/flashplay.ga`) | 80 s | 160 s | -12 dBFS |
+
+Tried with a 54 s stereo file : the checksum of 196608 samples decoded from the flash equals the model of the
+PC. The maximum durations are computed, not tried. The 6 MHz clock of the FT232RL is still needed ; it is
+there too when the board is fed by a USB charger.
 
 **Add a pull-up resistor, 1 kohm, between the flash CS# (pin 1) and 1.8 V.** Without it the player may
 not start again after a reset : the flash stays selected and drives pin 705.17, the chip does not boot from it,
@@ -1300,6 +1315,9 @@ The compilation to GA144 machine code is done by
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 1.27.0
+Audio: **Stream audio** button in the view *Send*.
 
 ### 1.26.0
 Audio: stereo streaming from the PC (`stream.py --stereo`), default level -18 dBFS.

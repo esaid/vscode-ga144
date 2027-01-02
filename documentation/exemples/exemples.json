@@ -28277,6 +28277,2734 @@
    "erreur": null
   },
   {
+   "id": "flashadpcm",
+   "fichier": "flashadpcm.ga",
+   "categorie": "Audio I2S (DAC PCM5102A)",
+   "entete": "\\ Play audio stored in the SPI flash on a PCM5102A, without a PC, 4 bit ADPCM :\n\\ four times longer than flashplay.ga. Clocks, DAC and decoder as in stream.ga.\n\\ Node 705 reads the flash as the sound is played : one read command, then one\n\\ word of 4 codes ( 16 bits, big endian ) at a time. The audio starts at\n\\ 0x100000 and ends with the word 0xFFFF, then it starts again. Mono here ;\n\\ for stereo flashplay.py writes flashadpcm_s.ga ( codes left, right ).\n\\\n\\ Written with :  python source_python/flashplay.py COM14 file.mp3\n\\ Path : 705 -> 605 505 506..512 -> 513 514 515 ( decoder ) -> 516 -> 517 -> DIN.\nrequire spi\n\n\\ node 417 : follows the 6 MHz, gives BCK to 317 and one tick per BCK to 517.",
+   "noeuds": [
+    {
+     "cle": "417",
+     "chip": null,
+     "nom": "417",
+     "blocs": [
+      {
+       "cle": "edge",
+       "lignes": [
+        ": edge ( - )   \\ one period of the 6 MHz : wait for high, then for low",
+        "    left a!  0x10000 !b @ drop  0x10800 !b @ drop ;"
+       ]
+      },
+      {
+       "cle": "bck",
+       "lignes": [
+        ": bck ( - )    \\ one BCK period = two periods of the input",
+        "    edge south a! 0x20000 !  north a! !     \\ BCK low, then tick for DIN",
+        "    edge south a! 0x30000 ! ;               \\ BCK high : DIN is sampled"
+       ]
+      },
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    io b!  0x10000 !b",
+        "    500 for 262143 for unext next           \\ let the whole chip load"
+       ]
+      },
+      {
+       "cle": "run",
+       "lignes": [
+        ": run",
+        "    63 for bck next  run ;"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "317",
+     "chip": null,
+     "nom": "317",
+     "blocs": [
+      {
+       "cle": "half",
+       "lignes": [
+        ": half ( lck - )   \\ first period : BCK low, then the level of LCK",
+        "    @ !b  south a! !  north a!  @ !b",
+        "    30 for @ !b @ !b next ;                 \\ the 31 other periods"
+       ]
+      },
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    io b!  north a!"
+       ]
+      },
+      {
+       "cle": "frame",
+       "lignes": [
+        ": frame",
+        "    0x20000 half  0x30000 half  frame ;"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "217",
+     "chip": null,
+     "nom": "217",
+     "blocs": [
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    io b!  north a!"
+       ]
+      },
+      {
+       "cle": "loop",
+       "lignes": [
+        ": loop",
+        "    @ !b loop ;"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "517",
+     "chip": null,
+     "nom": "517",
+     "blocs": [
+      {
+       "cle": "tick",
+       "lignes": [
+        ": tick ( - )     @ drop ;"
+       ]
+      },
+      {
+       "cle": "zero",
+       "lignes": [
+        ": zero ( - )     tick 0x20000 !b ;"
+       ]
+      },
+      {
+       "cle": "bit",
+       "lignes": [
+        ": bit ( s - 2s ) tick -if 0x30000 !b 2* ; then 0x20000 !b 2* ;"
+       ]
+      },
+      {
+       "cle": "chan",
+       "lignes": [
+        ": chan ( s - )   zero  17 for bit next drop  12 for zero next ;"
+       ]
+      },
+      {
+       "cle": "get",
+       "lignes": [
+        ": get ( - s )    \\ next sample, taken during the zeros of the previous slot",
+        "    west a! @  2* 2*  south a! ;            \\ 16 bits : sign to bit 17"
+       ]
+      },
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    io b!  south a!"
+       ]
+      },
+      {
+       "cle": "run",
+       "lignes": [
+        ": run",
+        "    get dup chan  chan  run ;"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "513",
+     "chip": null,
+     "nom": "513",
+     "blocs": [
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    west a!  east b!"
+       ]
+      },
+      {
+       "cle": "run",
+       "lignes": [
+        ": run",
+        "    @  3 for",
+        "        dup 11 for 2/ next 0xF and !b",
+        "        2* 2* 2* 2*",
+        "    next drop run ;"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "514",
+     "chip": null,
+     "nom": "514",
+     "blocs": [
+      {
+       "cle": "_debut",
+       "lignes": [
+        ", 32768 , 35734 , 38968 , 42494 , 46340 , 50536 , 55108 , 60096",
+        ", 0x3FFFF , 0x3FFFF , 0x3FFFF , 0x3FFFF , 2 , 4 , 6 , 8"
+       ]
+      },
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    east b!  0"
+       ]
+      },
+      {
+       "cle": "run",
+       "lignes": [
+        ": run ( i - i )",
+        "    west a! @  dup !b",
+        "    over 2/ 2/ 2/ - 12 . + push",
+        "    over 7 and a! @",
+        "    pop for 2/ unext !b",
+        "    7 and 8 . + a! @ . +",
+        "    -if drop 0 then",
+        "    dup - 96 . + -if drop drop 95 dup then drop",
+        "    run ;"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "515",
+     "chip": null,
+     "nom": "515",
+     "blocs": [
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    west a!  east b!  0"
+       ]
+      },
+      {
+       "cle": "run",
+       "lignes": [
+        ": run ( v - v )",
+        "    @ push  @",
+        "    dup 2/ 2/ 2/",
+        "    pop dup push 4 and if drop over . + dup then drop",
+        "    pop dup push 2 and if drop over 2/ . + dup then drop",
+        "    pop dup push 1 and if drop over 2/ 2/ . + dup then drop",
+        "    pop 8 and if drop - 1 . + dup then drop",
+        "    push drop pop . +",
+        "    dup - 32768 . + -if drop drop 32767 dup then drop",
+        "    dup 32768 . + -if drop drop 0x38000 dup then drop",
+        "    dup 0xFFFF and !b",
+        "    run ;"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "516",
+     "chip": null,
+     "nom": "516",
+     "blocs": [
+      {
+       "cle": "_debut",
+       "lignes": [
+        "wire west east"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "605",
+     "chip": null,
+     "nom": "605",
+     "blocs": [
+      {
+       "cle": "_debut",
+       "lignes": [
+        "wire north south"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "505",
+     "chip": null,
+     "nom": "505",
+     "blocs": [
+      {
+       "cle": "_debut",
+       "lignes": [
+        "wire north east"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "506-512",
+     "chip": null,
+     "nom": "506-512",
+     "blocs": [
+      {
+       "cle": "_debut",
+       "lignes": [
+        "wire west east"
+       ]
+      }
+     ]
+    },
+    {
+     "cle": "705",
+     "chip": null,
+     "nom": "705",
+     "blocs": [
+      {
+       "cle": "main",
+       "lignes": [
+        ": main",
+        "    io b!  south a!  5",
+        "    500 for 262143 for unext next           \\ let the whole chip load"
+       ]
+      },
+      {
+       "cle": "play",
+       "lignes": [
+        ": play ( d - d )",
+        "    0x10 0 spi.read"
+       ]
+      },
+      {
+       "cle": "more",
+       "lignes": [
+        ": more ( d - d )",
+        "    0  15 for rbit ibit - next  0xFFFF and",
+        "    dup 0xFFFF or if drop ! more ; then     \\ 0xFFFF : end of the sound",
+        "    drop drop spi.stop play ;"
+       ]
+      }
+     ]
+    }
+   ],
+   "annotations": {
+    "titre": "flashadpcm.ga : son compressé joué depuis la flash",
+    "categorie": "Audio I2S (DAC PCM5102A)",
+    "materiel": "Horloge 6 MHz 1,8 V d’un FT232RL (CBUS3 = CLK6) sur 417.17 (broche 59). Module PCM5102A derrière un TXS0108E : BCK broche 52, DIN broche 60, LCK broche 51 (voir documentation/pcm5102a_cablage.pdf).",
+    "resume": "Le nœud 705 lit dans la flash SPI des mots ADPCM 4 bits, les nœuds 513 à 515 les décodent vers le DAC, en boucle et sans PC. Mono ici ; en stéréo le script écrit flashadpcm_s.ga. Quatre fois plus long que flashplay.ga.",
+    "lancement": "`python source_python/flashplay.py COM14 file.mp3 [--mono]`",
+    "resultat": "Somme de 196608 échantillons décodés depuis la flash égale au modèle du PC ; lecture confirmée sur le kit.",
+    "noeuds": {
+     "417": {
+      "role": "suit les 6 MHz",
+      "code": {
+       "edge": "Attend une période de l’horloge d’entrée (réveil par la broche).",
+       "bck": "Une période de BCK.",
+       "main": "Laisse la puce se charger.",
+       "run": "BCK en continu."
+      }
+     },
+     "317": {
+      "role": "sort BCK, donne LCK",
+      "code": {
+       "half": "Un canal : 32 périodes de BCK, et le niveau de LCK pour le nœud 217.",
+       "main": "Initialise les ports.",
+       "frame": "Les deux canaux, en boucle."
+      }
+     },
+     "217": {
+      "role": "sort LCK",
+      "code": {
+       "main": "Initialise les ports.",
+       "loop": "Recopie le niveau reçu sur la broche."
+      }
+     },
+     "517": {
+      "role": "sort DIN",
+      "code": {
+       "tick": "Attend la période de BCK suivante.",
+       "zero": "Envoie un bit à 0.",
+       "bit": "Envoie le bit de poids fort puis décale.",
+       "chan": "Un canal : un bit de retard (format I2S), 18 bits, puis des zéros.",
+       "get": "Prend l’échantillon suivant et place son signe au bit 17 (`2* 2*`).",
+       "main": "Initialise.",
+       "run": "Le même échantillon sur les deux voies (mono)."
+      }
+     },
+     "513": {
+      "role": "découpe le mot en 4 codes",
+      "code": {
+       "main": "Initialise les ports.",
+       "run": "Envoie les 4 codes de 4 bits, poids fort d’abord."
+      }
+     },
+     "514": {
+      "role": "pas et index",
+      "code": {
+       "_debut": "Table : 2 × BASE (une octave), puis les variations d’index.",
+       "main": "Index à 0.",
+       "run": "Transmet le code, calcule le pas, met à jour l’index (0..95)."
+      }
+     },
+     "515": {
+      "role": "échantillon",
+      "code": {
+       "main": "Valeur à 0.",
+       "run": "Ajoute ou retranche la différence, borne sur 16 bits."
+      }
+     },
+     "516": {
+      "role": "fil vers le DAC",
+      "code": {}
+     },
+     "605": {
+      "role": "fil vers le décodeur",
+      "code": {}
+     },
+     "505": {
+      "role": "fil vers le décodeur",
+      "code": {}
+     },
+     "506-512": {
+      "role": "fil vers le décodeur",
+      "code": {}
+     },
+     "705": {
+      "role": "lit la flash",
+      "code": {
+       "main": "Laisse la puce se charger.",
+       "play": "Commande de lecture à partir de 0x100000.",
+       "more": "Lit un mot de 4 codes ADPCM et l’envoie au décodeur ; 0xFFFF : fin du son, on recommence."
+      }
+     }
+    }
+   },
+   "chips": {
+    "__default__": {
+     "nodes": {
+      "417": {
+       "coord": 417,
+       "ram": [
+        18962,
+        373,
+        65536,
+        40687,
+        67584,
+        40685,
+        73728,
+        18962,
+        325,
+        131072,
+        48554,
+        277,
+        46592,
+        18962,
+        325,
+        196608,
+        46514,
+        19218,
+        349,
+        65536,
+        40378,
+        500,
+        18610,
+        262143,
+        118806,
+        18610,
+        63,
+        73734,
+        122907,
+        65561
+       ],
+       "forth": [
+        [
+         "@p",
+         "a!",
+         "@p",
+         "."
+        ],
+        373,
+        65536,
+        [
+         "!b",
+         "@",
+         "drop",
+         "@p"
+        ],
+        67584,
+        [
+         "!b",
+         "@",
+         "drop",
+         "."
+        ],
+        [
+         0
+        ],
+        [
+         "@p",
+         "a!",
+         "@p",
+         "."
+        ],
+        325,
+        131072,
+        [
+         "!",
+         "@p",
+         "a!",
+         "."
+        ],
+        277,
+        [
+         ";",
+         0
+        ],
+        [
+         "@p",
+         "a!",
+         "@p",
+         "."
+        ],
+        325,
+        196608,
+        [
+         "!",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@p",
+         "b!",
+         "@p",
+         "."
+        ],
+        349,
+        65536,
+        [
+         "!b",
+         "@p",
+         "push",
+         "."
+        ],
+        500,
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         ";",
+         22
+        ],
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        63,
+        [
+         6
+        ],
+        [
+         27
+        ],
+        [
+         25
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "edge": 0,
+        "bck": 6,
+        "main": 17,
+        "run": 25
+       },
+       "a": null,
+       "b": null,
+       "p": 17,
+       "io": null
+      },
+      "317": {
+       "coord": 317,
+       "ram": [
+        15122,
+        277,
+        178706,
+        325,
+        179751,
+        30,
+        190898,
+        15114,
+        36871,
+        84402,
+        19218,
+        349,
+        325,
+        174514,
+        22016,
+        131072,
+        22016,
+        196608,
+        65550
+       ],
+       "forth": [
+        [
+         "@",
+         "!b",
+         "@p",
+         "."
+        ],
+        277,
+        [
+         "a!",
+         "!",
+         "@p",
+         "."
+        ],
+        325,
+        [
+         "a!",
+         "@",
+         "!b",
+         "@p"
+        ],
+        30,
+        [
+         "push",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@",
+         "!b",
+         "@",
+         "."
+        ],
+        [
+         ";",
+         7
+        ],
+        [
+         ".",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@p",
+         "b!",
+         "@p",
+         "."
+        ],
+        349,
+        325,
+        [
+         "a!",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         ";",
+         0
+        ],
+        131072,
+        [
+         ";",
+         0
+        ],
+        196608,
+        [
+         14
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "half": 0,
+        "main": 10,
+        "frame": 14
+       },
+       "a": null,
+       "b": null,
+       "p": 10,
+       "io": null
+      },
+      "217": {
+       "coord": 217,
+       "ram": [
+        19218,
+        349,
+        277,
+        174514,
+        15172
+       ],
+       "forth": [
+        [
+         "@p",
+         "b!",
+         "@p",
+         "."
+        ],
+        349,
+        277,
+        [
+         "a!",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         ";",
+         "ex",
+         4
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "main": 0,
+        "loop": 4
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "517": {
+       "coord": 517,
+       "ram": [
+        8786,
+        73728,
+        23378,
+        131072,
+        73728,
+        106504,
+        23517,
+        196608,
+        23517,
+        131072,
+        73729,
+        18610,
+        17,
+        73732,
+        122893,
+        245178,
+        12,
+        73729,
+        122897,
+        84402,
+        18954,
+        469,
+        222226,
+        277,
+        177586,
+        19218,
+        349,
+        277,
+        174514,
+        73748,
+        153098,
+        73738,
+        65565
+       ],
+       "forth": [
+        [
+         "@",
+         "drop",
+         ".",
+         "."
+        ],
+        [
+         0
+        ],
+        [
+         "@p",
+         "!b",
+         ".",
+         "."
+        ],
+        131072,
+        [
+         0
+        ],
+        [
+         8
+        ],
+        [
+         "@p",
+         "!b",
+         "2*",
+         "."
+        ],
+        196608,
+        [
+         "@p",
+         "!b",
+         "2*",
+         "."
+        ],
+        131072,
+        [
+         1
+        ],
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        17,
+        [
+         4
+        ],
+        [
+         13
+        ],
+        [
+         "drop",
+         "@p",
+         "push",
+         "."
+        ],
+        12,
+        [
+         1
+        ],
+        [
+         17
+        ],
+        [
+         ".",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@p",
+         "a!",
+         "@",
+         "."
+        ],
+        469,
+        [
+         "2*",
+         "2*",
+         "@p",
+         "."
+        ],
+        277,
+        [
+         "a!",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@p",
+         "b!",
+         "@p",
+         "."
+        ],
+        349,
+        277,
+        [
+         "a!",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         20
+        ],
+        [
+         ";",
+         10
+        ],
+        [
+         10
+        ],
+        [
+         29
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "tick": 0,
+        "zero": 1,
+        "bit": 4,
+        "chan": 10,
+        "get": 20,
+        "main": 25,
+        "run": 29
+       },
+       "a": null,
+       "b": null,
+       "p": 25,
+       "io": null
+      },
+      "513": {
+       "coord": 513,
+       "ram": [
+        18962,
+        469,
+        373,
+        166322,
+        15802,
+        3,
+        155066,
+        11,
+        200712,
+        16418,
+        15,
+        222426,
+        225286,
+        243460
+       ],
+       "forth": [
+        [
+         "@p",
+         "a!",
+         "@p",
+         "."
+        ],
+        469,
+        373,
+        [
+         "b!",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@",
+         "@p",
+         "push",
+         "."
+        ],
+        3,
+        [
+         "dup",
+         "@p",
+         "push",
+         "."
+        ],
+        11,
+        [
+         ";",
+         8
+        ],
+        [
+         "@p",
+         "and",
+         "!b",
+         "."
+        ],
+        15,
+        [
+         "2*",
+         "2*",
+         "2*",
+         "."
+        ],
+        [
+         ";",
+         6
+        ],
+        [
+         ";",
+         4
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "main": 0,
+        "run": 4
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "514": {
+       "coord": 514,
+       "ram": [
+        32768,
+        35734,
+        38968,
+        42494,
+        46340,
+        50536,
+        55108,
+        60096,
+        262143,
+        262143,
+        262143,
+        262143,
+        2,
+        4,
+        6,
+        8,
+        19347,
+        469,
+        231858,
+        18955,
+        373,
+        36802,
+        198607,
+        12,
+        180666,
+        138746,
+        7,
+        179866,
+        190898,
+        200999,
+        7,
+        261552,
+        8,
+        179888,
+        106533,
+        241042,
+        231858,
+        149010,
+        96,
+        250410,
+        238099,
+        95,
+        243475
+       ],
+       "forth": [
+        32768,
+        35734,
+        38968,
+        42494,
+        46340,
+        50536,
+        55108,
+        60096,
+        262143,
+        262143,
+        262143,
+        262143,
+        2,
+        4,
+        6,
+        8,
+        [
+         "@p",
+         "b!",
+         "dup",
+         "dup"
+        ],
+        469,
+        [
+         "or",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@p",
+         "a!",
+         "@",
+         "dup"
+        ],
+        373,
+        [
+         "!b",
+         "over",
+         "2/",
+         "."
+        ],
+        [
+         "2/",
+         "2/",
+         "-",
+         "@p"
+        ],
+        12,
+        [
+         ".",
+         "+",
+         "push",
+         "."
+        ],
+        [
+         "over",
+         "@p",
+         "and",
+         "."
+        ],
+        7,
+        [
+         "a!",
+         "@",
+         "pop",
+         "."
+        ],
+        [
+         "push",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "2/",
+         "unext",
+         "!b",
+         "@p"
+        ],
+        7,
+        [
+         "and",
+         "@p",
+         ".",
+         "+"
+        ],
+        8,
+        [
+         "a!",
+         "@",
+         ".",
+         "+"
+        ],
+        [
+         37
+        ],
+        [
+         "drop",
+         "dup",
+         "dup",
+         "."
+        ],
+        [
+         "or",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "dup",
+         "-",
+         "@p",
+         "."
+        ],
+        96,
+        [
+         ";",
+         42
+        ],
+        [
+         "drop",
+         "drop",
+         "@p",
+         "dup"
+        ],
+        95,
+        [
+         ";",
+         19
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "main": 16,
+        "run": 19
+       },
+       "a": null,
+       "b": null,
+       "p": 16,
+       "io": null
+      },
+      "515": {
+       "coord": 515,
+       "ram": [
+        18962,
+        469,
+        373,
+        167314,
+        231858,
+        10251,
+        198594,
+        159167,
+        4,
+        258828,
+        241584,
+        149938,
+        240786,
+        196090,
+        2,
+        98322,
+        241602,
+        249266,
+        240786,
+        196090,
+        1,
+        98328,
+        241602,
+        199155,
+        240658,
+        8,
+        258846,
+        239122,
+        1,
+        249266,
+        239850,
+        158195,
+        212400,
+        32768,
+        106533,
+        238099,
+        32767,
+        240914,
+        32768,
+        250410,
+        238099,
+        229376,
+        240914,
+        65535,
+        261042,
+        65541
+       ],
+       "forth": [
+        [
+         "@p",
+         "a!",
+         "@p",
+         "."
+        ],
+        469,
+        373,
+        [
+         "b!",
+         "dup",
+         "dup",
+         "."
+        ],
+        [
+         "or",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@",
+         "push",
+         "@",
+         "dup"
+        ],
+        [
+         "2/",
+         "2/",
+         "2/",
+         "."
+        ],
+        [
+         "pop",
+         "dup",
+         "push",
+         "@p"
+        ],
+        4,
+        [
+         ";",
+         12
+        ],
+        [
+         "drop",
+         "over",
+         ".",
+         "+"
+        ],
+        [
+         "dup",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "drop",
+         "pop",
+         "dup",
+         "."
+        ],
+        [
+         "push",
+         "@p",
+         "and",
+         "."
+        ],
+        2,
+        [
+         18
+        ],
+        [
+         "drop",
+         "over",
+         "2/",
+         "."
+        ],
+        [
+         "+",
+         "dup",
+         ".",
+         "."
+        ],
+        [
+         "drop",
+         "pop",
+         "dup",
+         "."
+        ],
+        [
+         "push",
+         "@p",
+         "and",
+         "."
+        ],
+        1,
+        [
+         24
+        ],
+        [
+         "drop",
+         "over",
+         "2/",
+         "."
+        ],
+        [
+         "2/",
+         ".",
+         "+",
+         "dup"
+        ],
+        [
+         "drop",
+         "pop",
+         "@p",
+         "."
+        ],
+        8,
+        [
+         ";",
+         30
+        ],
+        [
+         "drop",
+         "-",
+         "@p",
+         "."
+        ],
+        1,
+        [
+         "+",
+         "dup",
+         ".",
+         "."
+        ],
+        [
+         "drop",
+         "push",
+         "drop",
+         "."
+        ],
+        [
+         "pop",
+         ".",
+         "+",
+         "dup"
+        ],
+        [
+         "-",
+         "@p",
+         ".",
+         "+"
+        ],
+        32768,
+        [
+         37
+        ],
+        [
+         "drop",
+         "drop",
+         "@p",
+         "dup"
+        ],
+        32767,
+        [
+         "drop",
+         "dup",
+         "@p",
+         "."
+        ],
+        32768,
+        [
+         ";",
+         42
+        ],
+        [
+         "drop",
+         "drop",
+         "@p",
+         "dup"
+        ],
+        229376,
+        [
+         "drop",
+         "dup",
+         "@p",
+         "."
+        ],
+        65535,
+        [
+         "and",
+         "!b",
+         ".",
+         "."
+        ],
+        [
+         5
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "main": 0,
+        "run": 5
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "516": {
+       "coord": 516,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        373,
+        469,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "605": {
+       "coord": 605,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        277,
+        325,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "505": {
+       "coord": 505,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        325,
+        373,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "506": {
+       "coord": 506,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        373,
+        469,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "507": {
+       "coord": 507,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        469,
+        373,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "508": {
+       "coord": 508,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        373,
+        469,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "509": {
+       "coord": 509,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        469,
+        373,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "510": {
+       "coord": 510,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        373,
+        469,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "511": {
+       "coord": 511,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        469,
+        373,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "512": {
+       "coord": 512,
+       "ram": [
+        18610,
+        262143,
+        15218,
+        73728
+       ],
+       "forth": [
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         "@",
+         "!b",
+         "unext",
+         "."
+        ],
+        [
+         0
+        ]
+       ],
+       "boot_code": [
+        18962,
+        373,
+        469,
+        166322
+       ],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "*.17": 176,
+        "*.": 183,
+        "taps": 188,
+        "interp": 196,
+        "triangle": 206,
+        "clc": 211,
+        "--u/mod": 725,
+        "-u/mod": 726,
+        "poly": 170,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "loop": 0
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      },
+      "705": {
+       "coord": 705,
+       "ram": [
+        19218,
+        349,
+        277,
+        179474,
+        5,
+        500,
+        190898,
+        18610,
+        262143,
+        118791,
+        19858,
+        16,
+        231615,
+        3,
+        73765,
+        161319,
+        158994,
+        7,
+        190898,
+        201138,
+        73767,
+        73767,
+        151015,
+        15,
+        190898,
+        73941,
+        73927,
+        208921,
+        16535,
+        65535,
+        65535,
+        234274,
+        244402,
+        65558,
+        238098,
+        47,
+        38666,
+        73932,
+        65575,
+        18610,
+        9,
+        225714,
+        73922,
+        243122
+       ],
+       "forth": [
+        [
+         "@p",
+         "b!",
+         "@p",
+         "."
+        ],
+        349,
+        277,
+        [
+         "a!",
+         "@p",
+         "@p",
+         "."
+        ],
+        5,
+        500,
+        [
+         "push",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        262143,
+        [
+         ";",
+         7
+        ],
+        [
+         "@p",
+         "dup",
+         "dup",
+         "."
+        ],
+        16,
+        [
+         "or",
+         "push",
+         "push",
+         "@p"
+        ],
+        3,
+        [
+         37
+        ],
+        [
+         ";",
+         39
+        ],
+        [
+         "pop",
+         "dup",
+         "@p",
+         "."
+        ],
+        7,
+        [
+         "push",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         "2/",
+         "unext",
+         ".",
+         "."
+        ],
+        [
+         39
+        ],
+        [
+         39
+        ],
+        [
+         "dup",
+         "dup",
+         "or",
+         "@p"
+        ],
+        15,
+        [
+         "push",
+         ".",
+         ".",
+         "."
+        ],
+        [
+         213
+        ],
+        [
+         199
+        ],
+        [
+         ";",
+         25
+        ],
+        [
+         "@p",
+         "and",
+         "dup",
+         "@p"
+        ],
+        65535,
+        65535,
+        [
+         ";",
+         34
+        ],
+        [
+         "drop",
+         "!",
+         ".",
+         "."
+        ],
+        [
+         22
+        ],
+        [
+         "drop",
+         "drop",
+         "@p",
+         "."
+        ],
+        47,
+        [
+         ";",
+         10
+        ],
+        [
+         204
+        ],
+        [
+         39
+        ],
+        [
+         "@p",
+         "push",
+         ".",
+         "."
+        ],
+        9,
+        [
+         "2*",
+         "unext",
+         ".",
+         "."
+        ],
+        [
+         194
+        ],
+        [
+         "drop",
+         ".",
+         ".",
+         "."
+        ]
+       ],
+       "boot_code": [],
+       "symbols": {
+        "relay": 161,
+        "warm": 169,
+        "8obits": 194,
+        "ibit": 199,
+        "half": 202,
+        "select": 204,
+        "obit": 208,
+        "rbit": 213,
+        "18ibits": 217,
+        "cold": 170,
+        "spi-boot": 176,
+        "spi-exec": 182,
+        "spi-copy": 188,
+        "right": 469,
+        "down": 277,
+        "left": 373,
+        "up": 325,
+        "io": 349,
+        "ldata": 369,
+        "data": 321,
+        "warp": 343,
+        "center": 421,
+        "top": 437,
+        "side": 389,
+        "corner": 405,
+        "---u": 325,
+        "--l-": 373,
+        "--lu": 357,
+        "-d--": 277,
+        "-d-u": 261,
+        "-dl-": 309,
+        "-dlu": 293,
+        "r---": 469,
+        "r--u": 453,
+        "r-l-": 501,
+        "r-lu": 485,
+        "rd--": 405,
+        "rd-u": 389,
+        "rdl-": 437,
+        "rdlu": 421,
+        "main": 0,
+        "play": 10,
+        "more": 22,
+        "spi.cmd": 37,
+        "spi.out": 39
+       },
+       "a": null,
+       "b": null,
+       "p": 0,
+       "io": null
+      }
+     }
+    }
+   },
+   "erreur": null
+  },
+  {
    "id": "flashblink",
    "fichier": "flashblink.ga",
    "categorie": "Premiers pas",
@@ -236497,6 +239225,7 @@
    "chips": null,
    "erreur": null,
    "utilisateurs": [
+    "flashadpcm",
     "flashplay",
     "spiflash"
    ]

@@ -3,7 +3,7 @@
 	"displayName": "ga144",
 	"description": "GA144  ( Forth ) programming language",
 	"icon": "images/colorforth.png",
-	"version": "1.26.0",
+	"version": "1.27.0",
 	"main": "./src/extension.js",
 	"publisher": "esaid",
 	"author": {
@@ -137,6 +137,16 @@
 				"category": "GA144",
 				"command": "myExtension.Ga144_Stream",
 				"title": "GA144 Stream"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Flash_Audio",
+				"title": "GA144 Flash Audio"
+			},
+			{
+				"category": "GA144",
+				"command": "myExtension.Ga144_Stream_Audio",
+				"title": "GA144 Stream Audio"
 			},
 			{
 				"category": "GA144",

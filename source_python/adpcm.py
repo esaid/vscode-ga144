@@ -23,6 +23,11 @@ def step_of(index):
     return BASE[index & 7] >> (11 - (index >> 3))
 
 
+def not_ffff(i, codes):
+    """forbid of encode() for a mono stream which must not hold the word 0xFFFF."""
+    return i % 4 == 3 and codes[-3:] == [15, 15, 15]
+
+
 def decode_code(code, value, index):
     """One sample : (4 bit code, previous value, index) -> (value, index)."""
     step = step_of(index)
@@ -39,14 +44,18 @@ def decode_code(code, value, index):
     return value, index
 
 
-def encode(samples):
-    """Integers (-32768..32767) -> words of 4 codes."""
+def encode(samples, forbid=None):
+    """Integers (-32768..32767) -> words of 4 codes.
+    forbid(i, codes) : true when code 15 must not be the code number i (14 is
+    used, before the state of the coder is updated)."""
     value, index = 0, 0
     codes = []
     for s in samples:
         delta = int(s) - value
         code = 8 if delta < 0 else 0
         code |= min(7, abs(delta) * 4 // step_of(index))
+        if code == 15 and forbid and forbid(len(codes), codes):
+            code = 14
         value, index = decode_code(code, value, index)
         codes.append(code)
     codes += [0] * (-len(codes) % 4)
@@ -73,11 +82,19 @@ def _words(codes):
             for i in range(0, len(codes), 4)]
 
 
-def encode_stereo(frames):
-    """Rows (left, right) -> words of codes left, right, left, right."""
+def encode_stereo(frames, no_ffff=False):
+    """Rows (left, right) -> words of codes left, right, left, right.
+    no_ffff : never produce the word 0xFFFF."""
     n = len(frames) + len(frames) % 2
-    channels = [_codes(encode([f[c] for f in frames] + [0] * (n - len(frames))))[:n]
-                for c in (0, 1)]
+    channels = []
+    for c in (0, 1):
+        forbid = None
+        if no_ffff and c:               # the right code of the second frame
+            def forbid(i, codes):
+                return (i % 2 == 1 and codes[i - 1] == 15
+                        and channels[0][i - 1] == 15 and channels[0][i] == 15)
+        channels.append(_codes(encode([f[c] for f in frames] + [0] * (n - len(frames)),
+                                      forbid))[:n])
     return _words([code for pair in zip(*channels) for code in pair])
 
 

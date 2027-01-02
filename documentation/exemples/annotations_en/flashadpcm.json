@@ -1,0 +1,92 @@
+{
+ "titre": "flashadpcm.ga: compressed sound played from the flash",
+ "categorie": "I2S audio (PCM5102A DAC)",
+ "materiel": "6 MHz 1.8 V clock from an FT232RL (CBUS3 = CLK6) on 417.17 (pin 59). PCM5102A module behind a TXS0108E: BCK pin 52, DIN pin 60, LCK pin 51 (see documentation/pcm5102a_cablage.pdf).",
+ "resume": "Node 705 reads 4 bit ADPCM words from the SPI flash, nodes 513 to 515 decode them to the DAC, in a loop and without a PC. Mono here; for stereo the script writes flashadpcm_s.ga. Four times longer than flashplay.ga.",
+ "lancement": "`python source_python/flashplay.py COM14 file.mp3 [--mono]`",
+ "resultat": "Checksum of 196608 samples decoded from the flash equals the PC model; playback confirmed on the kit.",
+ "noeuds": {
+  "417": {
+   "role": "follows the 6 MHz",
+   "code": {
+    "edge": "Waits for one period of the input clock (pin wake-up).",
+    "bck": "One BCK period.",
+    "main": "Lets the chip load.",
+    "run": "BCK forever."
+   }
+  },
+  "317": {
+   "role": "drives BCK, gives LCK",
+   "code": {
+    "half": "One channel: 32 BCK periods, and the LCK level for node 217.",
+    "main": "Sets up the ports.",
+    "frame": "Both channels, forever."
+   }
+  },
+  "217": {
+   "role": "drives LCK",
+   "code": {
+    "main": "Sets up the ports.",
+    "loop": "Copies the received level to the pin."
+   }
+  },
+  "517": {
+   "role": "drives DIN",
+   "code": {
+    "tick": "Waits for the next BCK period.",
+    "zero": "Sends a 0 bit.",
+    "bit": "Sends the top bit, then shifts.",
+    "chan": "One channel: one bit of delay (I2S format), 18 bits, then zeros.",
+    "get": "Takes the next sample and moves its sign to bit 17 (`2* 2*`).",
+    "main": "Sets up.",
+    "run": "The same sample on both channels (mono)."
+   }
+  },
+  "513": {
+   "role": "splits the word in 4 codes",
+   "code": {
+    "main": "Sets up the ports.",
+    "run": "Sends the four 4 bit codes, highest first."
+   }
+  },
+  "514": {
+   "role": "step and index",
+   "code": {
+    "_debut": "Table: 2 × BASE (one octave), then the index changes.",
+    "main": "Index 0.",
+    "run": "Forwards the code, computes the step, updates the index (0..95)."
+   }
+  },
+  "515": {
+   "role": "sample",
+   "code": {
+    "main": "Value 0.",
+    "run": "Adds or subtracts the difference, clamps to 16 bits."
+   }
+  },
+  "516": {
+   "role": "wire towards the DAC",
+   "code": {}
+  },
+  "605": {
+   "role": "wire towards the decoder",
+   "code": {}
+  },
+  "505": {
+   "role": "wire towards the decoder",
+   "code": {}
+  },
+  "506-512": {
+   "role": "wire towards the decoder",
+   "code": {}
+  },
+  "705": {
+   "role": "reads the flash",
+   "code": {
+    "main": "Lets the chip load.",
+    "play": "Read command from 0x100000.",
+    "more": "Reads a word of 4 ADPCM codes and sends it to the decoder; 0xFFFF: end of the sound, start again."
+   }
+  }
+ }
+}

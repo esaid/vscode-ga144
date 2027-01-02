@@ -13,7 +13,7 @@ function activate(context) {
     // send file to serial port
     let viewSend = vscode.window.registerTreeDataProvider('View.ga144-send', {
         getChildren() {
-            return ['Send', 'Terminal', 'Stream', 'Flash', 'Flash file'];
+            return ['Send', 'Terminal', 'Stream', 'Flash', 'Flash file', 'Stream audio', 'Flash audio'];
         },
         getTreeItem(element) {
             let treeItem = {
@@ -40,6 +40,20 @@ function activate(context) {
 
                     command: 'myExtension.Ga144_Flash_File',
                     title: 'Flash file'
+                };
+            }
+            else if (element === 'Flash audio') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Flash_Audio',
+                    title: 'Flash audio'
+                };
+            }
+            else if (element === 'Stream audio') {
+                treeItem.command = {
+
+                    command: 'myExtension.Ga144_Stream_Audio',
+                    title: 'Stream audio'
                 };
             }
             else if (element === 'Stream') {
@@ -92,7 +106,8 @@ function activate(context) {
             released = true;
         }
         for (const execution of vscode.tasks.taskExecutions) {
-            if (execution.task.name === 'GA144 Send Programming') {
+            if (execution.task.name === 'GA144 Send Programming' ||
+                execution.task.name === 'GA144 Stream Audio') {
                 execution.terminate();
                 released = true;
             }
@@ -474,6 +489,104 @@ function activate(context) {
             'Flash writing failed, see the terminal. Is J26 IN and the port free?');
     });
 
+    // Play an audio file of the PC on the PCM5102A DAC (source_python/stream.py)
+    let disposableStreamAudio = vscode.commands.registerCommand('myExtension.Ga144_Stream_Audio', async function () {
+        if (vscode.tasks.taskExecutions.some(execution => execution.task.name === 'GA144 Flash Programming')) {
+            vscode.window.showWarningMessage('The flash is being written, stream afterwards.');
+            return;
+        }
+        const files = await vscode.window.showOpenDialog({
+            canSelectMany: false,
+            openLabel: 'Play',
+            filters: { 'Audio': ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac', 'opus'], 'All files': ['*'] }
+        });
+        if (!files) {
+            return;
+        }
+        const mode = await vscode.window.showQuickPick([
+            { label: 'Stereo', description: '921600 baud', args: ['--stereo'] },
+            { label: 'Mono', description: '460800 baud', args: [] }
+        ], { placeHolder: 'PCM5102A wired, jumper J26 IN' });
+        if (!mode) {
+            return;
+        }
+        const port = vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort');
+        if (!(await ensurePortWritable(port))) {
+            return;
+        }
+        await releaseSerialPort();
+        const task = new vscode.Task(
+            { type: 'process' },
+            vscode.TaskScope.Workspace,
+            'GA144 Stream Audio',
+            'customTask',
+            // no shell: the file name needs no quoting
+            new vscode.ProcessExecution(python,
+                [path.join(extensionPath, 'source_python', 'stream.py'), port, files[0].fsPath, ...mode.args]));
+        await vscode.tasks.executeTask(task);
+    });
+
+    // Write an audio file and its player in the SPI flash (source_python/flashplay.py):
+    // the kit then plays it alone
+    let disposableFlashAudio = vscode.commands.registerCommand('myExtension.Ga144_Flash_Audio', async function () {
+        const taskName = 'GA144 Flash Programming';
+        if (vscode.tasks.taskExecutions.some(execution => execution.task.name === taskName)) {
+            vscode.window.showWarningMessage('The flash is already being written.');
+            return;
+        }
+        const files = await vscode.window.showOpenDialog({
+            canSelectMany: false,
+            openLabel: 'Write to flash',
+            filters: { 'Audio': ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac', 'opus'], 'All files': ['*'] }
+        });
+        if (!files) {
+            return;
+        }
+        const mode = await vscode.window.showQuickPick([
+            { label: 'Stereo', description: 'up to 5 min 30 on a 16 MB flash', args: [] },
+            { label: 'Mono', description: 'up to 11 min on a 16 MB flash', args: ['--mono'] }
+        ], { placeHolder: 'PCM5102A wired, jumper J26 IN' });
+        if (!mode) {
+            return;
+        }
+        const port = vscode.workspace.getConfiguration().get('myExtension.MyConfigurationSerialPort');
+        if (!(await ensurePortWritable(port))) {
+            return;
+        }
+        const writeLabel = 'Write flash';
+        const choice = await vscode.window.showWarningMessage(
+            'Write ' + path.basename(files[0].fsPath) + ' into the SPI flash (' + port + ')?',
+            {
+                modal: true,
+                detail: 'Put jumper J26 IN before writing. The player is written at address 0 and the ' +
+                    'sound at 1 MB: what was stored there is lost.'
+            }, writeLabel);
+        if (choice !== writeLabel) {
+            return;
+        }
+        await releaseSerialPort();
+        const task = new vscode.Task(
+            { type: 'process' },
+            vscode.TaskScope.Workspace,
+            taskName,
+            'customTask',
+            // no shell: the file name needs no quoting
+            new vscode.ProcessExecution(python,
+                [path.join(extensionPath, 'source_python', 'flashplay.py'), port, files[0].fsPath, ...mode.args]));
+        const ended = vscode.tasks.onDidEndTaskProcess(event => {
+            if (event.execution.task.name !== taskName) {
+                return;
+            }
+            ended.dispose();
+            if (event.exitCode === 0) {
+                vscode.window.showInformationMessage('Sound written. Put jumper J26 OUT, then press reset.');
+            } else {
+                vscode.window.showErrorMessage('Writing failed, see the terminal. Is J26 IN and the port free?');
+            }
+        });
+        await vscode.tasks.executeTask(task);
+    });
+
     // Open the serial port and read a few words from the GA144 (ga144_test.py)
     const testOutput = vscode.window.createOutputChannel('GA144 Test');
     let testRunning = false;
@@ -567,7 +680,7 @@ function activate(context) {
         );
     });
 
-    context.subscriptions.push(disposableHello, disposableConfigurationSerialPort, disposableSerialPort, disposableReadme, viewConfiguration, viewCompile, viewSend, disposableCompile, disposableSend, disposableTerminal, disposableCloseTerminal, disposableStream, disposableFlash, disposableFlashFile, disposableTest, testOutput);
+    context.subscriptions.push(disposableHello, disposableConfigurationSerialPort, disposableSerialPort, disposableReadme, viewConfiguration, viewCompile, viewSend, disposableCompile, disposableSend, disposableTerminal, disposableCloseTerminal, disposableStream, disposableFlash, disposableFlashFile, disposableStreamAudio, disposableFlashAudio, disposableTest, testOutput);
 
 }
 
