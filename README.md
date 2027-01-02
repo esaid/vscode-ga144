@@ -658,7 +658,8 @@ sums with this script).
 
 Checked : the checksum of 196608 samples decoded in the chip, from the serial port and from the flash, equals
 the model of the PC (`adpcm.py` ; `adpcmtest.py` compares the decoder alone). From the flash, 5 min 35 of a
-song in stereo played to the end, clean, and started again ; a longer stream from the PC was not tried (54 s). The chip sometimes gives no answer to the first block of a stream (cause
+song in stereo played to the end, clean, and started again. Streamed from the PC, a song of 7 min 06 played well
+in stereo. The chip sometimes gives no answer to the first block of a stream (cause
 unknown) : `stream.py` then boots it again, up to 3 times.
 
 ### Test programs

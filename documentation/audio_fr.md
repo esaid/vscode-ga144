@@ -117,6 +117,6 @@ donnait des sommes fausses avec ce script).
 
 Vérifié : la somme de contrôle de 196 608 échantillons décodés dans la puce, depuis la liaison série et depuis
 la flash, est égale à celle du modèle du PC (`adpcm.py` ; `adpcmtest.py` compare le décodeur seul). Depuis la
-flash, 5 min 35 d'un morceau en stéréo ont été jouées jusqu'au bout, proprement, puis ont repris au début ; un
-streaming plus long depuis le PC n'a pas été essayé (54 s). Il arrive que la puce ne
+flash, 5 min 35 d'un morceau en stéréo ont été jouées jusqu'au bout, proprement, puis ont repris au début. En
+streaming depuis le PC, un morceau de 7 min 06 a bien été joué en stéréo. Il arrive que la puce ne
 réponde pas au premier bloc d'un streaming (cause inconnue) : `stream.py` la redémarre alors, jusqu'à 3 fois.

@@ -8,6 +8,7 @@ All notable changes to the "ga144" extension are documented in this file.
 - README, audio section rewritten as a user guide (what to use, hardware, step by step, troubleshooting).
 - French version of it : `documentation/audio_fr.md`.
 - Longest stereo sound in the flash tried : 5 min 35 played to the end and started again.
+- Stereo streaming tried with a song of 7 min 06.
 
 ## [1.27.0] - 2027-01-02
 
