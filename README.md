@@ -544,8 +544,26 @@ which writes the program.
 
 ## Audio : PCM5102A I2S DAC
 
-A PCM5102A module plays sound from the GA144 (kit with the external SRAM). Wiring diagram :
-[documentation/pcm5102a_cablage.pdf](documentation/pcm5102a_cablage.pdf)
+En français : [documentation/audio_fr.md](documentation/audio_fr.md).
+
+Play your own MP3 or WAV files from a GA144 kit, through a PCM5102A module : 46.875 kHz, mono or stereo.
+
+| what you want | button (view *Send*) | compression | PC needed while it plays | longest sound |
+|---|---|---|---|---|
+| listen to a file of the PC now | **Stream audio** | yes (ADPCM 4 bit) | yes | no limit from the kit |
+| put a song in the kit, which plays it alone | **Flash audio** | yes (ADPCM 4 bit) | only to write it | 5 min 30 stereo, 11 min mono (16 MB flash, computed) |
+
+You do not have to compress anything : choose an ordinary MP3 or WAV file, the PC compresses it and the chip
+decompresses it.
+
+### 1. Hardware
+
+- A GA144 kit. **Stream audio** needs the external SRAM (never with the PSRAM). **Flash audio** needs an SPI
+  flash larger than 1 MB (the sound is stored at 1 MB) ; tried with a 16 MB Winbond.
+- A PCM5102A module and a TXS0108E level shifter.
+- An FT232RL giving the 6 MHz sound clock.
+
+Wiring diagram : [documentation/pcm5102a_cablage.pdf](documentation/pcm5102a_cablage.pdf)
 (drawn by `python source_python/schema_pcm5102a.py`, needs matplotlib).
 
 | GA144 | TXS0108E (1.8 V to 3.3 V) | PCM5102A module |
@@ -560,6 +578,90 @@ A PCM5102A module plays sound from the GA144 (kit with the external SRAM). Wirin
 - Module : SCK solder jumper closed (the DAC makes its clock from BCK), H1L = L, H2L = L, H3L (XSMT) = H,
   H4L (FMT) = L. TXS0108E : VA and OE = 1.8 V, VB = 3.3 V (pin A3V3 of the module).
 - The outputs are line outputs : headphones work, at a low level.
+- **For Flash audio : a 1 kohm pull-up resistor between the flash CS# (pin 1) and 1.8 V.** Without it the
+  player may not start again after a reset, and only a power cut helps (with it : 10 resets out of 10).
+
+### 2. Software (once)
+
+- The extension, Python, and : `python -m pip install numpy pyserial https://github.com/mschuldt/ga-tools/archive/refs/heads/master.zip`
+- `ffmpeg`, for MP3 and other formats than WAV (`winget install Gyan.FFmpeg` on Windows, `sudo apt install ffmpeg`
+  on Linux). Close and reopen VS Code afterwards.
+- Choose the serial port of the kit : **Configuration Serial Port** (view *Config serial*).
+
+Audio was tried on Windows.
+
+### 3. Stream an audio file from the PC (mono or stereo)
+
+1. Put jumper **J26 in**.
+2. Click **Stream audio**, choose the file, then *Stereo* or *Mono*.
+3. The sound starts after a few seconds. The task panel shows how full the buffer of the chip is.
+4. To stop, close the task panel, or press another serial button (Send, Terminal, Test...).
+
+### 4. Play from the SPI flash, without the PC
+
+1. Put jumper **J26 in**.
+2. Click **Flash audio**, choose the file, then *Stereo* or *Mono*, and confirm. **What the flash held is
+   erased** (save it first with `ga144_flash.py <port> save` if you need it).
+3. Wait for *Sound written*.
+4. Put jumper **J26 out** and press reset : the song plays in a loop.
+
+The kit then plays at each power-up, also from a USB charger (the FT232RL still gives the 6 MHz). To change
+the song, do the same again.
+
+### 5. If something does not work
+
+| what happens | what to check |
+|---|---|
+| no sound at all | DIN and LCK swapped on the module (its pins are SCK, BCK, **DIN, LCK**) ; 6 MHz present on pin 59 |
+| the chip does not answer, or writing fails | jumper J26 **in** ; the right serial port ; no other program holding it |
+| nothing plays after **Flash audio** | jumper J26 **out**, then reset |
+| plays once after writing, not after a reset | the 1 kohm pull-up on the flash CS# |
+| the sound saturates | lower the level : `--peak -24` on the command line |
+| error about `ffmpeg` | install it, then restart VS Code, or give a WAV file |
+| Stream stops with *the chip does not answer* | press **Stream audio** again ; try *Mono* (it needs half the serial speed) |
+
+### From a terminal
+
+Run from the folder of the extension or of this repository (`python3` on Linux) :
+
+```
+python source_python/stream.py    COM14 file.mp3 [--stereo] [--start S] [--seconds S] [--peak DB]
+python source_python/flashplay.py COM14 file.mp3 [--mono]   [--pcm] [--start S] [--seconds S] [--peak DB]
+```
+
+Without option, `stream.py` plays in **mono** and `flashplay.py` writes in **stereo**. `--start` and `--seconds`
+take a part of the file. `--peak` is the level, -18 dBFS by default (a slight saturation was heard at -12).
+`--pcm` stores 16 bit samples in the flash without compression (80 s stereo, 160 s mono, default -12).
+
+A short clip can also be played from the SRAM, without compression, in a loop while the script runs :
+
+```
+python source_python/sramplay.py COM14 file.mp3 [--mono] [--start S] [--seconds S] [--peak DB] [--keep S]
+```
+
+11 s in stereo, 22 s in mono ; loading the whole SRAM takes about 70 s at 460800 baud (921600 gave wrong
+sums with this script).
+
+### How it works
+
+- **ADPCM** stores on 4 bits the difference with the previous sample, with a step which follows the signal :
+  four times less data than 16 bit samples. Here the step table has 8 words instead of the 89 of IMA ADPCM,
+  so that it fits in a node (48.7 dB signal to noise on the test song, as IMA).
+- **Decoder** in three nodes : 513 splits a word in 4 codes, 514 computes the step, 515 the sample (in stereo
+  514 and 515 keep one state per channel).
+- **Stream** (`stream.ga`) : node 708 receives, node 106 keeps the words in the SRAM (5.6 s in mono, 2.8 s in
+  stereo) and gives them to the decoder ; after each block the chip tells the PC how full the buffer is.
+  460800 baud in mono, 921600 in stereo.
+- **Flash** (`flashadpcm.ga`) : node 705 reads the words from the flash, without the SRAM ; the player is at
+  address 0, the sound at 1 MB, and the word 0xFFFF marks its end.
+- The samples are moved to the sign bit (17) with `2* 2*` before node 517 drives the DAC.
+
+Checked : the checksum of 196608 samples decoded in the chip, from the serial port and from the flash, equals
+the model of the PC (`adpcm.py` ; `adpcmtest.py` compares the decoder alone). Sound heard on a 54 s song ;
+longer songs were not tried. The chip sometimes gives no answer to the first block of a stream (cause
+unknown) : `stream.py` then boots it again, up to 3 times.
+
+### Test programs
 
 | program | what it does | state |
 |---------|--------------|-------|
@@ -567,76 +669,6 @@ A PCM5102A module plays sound from the GA144 (kit with the external SRAM). Wirin
 | `i2sclk.ga` (`source_python/i2sclk.py`) | BCK and LCK only, measures LCK | 46.89 kHz (serial) |
 | `i2ssine.ga` `i2ssine2m.ga` | sine, BCK 3 MHz (977 Hz) or 2 MHz (651 Hz), same script with the name | OK (user) |
 | `sramplay.ga` (`source_python/sramplay.py`) | plays a clip stored in the SRAM | OK (user), mono and stereo |
-
-### Play an audio file
-
-```
-python source_python/sramplay.py COM14 file.mp3            # stereo, up to 11 s
-python source_python/sramplay.py COM14 file.mp3 --mono     # mono, up to 22 s
-    [--start S] [--seconds S] [--peak DB] [--keep S]
-```
-
-The PC reads the file (WAV directly, other formats with `ffmpeg`), resamples it to 46875 Hz, normalises it
-(-12 dBFS by default), sends it to the SRAM through node 708, and the chip plays it in a loop. Needs `numpy`,
-`pyserial` and `ga_tools`, and J26 in (serial boot). Loading the whole SRAM takes about 70 s at 460800 baud ;
-the script checks a sum of the words received by the chip and tries again if it differs (921600 baud gave
-wrong sums). The clip is lost when the script stops or the power is cut.
-
-### Stream an audio file from the PC (mono or stereo)
-
-In VS Code : **Stream audio** (view *Send*), choose the file, then *Stereo* or *Mono*. The output is shown in a
-task panel ; close it (or press another serial button) to stop. Or from a terminal :
-
-```
-python source_python/stream.py COM14 file.mp3
-    [--stereo] [--start S] [--seconds S] [--peak DB]
-```
-
-The PC compresses the sound to 4 bit ADPCM (about 35 kB/s at 460800 baud) and sends it while the chip plays
-it : the SRAM holds 5.6 s of it (65536 words), so the file can be longer than the SRAM. Same wiring and
-needs as `sramplay.py` (J26 in). After each block of 4096 words the chip answers with the number of words
-waiting, and the PC waits when the buffer is full. The decoder uses three nodes (513, 514, 515), with a step
-table of 8 words instead of the 89 of IMA ADPCM (48.7 dB signal to noise on the test song, as IMA).
-
-Tried with a 54 s file : three plays, clean sound ; a checksum of 196608 samples decoded in the chip equals
-the model of the PC (`adpcm.py`). `python source_python/adpcmtest.py COM14` compares the decoder alone.
-
-With `--stereo` the PC sends the codes left, right, left, right at **921600 baud** (70 kB/s), the SRAM holds
-2.8 s, and nodes 514 and 515 keep one state per channel (`stream_s.ga`, written from `stream.ga` by the
-script). Heard clean on the 54 s song. The chip sometimes gives no answer to the first block (cause unknown) :
-`stream.py` then boots it again, up to 3 times.
-
-The default level is -18 dBFS : a slight saturation was heard at -12.
-
-The 16 bit samples must be moved to the sign bit (17) before node 517, with `2* 2*` : `sramplay.ga` does it
-in node 106, `flashplay.ga` in node 705 and `stream.ga` in node 517.
-
-### Play from the SPI flash, without the PC
-
-In VS Code : **Flash audio** (view *Send*), choose the file, then *Stereo* or *Mono*. Or from a terminal :
-
-```
-python source_python/flashplay.py COM14 file.mp3            # stereo
-    [--mono] [--pcm] [--start S] [--seconds S] [--peak DB]
-```
-
-J26 in to write ; then remove J26 and reset, or power the board : the sound plays in a loop. The sound is
-stored in 4 bit ADPCM (`examples/flashadpcm.ga`) : node 705 reads the flash as it is played and the decoder of
-the streaming (nodes 513 to 515) decompresses it, without the SRAM. The player is at address 0 and the sound
-at 1 MB : **what was there is erased** (save it first with `ga144_flash.py <port> save` if needed).
-
-| on the 16 MB flash of this kit | stereo | mono | default level |
-|---|---|---|---|
-| ADPCM (default) | 5 min 30 | 11 min | -18 dBFS |
-| `--pcm`, 16 bit samples (`examples/flashplay.ga`) | 80 s | 160 s | -12 dBFS |
-
-Tried with a 54 s stereo file : the checksum of 196608 samples decoded from the flash equals the model of the
-PC. The maximum durations are computed, not tried. The 6 MHz clock of the FT232RL is still needed ; it is
-there too when the board is fed by a USB charger.
-
-**Add a pull-up resistor, 1 kohm, between the flash CS# (pin 1) and 1.8 V.** Without it the player may
-not start again after a reset : the flash stays selected and drives pin 705.17, the chip does not boot from it,
-and only a power cut helps. With 1 kohm the player restarted 10 times out of 10 resets.
 
 ## Flash : store a program in the SPI flash (start at power-up)
 

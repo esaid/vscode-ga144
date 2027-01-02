@@ -4,6 +4,10 @@ All notable changes to the "ga144" extension are documented in this file.
 
 ## [Unreleased]
 
+### Documentation
+- README, audio section rewritten as a user guide (what to use, hardware, step by step, troubleshooting).
+- French version of it : `documentation/audio_fr.md`.
+
 ## [1.27.0] - 2027-01-02
 
 ### Audio
