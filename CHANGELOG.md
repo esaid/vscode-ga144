@@ -5,7 +5,7 @@ All notable changes to the "ga144" extension are documented in this file.
 ## [Unreleased]
 
 ### Documentation
-- README, play from the SPI flash : a 4.7 to 10 kohm pull-up on the flash CS# (pin 1) to 1.8 V is needed,
+- README, play from the SPI flash : a 1 kohm pull-up on the flash CS# (pin 1) to 1.8 V is needed,
   otherwise the player may not start again after a reset (10 resets out of 10 with it).
 
 ## [1.24.0] - 2027-01-01
